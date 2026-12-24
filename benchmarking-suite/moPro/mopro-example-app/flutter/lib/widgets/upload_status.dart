@@ -37,12 +37,16 @@ class UploadStatus extends StatelessWidget {
               ),
             ),
             if (canRetry)
-              GestureDetector(
-                onTap: queue.flush,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  color: AppTheme.text,
-                  child: const SIMono('RETRY', letterSpacing: 2, color: AppTheme.background),
+              Semantics(
+                container: true,
+                button: true,
+                child: GestureDetector(
+                  onTap: queue.flush,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    color: AppTheme.text,
+                    child: const SIMono('RETRY', letterSpacing: 2, color: AppTheme.background),
+                  ),
                 ),
               ),
           ],
