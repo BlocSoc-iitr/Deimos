@@ -112,12 +112,17 @@ export const getBenchmarks = async (req, res) => {
       ? `WHERE ${conditions.join(' AND ')}`
       : '';
 
-    // Get total count
-    const countResult = await query(
-      `SELECT COUNT(*) FROM benchmarks ${whereClause}`,
+    // Get total count and averages over every matching row
+    const statsResult = await query(
+      `SELECT COUNT(*),
+         AVG(proving_time_ms) AS proving_time_ms,
+         AVG(verification_time_ms) AS verification_time_ms,
+         AVG(COALESCE(peak_memory_load_percentage, 0)) AS peak_memory_load_percentage
+       FROM benchmarks ${whereClause}`,
       params
     );
-    const totalCount = parseInt(countResult.rows[0].count);
+    const stats = statsResult.rows[0];
+    const totalCount = parseInt(stats.count);
 
     // Get paginated data
     const offset = (pageNum - 1) * limitNum;
@@ -137,6 +142,11 @@ export const getBenchmarks = async (req, res) => {
         limit: limitNum,
         hasNextPage: pageNum < totalPages,
         hasPrevPage: pageNum > 1
+      },
+      averages: {
+        provingTimeMiliSeconds: Number(stats.proving_time_ms),
+        verificationTimeMiliSeconds: Number(stats.verification_time_ms),
+        peakMemoryLoadInPercentage: Number(stats.peak_memory_load_percentage)
       }
     });
   } catch (error) {
