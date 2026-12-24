@@ -38,6 +38,8 @@ pub use error::MoproError;
 #[cfg(feature = "groth16")]
 #[macro_use]
 mod groth16;
+#[cfg(feature = "groth16")]
+pub use groth16::{ProofLib, generate_groth16_proof, verify_groth16_proof};
 
 #[cfg(feature = "groth16")]
 mod rapidsnark;

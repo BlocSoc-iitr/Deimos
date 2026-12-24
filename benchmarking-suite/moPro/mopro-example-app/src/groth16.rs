@@ -179,7 +179,7 @@ impl Into<CircomProverProofLib> for ProofLib {
 /// # Returns
 /// `Ok(Groth16ProofResult)` containing the proof and public inputs, or a `MoproError`.
 #[uniffi::export]
-pub(crate) fn generate_groth16_proof(
+pub fn generate_groth16_proof(
     zkey_path: String,
     circuit_inputs: String,
     proof_lib: ProofLib,
@@ -224,7 +224,7 @@ pub(crate) fn generate_groth16_proof(
 /// # Returns
 /// `Ok(true)` if the proof is valid, `Err(MoproError)` on failure.
 #[uniffi::export]
-pub(crate) fn verify_groth16_proof(
+pub fn verify_groth16_proof(
     zkey_path: String,
     proof_result: Groth16ProofResult,
     proof_lib: ProofLib,
