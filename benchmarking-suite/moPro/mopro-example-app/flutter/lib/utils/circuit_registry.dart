@@ -30,6 +30,14 @@ class CircuitRegistry {
 
   static const _bytesAlgorithms = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'Pedersen', 'Blake2'];
 
+  static String zkeyPath(String algorithm, String inputName) {
+    String algoPrefix = algorithm.toLowerCase();
+    if (algorithm == 'RescuePrime') algoPrefix = 'rescue-prime';
+    else if (algorithm == 'Blake2s256') algoPrefix = 'blake2s256';
+    final suffix = inputName.split(' ').last;
+    return "assets/groth16/zkey/${algoPrefix}_$suffix.zkey";
+  }
+
   static List<String> inputsFor(String framework, String algorithm) {
     final bytes = _bytesAlgorithms.contains(algorithm);
     final sizes = framework == 'cairo'
