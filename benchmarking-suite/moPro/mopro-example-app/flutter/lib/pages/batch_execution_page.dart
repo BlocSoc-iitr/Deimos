@@ -7,8 +7,10 @@ import '../utils/circuit_utils.dart';
 import '../utils/benchmark_references.dart';
 import '../services/api_service.dart';
 import '../services/device_stats_service.dart';
+import '../services/upload_queue.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/widgets/instrument_widgets.dart';
+import 'package:Deimos/widgets/upload_status.dart';
 
 class BatchExecutionPage extends StatefulWidget {
   final List<InputData> allInputs;
@@ -25,7 +27,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
   bool _isExecuting = false;
   int _completedCount = 0;
   int _failedCount = 0;
-  bool _isPushing = false;
   Stopwatch _totalStopwatch = Stopwatch();
   ScrollController _scrollController = ScrollController();
 
@@ -36,10 +37,8 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
 
   // Progressive upload: flush completed results in chunks during the run so a
   // mid-batch crash doesn't lose everything captured so far.
-  static const int _uploadChunkSize = 10;
-  final List<Map<String, dynamic>> _pendingUpload = [];
+  final UploadQueue _uploads = UploadQueue(ApiService.sendBenchmarks);
   Map<String, dynamic>? _deviceInfo; // collected once per run
-  int _uploadedCount = 0;
 
   @override
   void initState() {
@@ -53,9 +52,8 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       _isExecuting = true;
       _completedCount = 0;
       _failedCount = 0;
-      _uploadedCount = 0;
     });
-    _pendingUpload.clear();
+    _uploads.resetCounts();
     _deviceInfo ??= await DeviceStatsService.collectDeviceInfo({});
     _totalStopwatch.start();
 
@@ -95,14 +93,14 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
 
       // Buffer completed results and flush in chunks for crash resilience.
       if (result.status == BenchmarkStatus.completed) {
-        _pendingUpload.add(_buildPayload(result, _deviceInfo!));
-        if (_pendingUpload.length >= _uploadChunkSize) {
-          await _flushPending();
+        _uploads.add(_buildPayload(result, _deviceInfo!));
+        if (_completedCount % UploadQueue.chunkSize == 0) {
+          await _uploads.flush();
         }
       }
     }
 
-    await _flushPending(); // flush the remainder
+    unawaited(_uploads.flush()); // the remainder
 
     _totalStopwatch.stop();
     if (mounted) {
@@ -135,25 +133,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       'proofBackend': (result.framework == 'arkworks' || result.framework == 'rapidsnark') ? result.framework : 'N/A',
       'timestamp': DateTime.now().toIso8601String(),
     };
-  }
-
-  /// Uploads the pending buffer; re-queues on failure so a later flush retries
-  /// (server dedups, so retries never create duplicate rows).
-  Future<void> _flushPending() async {
-    if (_pendingUpload.isEmpty) return;
-    final chunk = List<Map<String, dynamic>>.from(_pendingUpload);
-    _pendingUpload.clear();
-    final summary = await ApiService.sendBenchmarkBatch(chunk);
-    if (summary != null) {
-      final inserted = (summary['inserted'] ?? 0) as int;
-      if (mounted) {
-        setState(() => _uploadedCount += inserted);
-      } else {
-        _uploadedCount += inserted;
-      }
-    } else {
-      _pendingUpload.insertAll(0, chunk);
-    }
   }
 
   // Runs 1 warmup (discarded) + N measured proofs and returns the
@@ -190,51 +169,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
         index * 120.0,
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
-      );
-    }
-  }
-
-  Future<void> _pushToDatabase() async {
-    setState(() {
-      _isPushing = true;
-    });
-
-    final deviceInfo = _deviceInfo ??= await DeviceStatsService.collectDeviceInfo({});
-
-    // Catch-all: re-send every completed result in one request. Progressive
-    // upload already sent most during the run; duplicates dedupe server-side.
-    final List<Map<String, dynamic>> batch = [
-      for (final result in _results)
-        if (result.status == BenchmarkStatus.completed) _buildPayload(result, deviceInfo),
-    ];
-
-    Map<String, dynamic>? summary;
-    if (batch.isNotEmpty) {
-      summary = await ApiService.sendBenchmarkBatch(batch);
-    }
-
-    setState(() {
-      _isPushing = false;
-    });
-
-    if (mounted) {
-      final String message;
-      final Color color;
-      if (batch.isEmpty) {
-        message = 'No completed results to push.';
-        color = AppTheme.warning;
-      } else if (summary == null) {
-        message = 'Database push failed.';
-        color = AppTheme.warning;
-      } else {
-        message = 'Database Push: ${summary['inserted'] ?? 0} saved, ${summary['skipped'] ?? 0} duplicate(s).';
-        color = AppTheme.success;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: SIMono(message, color: AppTheme.background),
-          backgroundColor: color,
-        ),
       );
     }
   }
@@ -475,18 +409,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    GestureDetector(
-                      onTap: _completedCount > 0 && !_isPushing ? _pushToDatabase : null,
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        color: _completedCount > 0 && !_isPushing ? AppTheme.text : AppTheme.surface2,
-                        alignment: Alignment.center,
-                        child: _isPushing 
-                            ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.background))
-                            : SIMono('▸ SEND DATA TO DATABASE', fontSize: 12, letterSpacing: 2, color: _completedCount > 0 ? AppTheme.background : AppTheme.textMuted),
-                      ),
-                    ),
+                    UploadStatus(queue: _uploads),
                   ],
                 ),
               ),
