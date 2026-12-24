@@ -1,5 +1,6 @@
 import 'dart:io';
 
+// ignore: avoid_relative_lib_imports
 import '../lib/utils/circuit_registry.dart';
 
 void main() {
