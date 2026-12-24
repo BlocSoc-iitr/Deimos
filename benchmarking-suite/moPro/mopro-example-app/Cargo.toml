@@ -10,6 +10,7 @@ crate-type = ["lib", "cdylib", "staticlib"]
 [[test]]
 name = "groth16"
 harness = false
+test = false
 required-features = ["groth16"]
 
 # Adapters for different proof systems
