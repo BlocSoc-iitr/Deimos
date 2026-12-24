@@ -1,0 +1,62 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      # 15 warnings are already on dev. Lower this number when they go, never raise it.
+      - run: npx eslint src --max-warnings 15
+
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git ls-files 'backend/*.js' | xargs -n1 node --check
+
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro/mopro-example-app/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.35.7
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+  rust-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: rustup toolchain install nightly --profile minimal --component rustfmt
+      # Only the files this PR touches, so old formatting doesn't block anyone.
+      - run: >
+          git diff --name-only --diff-filter=AMR "origin/${{ github.base_ref }}...HEAD" -- '*.rs' |
+          xargs -r rustfmt +nightly --check --edition 2024 --unstable-features --config skip_children=true
