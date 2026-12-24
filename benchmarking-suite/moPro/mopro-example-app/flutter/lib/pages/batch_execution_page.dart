@@ -67,6 +67,13 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
 
       final item = _results[i];
       final inputData = _findInputForitem(item);
+      if (inputData == null) {
+        setState(() {
+          _results[i] = item.copyWith(status: BenchmarkStatus.failed, error: '${item.inputName} is missing');
+          _failedCount++;
+        });
+        continue;
+      }
 
       setState(() {
         _results[i] = item.copyWith(status: BenchmarkStatus.proving);
@@ -108,7 +115,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
   /// Builds the upload payload for one completed result (memory + cpu nested
   /// under deviceInfo so the backend persists them).
   Map<String, dynamic> _buildPayload(BenchmarkResult result, Map<String, dynamic> deviceInfo) {
-    final inputData = _findInputForitem(result);
+    final inputData = _findInputForitem(result)!;
     return {
       'circuit': result.algorithm,
       'framework': 'MoPro',
@@ -170,15 +177,11 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     return runs[runs.length ~/ 2];
   }
 
-  InputData _findInputForitem(BenchmarkResult item) {
-    try {
-      return widget.allInputs.firstWhere(
-        (input) => input.name == item.inputName,
-        orElse: () => widget.allInputs.first,
-      );
-    } catch (_) {
-      return InputData(name: 'Default', description: 'Fallback', values: ['17']);
+  InputData? _findInputForitem(BenchmarkResult item) {
+    for (final input in widget.allInputs) {
+      if (input.name == item.inputName) return input;
     }
+    return null;
   }
 
   void _scrollToItem(int index) {
