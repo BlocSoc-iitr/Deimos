@@ -24,11 +24,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
   bool _isLoadingInputs = true;
   
   List<InputData> _availableInputs = [];
-  final List<InputData> _bytesInputs = [];
-  final List<InputData> _fieldInputsNoir = [];
-  final List<InputData> _fieldInputsCircom = [];
-  final List<InputData> _fieldInputsCairo = [];
-  final List<InputData> _u32InputsCairo = [];
+  final List<InputData> _inputs = [];
 
   @override
   void initState() {
@@ -37,86 +33,23 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
   }
 
   Future<void> _loadInputs() async {
-    try {
-      final byteSizes = ['16', '32', '64', '128', '256', '512', '1024'];
-      for (var size in byteSizes) {
+    const units = {'bytes': 'bytes input', 'field_elements': 'field elements input', 'm31_field': 'M31 field elements', 'u32': 'U32 integers'};
+    for (final MapEntry(key: folder, value: sizes) in CircuitRegistry.inputSizes.entries) {
+      for (final size in sizes) {
         try {
-          final inputData = await _loadInputFromJson(
-            'inputs/bytes/input$size.json',
+          _inputs.add(await _loadInputFromJson(
+            'inputs/$folder/input$size.json',
             name: 'Input $size',
-            description: '$size bytes input',
-          );
-          _bytesInputs.add(inputData);
+            description: '$size ${units[folder]}',
+          ));
         } catch (e) {
-          debugPrint('Error loading bytes input $size: $e');
+          debugPrint('Error loading input $size: $e');
         }
       }
-
-      final fieldSizesNoir = ['1f', '2f', '3f', '5f', '9f', '17f', '34f'];
-      for (var size in fieldSizesNoir) {
-        try {
-          final inputData = await _loadInputFromJson(
-            'inputs/field_elements/input$size.json',
-            name: 'Input $size',
-            description: '$size field elements input',
-          );
-          _fieldInputsNoir.add(inputData);
-        } catch (e) {
-          debugPrint('Error loading field input noir $size: $e');
-        }
-      }
-
-      final fieldSizesCircom = ['1f', '2f', '3f', '5f', '9f', '17f', '34f'];
-      for (var size in fieldSizesCircom) {
-        try {
-          final inputData = await _loadInputFromJson(
-            'inputs/field_elements/input$size.json',
-            name: 'Input $size',
-            description: '$size field elements input',
-          );
-          _fieldInputsCircom.add(inputData);
-        } catch (e) {
-          debugPrint('Error loading field input circom $size: $e');
-        }
-      }
-
-      final m31Sizes = ['5m', '9m', '17m', '34m', '67m', '133m', '265m'];
-      for (var size in m31Sizes) {
-        try {
-          final inputData = await _loadInputFromJson(
-            'inputs/m31_field/input$size.json',
-            name: 'Input $size',
-            description: '$size M31 field elements',
-          );
-          _fieldInputsCairo.add(inputData);
-        } catch (e) {
-          debugPrint('Error loading m31 input $size: $e');
-        }
-      }
-
-      final u32Sizes = ['4u', '8u', '16u', '32u', '64u', '128u', '256u'];
-      for (var size in u32Sizes) {
-        try {
-          final inputData = await _loadInputFromJson(
-            'inputs/u32/input$size.json',
-            name: 'Input $size',
-            description: '$size U32 integers',
-          );
-          _u32InputsCairo.add(inputData);
-        } catch (e) {
-          debugPrint('Error loading u32 input $size: $e');
-        }
-      }
-
-      setState(() {
-        _isLoadingInputs = false;
-      });
-    } catch (e) {
-      debugPrint('Error loading inputs: $e');
-      setState(() {
-        _isLoadingInputs = false;
-      });
     }
+    setState(() {
+      _isLoadingInputs = false;
+    });
   }
 
   Future<InputData> _loadInputFromJson(String assetPath, {String? name, String? description}) async {
@@ -147,30 +80,8 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
       return;
     }
 
-    final bytesAlgorithms = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'Pedersen', 'Blake2'];
-    
-    if (bytesAlgorithms.contains(_selectedAlgorithm)) {
-      if (_selectedFramework == 'arkworks' || _selectedFramework == 'rapidsnark' || _selectedFramework == 'imp1') {
-        final allowed = ['Input 16', 'Input 32', 'Input 64', 'Input 128'];
-        _availableInputs = _bytesInputs.where((input) => allowed.contains(input.name)).toList();
-      } else if (_selectedFramework == 'cairo') {
-        _availableInputs = _u32InputsCairo;
-      } else {
-        _availableInputs = _bytesInputs;
-      }
-    } else {
-      if (_selectedFramework == 'barretenberg') {
-        _availableInputs = _fieldInputsNoir;
-      } else if (_selectedFramework == 'arkworks' || _selectedFramework == 'rapidsnark') {
-        _availableInputs = _fieldInputsCircom;
-      } else if (_selectedFramework == 'provekit') {
-        _availableInputs = _fieldInputsNoir;
-      } else if (_selectedFramework == 'cairo') {
-        _availableInputs = _fieldInputsCairo;
-      } else {
-        _availableInputs = _fieldInputsCircom;
-      }
-    }
+    final names = CircuitRegistry.inputsFor(_selectedFramework!, _selectedAlgorithm!);
+    _availableInputs = _inputs.where((input) => names.contains(input.name)).toList();
 
     if (_availableInputs.isNotEmpty) {
       _selectedInput = _availableInputs.first.name;
@@ -565,13 +476,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => BatchExecutionPage(allInputs: [
-                            ..._bytesInputs,
-                            ..._fieldInputsNoir,
-                            ..._fieldInputsCircom,
-                            ..._fieldInputsCairo,
-                            ..._u32InputsCairo,
-                          ]),
+                          builder: (context) => BatchExecutionPage(allInputs: _inputs),
                         ),
                       );
                     },
