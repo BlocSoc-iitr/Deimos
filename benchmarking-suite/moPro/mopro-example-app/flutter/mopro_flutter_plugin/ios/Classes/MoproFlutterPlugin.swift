@@ -2,385 +2,110 @@ import Flutter
 import Foundation
 import UIKit
 
-class FlutterG1 {
-  let x: String
-  let y: String
-  let z: String
-
-  init(x: String, y: String, z: String) {
-    self.x = x
-    self.y = y
-    self.z = z
-  }
+struct ArgumentError: LocalizedError {
+  let name: String
+  var errorDescription: String? { "Missing \(name)" }
 }
 
-class FlutterG2 {
-  let x: [String]
-  let y: [String]
-  let z: [String]
-
-  init(x: [String], y: [String], z: [String]) {
-    self.x = x
-    self.y = y
-    self.z = z
-  }
-}
-
-class FlutterGroth16Proof {
-  let a: FlutterG1
-  let b: FlutterG2
-  let c: FlutterG1
-  let `protocol`: String
-  let curve: String
-
-  init(a: FlutterG1, b: FlutterG2, c: FlutterG1, `protocol`: String, curve: String) {
-    self.a = a
-    self.b = b
-    self.c = c
-    self.`protocol` = `protocol`
-    self.curve = curve
-  }
-}
-
-class FlutterGroth16ProofResult {
-  let proof: FlutterGroth16Proof
-  let inputs: [String]
-
-  init(proof: FlutterGroth16Proof, inputs: [String]) {
-    self.proof = proof
-    self.inputs = inputs
-  }
-}
-
-func convertGroth16Proof(res: Groth16ProofResult) -> [String: Any] {
-  let g1a = FlutterG1(x: res.proof.a.x, y: res.proof.a.y, z: res.proof.a.z)
-  let g2b = FlutterG2(x: res.proof.b.x, y: res.proof.b.y, z: res.proof.b.z)
-  let g1c = FlutterG1(x: res.proof.c.x, y: res.proof.c.y, z: res.proof.c.z)
-  let circomProof = FlutterGroth16Proof(
-    a: g1a, b: g2b, c: g1c, `protocol`: res.proof.protocol, curve: res.proof.curve)
-  let circomProofResult = FlutterGroth16ProofResult(proof: circomProof, inputs: res.inputs)
-  let resultMap: [String: Any] = [
+func groth16Map(_ r: Groth16ProofResult) -> [String: Any] {
+  let p = r.proof
+  return [
     "proof": [
-      "a": [
-        "x": circomProofResult.proof.a.x,
-        "y": circomProofResult.proof.a.y,
-        "z": circomProofResult.proof.a.z,
-      ],
-      "b": [
-        "x": circomProofResult.proof.b.x,
-        "y": circomProofResult.proof.b.y,
-        "z": circomProofResult.proof.b.z,
-      ],
-      "c": [
-        "x": circomProofResult.proof.c.x,
-        "y": circomProofResult.proof.c.y,
-        "z": circomProofResult.proof.c.z,
-      ],
-      "protocol": circomProofResult.proof.protocol,
-      "curve": circomProofResult.proof.curve,
-    ],
-    "inputs": circomProofResult.inputs,
+      "a": ["x": p.a.x, "y": p.a.y, "z": p.a.z],
+      "b": ["x": p.b.x, "y": p.b.y, "z": p.b.z],
+      "c": ["x": p.c.x, "y": p.c.y, "z": p.c.z],
+      "protocol": p.protocol, "curve": p.curve,
+    ] as [String: Any],
+    "inputs": r.inputs,
   ]
-  return resultMap
 }
 
-func convertGroth16ProofResult(proof: [String: Any]) -> Groth16ProofResult {
-  let proofMap = proof["proof"] as! [String: Any]
-  let aMap = proofMap["a"] as! [String: String]
-  let g1a = G1(x: aMap["x"] ?? "0", y: aMap["y"] ?? "0", z: aMap["z"] ?? "1")
-  let bMap = proofMap["b"] as! [String: [String]]
-  let g2b = G2(
-    x: bMap["x"] ?? ["1", "0"], y: bMap["y"] ?? ["1", "0"], z: bMap["z"] ?? ["1", "0"])
-  let cMap = proofMap["c"] as! [String: String]
-  let g1c = G1(x: cMap["x"] ?? "0", y: cMap["y"] ?? "0", z: cMap["z"] ?? "1")
-  let circomProof = CircomProof(
-    a: g1a, b: g2b, c: g1c, `protocol`: proofMap["protocol"] as! String,
-    curve: proofMap["curve"] as! String)
-  let circomProofResult = Groth16ProofResult(
-    proof: circomProof, inputs: proof["inputs"] as! [String])
-  return circomProofResult
+func groth16Result(_ map: [String: Any]) throws -> Groth16ProofResult {
+  guard let p = map["proof"] as? [String: Any], let inputs = map["inputs"] as? [String],
+    let a = p["a"] as? [String: String], let b = p["b"] as? [String: [String]], let c = p["c"] as? [String: String],
+    let proto = p["protocol"] as? String, let curve = p["curve"] as? String
+  else { throw ArgumentError(name: "proof") }
+  return Groth16ProofResult(
+    proof: Groth16Proof(
+      a: G1(x: a["x"] ?? "0", y: a["y"] ?? "0", z: a["z"] ?? "1"),
+      b: G2(x: b["x"] ?? [], y: b["y"] ?? [], z: b["z"] ?? []),
+      c: G1(x: c["x"] ?? "0", y: c["y"] ?? "0", z: c["z"] ?? "1"), protocol: proto, curve: curve), inputs: inputs)
 }
 
 public class MoproFlutterPlugin: NSObject, FlutterPlugin {
+  // One proof at a time and never on the main thread, like the Android plugin
+  private let queue: OperationQueue = {
+    let q = OperationQueue()
+    q.maxConcurrentOperationCount = 1
+    q.qualityOfService = .userInitiated
+    return q
+  }()
+
   public static func register(with registrar: FlutterPluginRegistrar) {
-    let channel = FlutterMethodChannel(
-      name: "mopro_flutter", binaryMessenger: registrar.messenger())
-    let instance = MoproFlutterPlugin()
-    registrar.addMethodCallDelegate(instance, channel: channel)
+    let channel = FlutterMethodChannel(name: "mopro_flutter", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(MoproFlutterPlugin(), channel: channel)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    switch call.method {
+    if call.method == "getIOSMemoryUsage" { return result(getMemoryUsage()) }
+    if call.method == "getIOSCpuUsage" { return result(getCpuUsage()) }
+    if call.method == "getBatteryTemperature" { return result(nil) }  // iOS doesn't tell apps
+    let arguments = call.arguments as? [String: Any] ?? [:]
+    queue.addOperation {
+      let done = DispatchSemaphore(value: 0)
+      let work = Thread {
+        defer { done.signal() }
+        let answer: Any?
+        do { answer = try self.run(call.method, arguments) } catch {
+          NSLog("Deimos: %@ failed: %@", call.method, String(describing: error))
+          answer = FlutterError(code: "PROOF_ERROR", message: "\(call.method) failed: \(error)", details: nil)
+        }
+        DispatchQueue.main.async { result(answer) }
+      }
+      work.stackSize = 64 << 20  // the provers use deep stacks; background threads get 512 KB by default
+      work.start()
+      done.wait()
+    }
+  }
+
+  private func run(_ method: String, _ args: [String: Any]) throws -> Any? {
+    func arg<T>(_ name: String) throws -> T {
+      guard let v = args[name] as? T else { throw ArgumentError(name: name) }
+      return v
+    }
+    func bytes(_ name: String) throws -> Data { (try arg(name) as FlutterStandardTypedData).data }
+    func lib() throws -> ProofLib { (try arg("proofLib") as Int) == 0 ? .arkworks : .rapidsnark }
+    switch method {
     case "generateGroth16Proof":
-      guard let args = call.arguments as? [String: Any],
-        let zkeyPath = args["zkeyPath"] as? String,
-        let inputs = args["inputs"] as? String,
-        let proofLib = args["proofLib"] as? Int
-      else {
-        result(
-          FlutterError(
-            code: "ARGUMENT_ERROR", message: "Missing arguments \(call.arguments)", details: nil))
-        return
-      }
-
-      // Resolve Flutter asset path to real iOS bundle filesystem path
-      let resolvedZkeyPath: String
-      let key = FlutterDartProject.lookupKey(forAsset: zkeyPath)
-      NSLog("DEBUG GROTH16: Original path: %@, Lookup key: %@", zkeyPath, key)
-      if let bundlePath = Bundle.main.path(forResource: key, ofType: nil) {
-        resolvedZkeyPath = bundlePath
-        NSLog("DEBUG GROTH16: Resolved to bundle path: %@", bundlePath)
-      } else {
-        // Fallback: try using the path as-is (might be an absolute path already)
-        resolvedZkeyPath = zkeyPath
-        NSLog("DEBUG GROTH16: WARNING - Could not resolve bundle path, using as-is: %@", zkeyPath)
-      }
-      
-      // Check if file exists at resolved path
-      let fileExists = FileManager.default.fileExists(atPath: resolvedZkeyPath)
-      NSLog("DEBUG GROTH16: File exists at resolved path: %@", fileExists ? "YES" : "NO")
-
-      DispatchQueue.global(qos: .userInitiated).async {
-        do {
-          var moproProofLib: CircomProofLib
-          if proofLib == 0 {
-            moproProofLib = CircomProofLib.arkworks
-          } else {
-            moproProofLib = CircomProofLib.rapidsnark
-          }
-          NSLog("DEBUG GROTH16: Starting proof generation with path: %@", resolvedZkeyPath)
-          // Call the function from mopro.swift with resolved bundle path
-          let proofResult = try generateGroth16Proof(
-            zkeyPath: resolvedZkeyPath, circuitInputs: inputs, proofLib: moproProofLib)
-          NSLog("DEBUG GROTH16: Proof generation succeeded!")
-          let resultMap = convertGroth16Proof(res: proofResult)
-
-          // Return the proof and inputs as a map supported by the StandardMethodCodec
-          DispatchQueue.main.async {
-            result(resultMap)
-          }
-        } catch {
-          NSLog("DEBUG GROTH16: Proof generation FAILED: %@", error.localizedDescription)
-          DispatchQueue.main.async {
-            result(
-              FlutterError(
-                code: "PROOF_GENERATION_ERROR", message: "Failed to generate proof",
-                details: error.localizedDescription))
-          }
-        }
-      }
-
+      return groth16Map(try generateGroth16Proof(zkeyPath: arg("zkeyPath"), circuitInputs: arg("inputs"), proofLib: lib()))
     case "verifyGroth16Proof":
-      guard let args = call.arguments as? [String: Any],
-        let zkeyPath = args["zkeyPath"] as? String,
-        let proof = args["proof"] as? [String: Any],
-        let proofLib = args["proofLib"] as? Int
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments \(call.arguments)", details: nil))
-        return
-      }
-
-      // Resolve Flutter asset path to real iOS bundle filesystem path
-      let resolvedVerifyZkeyPath: String
-      let verifyKey = FlutterDartProject.lookupKey(forAsset: zkeyPath)
-      if let bundlePath = Bundle.main.path(forResource: verifyKey, ofType: nil) {
-        resolvedVerifyZkeyPath = bundlePath
-      } else {
-        resolvedVerifyZkeyPath = zkeyPath
-      }
-
-      DispatchQueue.global(qos: .userInitiated).async {
-        do {
-          var moproProofLib: CircomProofLib
-          if proofLib == 0 {
-            moproProofLib = CircomProofLib.arkworks
-          } else {
-            moproProofLib = CircomProofLib.rapidsnark
-          }
-          let circomProofResult = convertGroth16ProofResult(proof: proof)
-          // Call the function from mopro.swift with resolved bundle path
-          let valid = try verifyGroth16Proof(
-            zkeyPath: resolvedVerifyZkeyPath, proofResult: circomProofResult, proofLib: moproProofLib)
-
-          // Return the proof and inputs as a map supported by the StandardMethodCodec
-          DispatchQueue.main.async {
-            result(valid)
-          }
-        } catch {
-          DispatchQueue.main.async {
-            result(
-              FlutterError(
-                code: "PROOF_VERIFICATION_ERROR", message: "Failed to verify proof",
-                details: error.localizedDescription))
-          }
-        }
-      }
-
-
-    case "generateBarretenbergProof":
-      guard let args = call.arguments as? [String: Any],
-        let circuitPath = args["circuitPath"] as? String,
-        let inputs = args["inputs"] as? [String],
-        let onChain = args["onChain"] as? Bool,
-        let vk = args["vk"] as? FlutterStandardTypedData,
-        let lowMemoryMode = args["lowMemoryMode"] as? Bool
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-        return
-      }
-
-      let srsPath = args["srsPath"] as? String
-
-      do {
-        let proofResult = try generateBarretenbergProof(
-          circuitPath: circuitPath, srsPath: srsPath, inputs: inputs, onChain: onChain, vk: vk.data, lowMemoryMode: lowMemoryMode)
-        result(proofResult)
-      } catch {
-        result(
-          FlutterError(
-            code: "PROOF_GENERATION_ERROR", message: "Failed to generate proof",
-            details: error.localizedDescription))
-      }
-
-    case "verifyBarretenbergProof":
-      guard let args = call.arguments as? [String: Any],
-        let circuitPath = args["circuitPath"] as? String,
-        let proof = args["proof"] as? FlutterStandardTypedData,
-        let onChain = args["onChain"] as? Bool,
-        let vk = args["vk"] as? FlutterStandardTypedData,
-        let lowMemoryMode = args["lowMemoryMode"] as? Bool
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-        return
-      }
-
-      do {
-        let valid = try verifyBarretenbergProof(circuitPath: circuitPath, proof: proof.data, onChain: onChain, vk: vk.data, lowMemoryMode: lowMemoryMode)
-        result(valid)
-      } catch {
-        result(
-          FlutterError(
-            code: "PROOF_VERIFICATION_ERROR", message: "Failed to verify proof",
-            details: error.localizedDescription))
-      }
+      return try verifyGroth16Proof(zkeyPath: arg("zkeyPath"), proofResult: groth16Result(arg("proof")), proofLib: lib())
     case "getBarretenbergVerificationKey":
-      guard let args = call.arguments as? [String: Any],
-        let circuitPath = args["circuitPath"] as? String,
-        let onChain = args["onChain"] as? Bool,
-        let lowMemoryMode = args["lowMemoryMode"] as? Bool
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-        return
-      }
-
-      let srsPath = args["srsPath"] as? String
-
-      do {
-        let vkResult = try getBarretenbergVerificationKey(circuitPath: circuitPath, srsPath: srsPath, onChain: onChain, lowMemoryMode: lowMemoryMode)
-        result(vkResult)
-      } catch {
-        result(
-          FlutterError(
-            code: "VK_GENERATION_ERROR", message: "Failed to generate verification key",
-            details: error.localizedDescription))
-      }
-    // case "generateCairoProof":
-    //   guard let args = call.arguments as? [String: Any],
-    //     let programJson = args["programJson"] as? String,
-    //     let inputsJson = args["inputsJson"] as? String,
-    //     let entrypoint = args["entrypoint"] as? String
-    //   else {
-    //     result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-    //     return
-    //   }
-    //
-    //   do {
-    //     let proofOutput = try cairoProve(programJson: programJson, inputsJson: inputsJson, entrypoint: entrypoint)
-    //     // Convert to map for Flutter
-    //     let resultMap: [String: Any] = [
-    //         "proof": proofOutput.proof
-    //     ]
-    //     result(resultMap)
-    //   } catch {
-    //     result(
-    //       FlutterError(
-    //         code: "CAIRO_PROOF_ERROR", message: "Failed to generate Cairo proof",
-    //         details: error.localizedDescription))
-    //   }
-
-    // case "verifyCairoProof":
-    //   guard let args = call.arguments as? [String: Any],
-    //     let proof = args["proof"] as? FlutterStandardTypedData
-    //   else {
-    //     result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-    //     return
-    //   }
-    //
-    //   do {
-    //     let verifyOutput = try cairoVerify(proofBytes: proof.data)
-    //     let resultMap: [String: Any] = [
-    //         "is_valid": verifyOutput.isValid
-    //     ]
-    //     result(resultMap)
-    //   } catch {
-    //     result(
-    //       FlutterError(
-    //         code: "CAIRO_VERIFY_ERROR", message: "Failed to verify Cairo proof",
-    //         details: error.localizedDescription))
-    //   }
-
+      return FlutterStandardTypedData(bytes: try getBarretenbergVerificationKey(
+        circuitPath: arg("circuitPath"), srsPath: args["srsPath"] as? String, onChain: arg("onChain"), lowMemoryMode: arg("lowMemoryMode")))
+    case "generateBarretenbergProof":
+      return FlutterStandardTypedData(bytes: try generateBarretenbergProof(
+        circuitPath: arg("circuitPath"), srsPath: args["srsPath"] as? String, inputs: arg("inputs"), onChain: arg("onChain"),
+        vk: bytes("vk"), lowMemoryMode: arg("lowMemoryMode")))
+    case "verifyBarretenbergProof":
+      return try verifyBarretenbergProof(
+        circuitPath: arg("circuitPath"), proof: bytes("proof"), onChain: arg("onChain"), vk: bytes("vk"), lowMemoryMode: arg("lowMemoryMode"))
+    case "generateRisc0Proof":
+      return ["receipt": FlutterStandardTypedData(bytes: try risc0Prove(input: UInt32(arg("input") as Int)).receipt)]
+    case "verifyRisc0Proof":
+      let r = try risc0Verify(receiptBytes: bytes("receiptBytes"))
+      return ["isValid": r.isValid, "outputValue": Int(r.outputValue)]
+    case "generateCairoProof":
+      return ["proof": FlutterStandardTypedData(bytes: try cairoProve(
+        programJson: arg("programJson"), inputsJson: arg("inputsJson"), entrypoint: arg("entrypoint")).proof)]
+    case "verifyCairoProof":
+      return ["is_valid": try cairoVerify(proof: bytes("proof")).isValid]
     case "generateProveKitProof":
-      guard let args = call.arguments as? [String: Any],
-        let proverPath = args["proverPath"] as? String,
-        let inputToml = args["inputToml"] as? String
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-        return
-      }
-
-      do {
-        let proofOutput = try provekitProve(proverPath: proverPath, inputToml: inputToml)
-        let resultMap: [String: Any] = [
-            "proof": proofOutput.proof
-        ]
-        result(resultMap)
-      } catch {
-        result(
-          FlutterError(
-            code: "PROVEKIT_PROOF_ERROR", message: "Failed to generate ProveKit proof",
-            details: error.localizedDescription))
-      }
-
+      return ["proof": FlutterStandardTypedData(bytes: try provekitProve(proverPath: arg("proverPath"), inputToml: arg("inputToml")).proof)]
     case "verifyProveKitProof":
-      guard let args = call.arguments as? [String: Any],
-        let verifierPath = args["verifierPath"] as? String,
-        let proof = args["proof"] as? FlutterStandardTypedData
-      else {
-        result(FlutterError(code: "ARGUMENT_ERROR", message: "Missing arguments", details: nil))
-        return
-      }
-
-      do {
-        let verifyOutput = try provekitVerify(verifierPath: verifierPath, proof: proof.data)
-        let resultMap: [String: Any] = [
-            "is_valid": verifyOutput.isValid
-        ]
-        result(resultMap)
-      } catch {
-        result(
-          FlutterError(
-            code: "PROVEKIT_VERIFY_ERROR", message: "Failed to verify ProveKit proof",
-            details: error.localizedDescription))
-      }
-
-    case "getIOSMemoryUsage":
-        let memoryInfo = getMemoryUsage()
-        result(memoryInfo)
-
-    case "getIOSCpuUsage":
-        result(getCpuUsage())
+      return ["is_valid": try provekitVerify(verifierPath: arg("verifierPath"), proof: bytes("proof")).isValid]
     default:
-      result(FlutterMethodNotImplemented)
+      return FlutterMethodNotImplemented
     }
   }
 
