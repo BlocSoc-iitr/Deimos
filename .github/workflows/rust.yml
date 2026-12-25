@@ -5,9 +5,11 @@ on:
     paths:
       - 'benchmarking-suite/moPro/**/*.rs'
       - 'benchmarking-suite/moPro/**/Cargo.toml'
-      - 'benchmarking-suite/moPro/Cargo.lock'
+      - 'benchmarking-suite/moPro/**/Cargo.lock'
       - 'benchmarking-suite/moPro/rust-toolchain.toml'
       - 'benchmarking-suite/moPro/**/test-vectors/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
       - '.github/workflows/rust.yml'
 
 permissions:
@@ -44,3 +46,17 @@ jobs:
           workspaces: benchmarking-suite/moPro
       - run: cargo test --locked
       - run: cargo test --locked --test groth16 --no-run
+
+  # A workspace of its own, so cargo test in moPro skips its tests.
+  provekit-wrapper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro/provekit-wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro/provekit-wrapper
+      - run: cargo test --locked

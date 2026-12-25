@@ -61,6 +61,9 @@ cargo build --no-default-features --features groth16,cairo_m
 
 # Run the tests
 cargo test
+
+# provekit-wrapper is a workspace of its own, so its tests run separately
+cd provekit-wrapper && cargo test
 ```
 
 The platform SDKs are also needed to build the app for Android or iOS.
