@@ -5,14 +5,14 @@
 
 use crate::MoproError;
 use circom_prover::{
-    prover::{
-        circom::{
-            Proof as CircomProverProof, CURVE_BLS12_381, CURVE_BN254, G1 as CircomProverG1,
-            G2 as CircomProverG2,
-        },
-        ProofLib as CircomProverProofLib,
-    },
     CircomProver,
+    prover::{
+        ProofLib as CircomProverProofLib,
+        circom::{
+            CURVE_BLS12_381, CURVE_BN254, G1 as CircomProverG1, G2 as CircomProverG2,
+            Proof as CircomProverProof,
+        },
+    },
 };
 use num_bigint::BigUint;
 use std::str::FromStr;
@@ -179,7 +179,7 @@ impl Into<CircomProverProofLib> for ProofLib {
 /// # Returns
 /// `Ok(Groth16ProofResult)` containing the proof and public inputs, or a `MoproError`.
 #[uniffi::export]
-pub(crate) fn generate_groth16_proof(
+pub fn generate_groth16_proof(
     zkey_path: String,
     circuit_inputs: String,
     proof_lib: ProofLib,
@@ -193,9 +193,7 @@ pub(crate) fn generate_groth16_proof(
     let witness_fn = crate::groth16_get(name.to_str().ok_or_else(|| {
         MoproError::Groth16Error("zkey file name contains invalid UTF-8".to_string())
     })?)
-    .ok_or_else(|| {
-        MoproError::Groth16Error(format!("Unknown ZKEY: {}", name.to_string_lossy()))
-    })?;
+    .ok_or_else(|| MoproError::Groth16Error(format!("Unknown ZKEY: {}", name.to_string_lossy())))?;
 
     let ret = CircomProver::prove(proof_lib.into(), witness_fn, circuit_inputs, zkey_path)
         .map_err(|e| MoproError::Groth16Error(format!("Generate Proof error: {}", e)))?;
@@ -206,7 +204,7 @@ pub(crate) fn generate_groth16_proof(
             return Err(MoproError::Groth16Error(format!(
                 "Unsupported curve: {}",
                 ret.proof.curve
-            )))
+            )));
         }
     };
 
@@ -226,16 +224,13 @@ pub(crate) fn generate_groth16_proof(
 /// # Returns
 /// `Ok(true)` if the proof is valid, `Err(MoproError)` on failure.
 #[uniffi::export]
-pub(crate) fn verify_groth16_proof(
+pub fn verify_groth16_proof(
     zkey_path: String,
     proof_result: Groth16ProofResult,
     proof_lib: ProofLib,
 ) -> Result<bool, MoproError> {
     let chosen_proof_lib = proof_lib.into();
-    let proof: CircomProverProof = proof_result
-        .proof
-        .try_into()
-        .map_err(|e: MoproError| e)?;
+    let proof: CircomProverProof = proof_result.proof.try_into().map_err(|e: MoproError| e)?;
     CircomProver::verify(
         chosen_proof_lib,
         circom_prover::prover::CircomProof {
