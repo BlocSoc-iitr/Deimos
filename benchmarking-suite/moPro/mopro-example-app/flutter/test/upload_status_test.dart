@@ -44,7 +44,7 @@ void main() {
     expect(find.text('RETRY'), findsNothing);
   });
 
-  testWidgets('a long queue is sent ten at a time, and never twice at once', (tester) async {
+  testWidgets('everything waiting goes in one request, and never twice at once', (tester) async {
     final requests = <List<int>>[];
     final reply = Completer<UploadReply>();
     final queue = UploadQueue((rows) {
@@ -61,15 +61,15 @@ void main() {
     await tester.pump();
     expect(find.text('Saving...'), findsOneWidget);
     expect(find.text('RETRY'), findsNothing);
-    expect(requests.length, 1);
+    expect(requests, [List.generate(23, (i) => i)]);
 
+    queue.add({'id': 23});
     reply.complete(const UploadReply.answered());
     await first;
     await second;
     await tester.pump();
-    expect(requests.map((r) => r.length), [10, 10, 3]);
-    expect(requests.expand((r) => r), List.generate(23, (i) => i));
-    expect(find.text('Saved: 23'), findsOneWidget);
+    expect(requests.skip(1), [[23]]);
+    expect(find.text('Saved: 24'), findsOneWidget);
   });
 
   testWidgets('rows the server refused are not called saved', (tester) async {
