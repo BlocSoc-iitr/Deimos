@@ -1,0 +1,11 @@
+[package]
+name = "circuit-refs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ark-bn254 = "0.6"
+taceo-poseidon2 = "=0.3.2"
+
+[workspace]
