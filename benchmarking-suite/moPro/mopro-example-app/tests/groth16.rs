@@ -9,7 +9,7 @@ use std::{
     time::Instant,
 };
 
-const KNOWN_FAILURES: [(&str, &str); 1] = [("blake3", "#154")];
+const KNOWN_FAILURES: [(&str, &str); 0] = [];
 
 struct Case {
     system: String,
