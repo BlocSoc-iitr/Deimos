@@ -43,3 +43,4 @@ jobs:
         with:
           workspaces: benchmarking-suite/moPro
       - run: cargo test --locked
+      - run: cargo test --locked --test groth16 --no-run
