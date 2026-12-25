@@ -295,8 +295,7 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
         || public_signals[hash.len()..] != values[..]
     {
         return Err(format!(
-            "public signals are not {} hash values followed by {input}: is the witness old?",
-            hash.len()
+            "public signals are not the hash followed by {input}: is the witness old?"
         ));
     }
     if !verified {
