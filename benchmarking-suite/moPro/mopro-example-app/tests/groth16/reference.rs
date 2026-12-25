@@ -1,8 +1,10 @@
-//! The expected public hash, from implementations independent of the circuits.
+//! Compares a proof's public signals with the input file and with the hash from
+//! implementations independent of the circuits.
 
 use blake2::{Blake2s256, Digest};
 use ff_ce::PrimeField as _;
 use num_bigint::BigUint;
+use serde::Deserialize;
 use sha3::{
     Keccak256, Shake256,
     digest::{ExtendableOutput, Update, XofReader},
@@ -10,7 +12,44 @@ use sha3::{
 use std::collections::HashMap;
 use taceo_poseidon2::bn254::{t2, t3, t4, t8, t12, t16};
 
-pub fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
+const KNOWN_FAILURES: [(&str, &str); 1] = [("blake3", "#154")];
+
+pub fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
+    #[derive(Deserialize)]
+    struct Input {
+        r#in: Vec<String>,
+    }
+    serde_json::from_str(json).map(|input: Input| input.r#in)
+}
+
+/// The known failure, if that is why the hash is wrong.
+pub fn check(
+    family: &str,
+    values: &[String],
+    public_signals: &[String],
+) -> Result<Option<String>, String> {
+    let hash = hash(family, values)?;
+    if public_signals.len() != hash.len() + values.len()
+        || public_signals[hash.len()..] != values[..]
+    {
+        return Err(
+            "the public signals are not the hash followed by the values in the input file"
+                .to_string(),
+        );
+    }
+    let matches = public_signals[..hash.len()] == hash[..];
+    let known = KNOWN_FAILURES.iter().find(|(known, _)| *known == family);
+    match (matches, known) {
+        (true, None) => Ok(None),
+        (false, None) => Err("wrong hash".to_string()),
+        (false, Some((_, issue))) => Ok(Some(format!("{issue}: wrong hash"))),
+        (true, Some((_, issue))) => Err(format!(
+            "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
+        )),
+    }
+}
+
+fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
     Ok(match family {
         "sha256" => bytes(&sha2::Sha256::digest(to_bytes(values)?)),
         "keccak256" => bytes(&Keccak256::digest(to_bytes(values)?)),
@@ -43,10 +82,10 @@ fn bytes(digest: &[u8]) -> Vec<String> {
 /// circomlib's Pedersen has no Rust implementation: these are circomlibjs's values.
 fn pedersen(input: &[u8]) -> Result<Vec<String>, String> {
     let recorded: HashMap<String, Vec<String>> =
-        serde_json::from_str(include_str!("pedersen.json")).unwrap();
+        serde_json::from_str(include_str!("../groth16_pedersen.json")).unwrap();
     let key: String = input.iter().map(|b| format!("{b:02x}")).collect();
     recorded.get(&key).cloned().ok_or_else(|| {
-        "no recorded Pedersen hash for this input: run imp1-check/pedersen.mjs".to_string()
+        "no recorded Pedersen hash for this input: run tests/groth16_pedersen.mjs".to_string()
     })
 }
 
@@ -153,7 +192,12 @@ fn rescue_prime(values: &[String]) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::hash;
+    #[test]
+    fn an_input_file_that_is_not_an_object_is_an_error() {
+        for json in [r#"["1", "2"]"#, r#""1""#, "1"] {
+            assert!(super::input_values(json).is_err(), "{json}");
+        }
+    }
 
     #[test]
     fn an_unreadable_input_value_is_an_error_that_shows_it() {
@@ -168,7 +212,7 @@ mod tests {
             ("poseidon2", "12x"),
             ("rescue-prime", "12x"),
         ] {
-            let error = hash(family, &[value.to_string()]).unwrap_err();
+            let error = super::hash(family, &[value.to_string()]).unwrap_err();
             assert!(error.contains(value), "{family}: {error}");
         }
     }
@@ -177,6 +221,6 @@ mod tests {
     fn a_mimc_input_outside_the_field_is_an_error() {
         let field_size =
             "21888242871839275222246405745257275088548364400416034343698204186575808495617";
-        assert!(hash("mimc256", &[field_size.to_string()]).is_err());
+        assert!(super::hash("mimc256", &[field_size.to_string()]).is_err());
     }
 }

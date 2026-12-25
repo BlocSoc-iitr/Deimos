@@ -172,14 +172,7 @@ cargo run --release --manifest-path imp1-check/Cargo.toml
 
 It installs a build of the app that proves and verifies every IMP1 circuit, **replacing the Deimos app on that device** until you install the app again. A circuit passes when its proof verifies, a changed proof is rejected, and the proof's public signals are today's input and the hash that another implementation gives for it. With more than one device connected, choose one with `ANDROID_SERIAL`.
 
-IMP1 proves the witness files in `flutter/assets/groth16/wtns`. After changing an input or a circuit, make them again.
-
-Pedersen has no Rust implementation, so its expected hashes are recorded from circomlibjs. After changing a byte input, record them again:
-
-```sh
-npm install --no-save --prefix imp1-check circomlibjs@0.1.7
-node imp1-check/pedersen.mjs
-```
+IMP1 proves the witness files in `flutter/assets/groth16/wtns`. After changing an input or a circuit, make them again. The expected hashes, Pedersen included, are the ones the [Groth16 test](#groth16-circuits) uses.
 
 ## Community
 

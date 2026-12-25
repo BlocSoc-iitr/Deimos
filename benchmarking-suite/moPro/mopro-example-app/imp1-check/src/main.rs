@@ -1,19 +1,19 @@
 //! Proves and verifies every IMP1 circuit of the app on an Android phone or
 //! emulator, and checks each result against today's input.
 
+#[path = "../../tests/groth16/reference.rs"]
 mod reference;
+#[path = "../../tests/groth16/zkey.rs"]
+mod zkey;
 
 use serde::Deserialize;
 use std::{
     fs,
-    io::Read,
     path::{Path, PathBuf},
     process::{Command, ExitCode},
     thread::sleep,
     time::{Duration, Instant},
 };
-
-const KNOWN_FAILURES: [(&str, &str); 1] = [("blake3", "#154")];
 
 const APP: &str = "in.ac.iitr.blocsoc.deimos";
 const ACTIVITY: &str = "com.example.mopro_flutter_example.MainActivity";
@@ -88,17 +88,7 @@ fn check_zkeys() -> Result<(), String> {
     let mut zkeys = fs::read_dir(folder).map_err(|_| missing())?.peekable();
     zkeys.peek().ok_or_else(missing)?;
     for zkey in zkeys {
-        let path = zkey.map_err(|e| e.to_string())?.path();
-        let mut head = Vec::new();
-        fs::File::open(&path)
-            .and_then(|file| file.take(40).read_to_end(&mut head))
-            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-        if head.starts_with(b"version https://git-lfs") {
-            return Err(format!(
-                "{} is a Git LFS pointer: run `git lfs pull`",
-                path.display()
-            ));
-        }
+        zkey::check(&zkey.map_err(|e| e.to_string())?.path())?;
     }
     Ok(())
 }
@@ -267,14 +257,6 @@ fn judge(name: &str, outcome: &Outcome) -> Verdict {
     check(name, outcome).unwrap_or_else(Verdict::Fail)
 }
 
-fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
-    #[derive(Deserialize)]
-    struct Input {
-        r#in: Vec<String>,
-    }
-    serde_json::from_str(json).map(|input: Input| input.r#in)
-}
-
 fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
     let (public_signals, verified, changed_proof_verified) = match outcome {
         Outcome::Error { error } => return Err(error.clone()),
@@ -293,16 +275,8 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
     let input = format!("inputs/{folder}/input{size}.json");
     let json = fs::read_to_string(flutter().join(&input))
         .map_err(|e| format!("cannot read {input}: {e}"))?;
-    let values = input_values(&json).map_err(|e| format!("{input}: {e}"))?;
-    let hash = reference::hash(family, &values)?;
-
-    if public_signals.len() != hash.len() + values.len()
-        || public_signals[hash.len()..] != values[..]
-    {
-        return Err(format!(
-            "public signals are not the hash followed by {input}: is the witness old?"
-        ));
-    }
+    let values = reference::input_values(&json).map_err(|e| format!("{input}: {e}"))?;
+    let known_failure = reference::check(family, &values, public_signals)?;
     if !verified {
         return Err("the proof does not verify".to_string());
     }
@@ -310,26 +284,5 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
         return Err("a changed proof is accepted".to_string());
     }
 
-    let matches = public_signals[..hash.len()] == hash[..];
-    let known = KNOWN_FAILURES.iter().find(|(known, _)| *known == family);
-    match (matches, known) {
-        (true, None) => Ok(Verdict::Pass),
-        (false, None) => Err("wrong hash".to_string()),
-        (false, Some((_, issue))) => Ok(Verdict::Known(format!("{issue}: wrong hash"))),
-        (true, Some((_, issue))) => Err(format!(
-            "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
-        )),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::input_values;
-
-    #[test]
-    fn an_input_file_that_is_not_an_object_is_an_error() {
-        for json in [r#"["1", "2"]"#, r#""1""#, "1"] {
-            assert!(input_values(json).is_err(), "{json}");
-        }
-    }
+    Ok(known_failure.map_or(Verdict::Pass, Verdict::Known))
 }
