@@ -37,19 +37,33 @@ benchmarking-suite/
 
 ## Building
 
-Prerequisites: Rust 1.85+, the RISC0 toolchain, and the platform SDKs for your target.
+On a clean Ubuntu machine, install the system packages, [rustup](https://rustup.rs) and RISC Zero's Rust toolchain:
 
 ```bash
+sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+curl -L https://risczero.com/install | bash
+source "$HOME/.cargo/env"
+"$HOME/.risc0/bin/rzup" install rust 1.97.0
+```
+
+Then build and test for the host. rustup picks up the pinned nightly from `moPro/rust-toolchain.toml`. Git LFS is not needed: it only holds the app's proving keys.
+
+```bash
+cd benchmarking-suite/moPro
+rustup toolchain install
+
 # Build for the host (dev/test)
-cd moPro
 cargo build
 
 # Build with only specific backends
 cargo build --no-default-features --features groth16,cairo_m
 
-# Run unit tests (host)
+# Run the tests
 cargo test
 ```
+
+The platform SDKs are also needed to build the app for Android or iOS.
 
 For cross-compilation to Android/iOS, use `mopro build` with the `Config.toml` in `moPro/`.
 
