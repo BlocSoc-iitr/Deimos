@@ -1,6 +1,3 @@
-//! Proves and verifies every IMP1 circuit of the app on an Android phone or
-//! emulator, and checks each result against today's input.
-
 #[path = "../../tests/groth16/reference.rs"]
 mod reference;
 #[path = "../../tests/groth16/report.rs"]
@@ -19,12 +16,10 @@ use std::{
 
 const APP: &str = "in.ac.iitr.blocsoc.deimos";
 const ACTIVITY: &str = "com.example.mopro_flutter_example.MainActivity";
-/// Written by flutter/tool/imp1_check.dart, relative to the app's data folder.
 const RESULTS: &str = "files/imp1_check.jsonl";
 /// Far longer than any proof takes: only a hang reaches it.
 const HANG: Duration = Duration::from_secs(15 * 60);
 
-/// One line of the results file.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Line {
@@ -138,15 +133,14 @@ fn start() -> Result<(), String> {
 }
 
 fn running() -> bool {
-    // pidof fails when there is no such process.
     adb(&["shell", "pidof", APP]).is_ok()
 }
 
-/// The complete lines written so far.
 fn read_results() -> Result<Vec<Line>, String> {
     let script = format!("run-as {APP} sh -c 'test ! -f {RESULTS} || cat {RESULTS}'");
     let text = adb(&["exec-out", &script])?;
     text.split_inclusive('\n')
+        // The app can be halfway through writing the last line.
         .filter(|line| line.ends_with('\n'))
         .map(|line| serde_json::from_str(line).map_err(|e| format!("{e} in {line}")))
         .collect()
@@ -161,7 +155,6 @@ fn run() -> Result<ExitCode, String> {
     start()?;
 
     let mut circuits = Vec::new();
-    // Circuits with a verdict, in the order they got it.
     let mut judged: Vec<(String, String)> = Vec::new();
     let mut seen = 0;
     let mut seen_at_start = 0;
@@ -211,7 +204,6 @@ fn run() -> Result<ExitCode, String> {
         {
             report::add(&mut judged, name, format!("FAIL {why}"));
         } else if seen == seen_at_start {
-            // Starting again would end the same way.
             return Err(format!(
                 "the app {why} outside a proof: see `adb logcat -d`"
             ));

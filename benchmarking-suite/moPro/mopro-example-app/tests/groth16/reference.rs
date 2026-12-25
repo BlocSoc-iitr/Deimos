@@ -1,6 +1,3 @@
-//! Compares a proof's public signals with the input file and with the hash from
-//! implementations independent of the circuits.
-
 use blake2::{Blake2s256, Digest};
 use ff_ce::PrimeField as _;
 use num_bigint::BigUint;
@@ -22,7 +19,6 @@ pub fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
     serde_json::from_str(json).map(|input: Input| input.r#in)
 }
 
-/// The known failure, if that is why the hash is wrong.
 pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Result<String, String> {
     let hash = hash(family, values)?;
     if public_signals.len() != hash.len() + values.len()
@@ -45,6 +41,7 @@ pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Resu
     }
 }
 
+/// The expected public hash, from implementations independent of the circuits.
 fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
     Ok(match family {
         "sha256" => bytes(&sha2::Sha256::digest(to_bytes(values)?)),

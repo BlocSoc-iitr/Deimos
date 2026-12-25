@@ -1,5 +1,3 @@
-// The on-device half of imp1-check: proves and verifies every IMP1 circuit the
-// way the app does, and records what happened. The computer judges it.
 import 'dart:convert';
 import 'dart:io';
 
@@ -23,7 +21,6 @@ Future<void> main() async {
       for (final input in CircuitRegistry.inputsFor('imp1', algorithm))
         CircuitUtils.getImp1CircuitName(algorithm, input): CircuitRegistry.inputPath(input),
   };
-  // The results of an earlier start of this run, if a proof crashed the app.
   final earlier = results.existsSync() ? results.readAsLinesSync().map(jsonDecode).toList() : [];
   final started = {for (final line in earlier) line['started']};
   if (earlier.isEmpty) record({'circuits': inputs.keys.toList()});
