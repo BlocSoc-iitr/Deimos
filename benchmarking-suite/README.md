@@ -55,7 +55,7 @@ For cross-compilation to Android/iOS, use `mopro build` with the `Config.toml` i
 
 ## Circuit tests
 
-Every Circom and Noir circuit under `frameworks/` is run on several messages and compared with an independent implementation. It also must not accept another answer: a changed output, a lying hint (`<--`, `unsafe`) or a second bit split of a field element. CI runs the circuits a PR affects. No proving keys are needed, only circom 2.2.2, nargo 1.0.0-beta.8, Node 22 and Rust.
+Every Circom and Noir circuit under `frameworks/` is run on several messages and compared with an independent implementation. It also must not accept another answer: a changed output, a lying hint (`<--`, `unsafe`) or a second bit split of a field element. On a PR, CI runs the circuits it affects; after a merge into `dev`, it runs all of them. No proving keys are needed, only circom 2.2.2, nargo 1.0.0-beta.8, Node 22 and Rust.
 
 ```bash
 cd frameworks/circuit-tests
@@ -65,6 +65,8 @@ node run.mjs --base origin/dev   # only those affected by your changes
 ```
 
 New circuits are found by themselves: a `.circom` file with `component main`, or a `Nargo.toml` of type `bin`. A new size of an existing hash usually needs nothing. A new hash needs an entry in `references.mjs`, keyed by its folder, taken from a library or the hash's specification and never from the circuit; without one the run fails with "no reference".
+
+`known-faults.json` lists the circuits already known to be faulty, each with its issue number. They are reported as `KNOWN` and don't fail the run. A listed circuit does fail it if its answers or failures change, or if it passes: the PR that fixes a fault removes its entry.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Runs every Circom and Noir circuit under frameworks/ on several messages and compares each
-// answer with references.mjs.  node run.mjs [--base <git ref>]  (SEED picks the random messages)
+// answer with references.mjs.  node run.mjs [--base <git ref>]
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -20,7 +20,6 @@ const CIRCOMLIB = path.join(FRAMEWORKS, "groth16/circuits/circomlib/circuits");
 const UPSTREAM_PROGRAMS = /\/circomlib\/(test\/|circuits\/keccak256-circom\/test\/|circuits\/sha256\/main\.circom$)/;
 // Third-party code, whose hints we don't test. Rescue Prime is ours although it is inside circomlib.
 const THIRD_PARTY = /\/circomlib\/(?!circuits\/rescue-prime\/)/;
-const SEED = process.env.SEED ?? "1";
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "circuit-tests-"));
 process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
 const tmpDir = () => fs.mkdtempSync(path.join(TMP, "d-"));
@@ -122,7 +121,7 @@ function affected(circuits, base) {
 function messages(circuit) {
   const top = { bit: 1n, byte: 255n, field: P - 1n }[circuit.input];
   const random = (t, i) =>
-    BigInt("0x" + createHash("sha256").update(`${SEED}:${circuit.family}:${circuit.size}:${t}:${i}`).digest("hex")) %
+    BigInt("0x" + createHash("sha256").update(`${circuit.family}:${circuit.size}:${t}:${i}`).digest("hex")) %
     (top + 1n);
   const build = (f) => Array.from({ length: circuit.size }, (_, i) => f(i));
   return [build(() => 0n), build(() => top), build((i) => random(0, i)), build((i) => random(1, i))];
@@ -304,6 +303,7 @@ async function testCircom(circuit, hints, fail) {
     const found = await cheat(cheating.witness, cases, answer);
     if (found) fail(`accepts a wrong answer when a hint lies (${line})`, found.message, found.honest, found.got);
   }
+  return cases.map((c) => c.honest);
 }
 
 async function testNoir(circuit, hints, fail) {
@@ -335,18 +335,20 @@ async function testNoir(circuit, hints, fail) {
     const found = await cheat(execute(at), cases, (x) => x);
     if (found) fail(`accepts a wrong answer when a hint lies (${line})`, found.message, found.honest, found.got);
   }
+  return cases.map((c) => c.honest);
 }
 
 const { values: options } = parseArgs({ options: { base: { type: "string" } } });
 const all = discover();
 if (!all.length) throw new Error("found no circuits");
 const selected = options.base ? affected(all, options.base) : all;
-console.log(`${selected.length} of ${all.length} circuits to test, SEED=${SEED}`);
+console.log(`${selected.length} of ${all.length} circuits to test`);
 
 // A Circom hint is in a file many circuits share: test it once, on the smallest circuit using it.
 const hintsFor = new Map(selected.map((c) => [c, []]));
 const tried = new Set();
 const failures = [];
+const answers = new Map();
 for (const circuit of [...selected].sort((a, b) => a.size - b.size)) {
   try {
     if (circuit.kind === "noir") {
@@ -389,7 +391,8 @@ async function worker() {
           `no reference for ${circuit.family} of size ${circuit.size}: add it to circuit-tests/references.mjs`,
         );
       }
-      await (circuit.kind === "circom" ? testCircom : testNoir)(circuit, hintsFor.get(circuit), fail);
+      const test = circuit.kind === "circom" ? testCircom : testNoir;
+      answers.set(circuit, await test(circuit, hintsFor.get(circuit), fail));
     } catch (e) {
       found.push({ name: circuit.name, text: e.message });
     }
@@ -400,16 +403,45 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: os.availableParallelism() }, worker));
 
-const failed = [...new Set(failures.map((f) => f.name))].sort();
-for (const name of failed) {
-  for (const f of failures.filter((f) => f.name === name)) console.log(`\n${name}: ${f.text}`);
-}
-const summary = `${failed.length} of ${selected.length} circuits failed (SEED=${SEED})`;
-console.log(`\n${summary}${failed.map((n) => `\n  ${n}`).join("")}`);
-if (process.env.GITHUB_STEP_SUMMARY) {
-  fs.appendFileSync(
-    process.env.GITHUB_STEP_SUMMARY,
-    `## Circuit tests\n${summary}\n${failed.map((n) => `- \`${n}\``).join("\n")}\n`,
+// A known fault is excused only while the circuit gives the same answers and fails in the same ways.
+const known = JSON.parse(read(path.join(HERE, "known-faults.json")));
+const excused = [];
+const red = [];
+for (const circuit of selected) {
+  const { name } = circuit;
+  const texts = failures
+    .filter((f) => f.name === name)
+    .map((f) => f.text)
+    .sort();
+  const fault = known[name];
+  if (!texts.length) {
+    if (fault) red.push(`${name}: #${fault.issue} is fixed, remove it from known-faults.json`);
+    continue;
+  }
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify([answers.get(circuit), texts], (_, x) => (typeof x === "bigint" ? String(x) : x)))
+    .digest("hex");
+  if (fault?.fingerprint === fingerprint) {
+    excused.push(`KNOWN #${fault.issue} ${name}: ${texts.map((t) => t.split("\n")[0]).join("; ")}`);
+    continue;
+  }
+  for (const text of texts) console.log(`\n${name}: ${text}`);
+  red.push(
+    fault
+      ? `${name}: known fault #${fault.issue} changed or got worse, fingerprint is now ${fingerprint}`
+      : `${name}: failed`,
   );
 }
-process.exitCode = failed.length ? 1 : 0;
+for (const [name, fault] of Object.entries(known)) {
+  if (!all.some((c) => c.name === name)) {
+    red.push(`${name}: listed in known-faults.json under #${fault.issue}, but there is no such circuit`);
+  }
+}
+
+const summary = `${red.length} failures, ${excused.length} known faults, ${selected.length} circuits tested`;
+console.log(["", ...excused, "", summary, ...red].join("\n"));
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const list = [...red, ...excused].map((line) => `- ${line}`);
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["## Circuit tests", summary, "", ...list, ""].join("\n"));
+}
+process.exitCode = red.length ? 1 : 0;
