@@ -1,17 +1,13 @@
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
+import 'circuit_registry.dart';
 
 class CircuitUtils {
   static final Map<String, Uint8List> _noirVerificationKeys = {};
 
-  static String getZkeyPath(String algorithm, String inputName) {
-    String algoPrefix = algorithm.toLowerCase();
-    if (algorithm == 'RescuePrime') algoPrefix = 'rescue-prime';
-    else if (algorithm == 'Blake2s256') algoPrefix = 'blake2s256';
-    final suffix = inputName.split(' ').last;
-    return "assets/groth16/zkey/${algoPrefix}_$suffix.zkey";
-  }
+  static String getZkeyPath(String algorithm, String inputName) =>
+      CircuitRegistry.zkeyPath(algorithm, inputName);
 
   static String getImp1CircuitName(String algorithm, String inputName) {
     String algoPrefix = algorithm.toLowerCase();

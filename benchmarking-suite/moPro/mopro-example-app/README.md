@@ -127,6 +127,24 @@ Run tests before building bindings
 cargo test
 ```
 
+### Groth16 circuits
+
+Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the keys (`git lfs pull`) and `dart` (on `PATH`, or set `$DART`). Run it by hand until GitHub can build the Rust code (#150).
+
+```sh
+cargo test -p mopro-example-app --test groth16
+# one circuit, or one circuit in one system
+cargo test -p mopro-example-app --test groth16 -- sha256_16
+cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
+```
+
+Pedersen has no Rust implementation, so its expected hashes are recorded from circomlibjs. After changing a byte input, record them again:
+
+```sh
+npm install --no-save --prefix tests circomlibjs@0.1.7
+node tests/groth16_pedersen.mjs
+```
+
 Run wasm tests with `wasm-pack`
 
 ```sh

@@ -7,6 +7,12 @@ edition = { workspace = true }
 [lib]
 crate-type = ["lib", "cdylib", "staticlib"]
 
+[[test]]
+name = "groth16"
+harness = false
+test = false
+required-features = ["groth16"]
+
 # Adapters for different proof systems
 [features]
 default = ["groth16", "cairo_m", "barretenberg", "provekit"]
@@ -72,6 +78,16 @@ mopro-ffi = { version = "0.3.1", features = ["uniffi-tests"] }
 # ==============================================================================
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0.94"
+
+ark-bn254 = "0.6"
+blake2 = "0.10"
+blake3 = "1"
+ff_ce = "0.11"
+mimc-rs = "0.0.2"
+poseidon-rs = "0.0.10"
+sha2 = "0.10"
+sha3 = "0.10"
+taceo-poseidon2 = { version = "0.3", features = ["t2", "t3", "t4", "t8", "t12", "t16"] }
 
 # ==============================================================================
 # BARRETENBERG (NOIR) DEV DEPENDENCIES
