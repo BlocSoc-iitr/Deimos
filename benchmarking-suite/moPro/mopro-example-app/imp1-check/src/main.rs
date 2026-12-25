@@ -268,8 +268,11 @@ fn judge(name: &str, outcome: &Outcome) -> Verdict {
 }
 
 fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
-    let mut json: serde_json::Value = serde_json::from_str(json)?;
-    serde_json::from_value(json["in"].take())
+    #[derive(Deserialize)]
+    struct Input {
+        r#in: Vec<String>,
+    }
+    serde_json::from_str(json).map(|input: Input| input.r#in)
 }
 
 fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
