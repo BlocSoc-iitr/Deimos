@@ -146,3 +146,33 @@ fn rescue_prime(values: &[String]) -> String {
     }
     state[0].to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::hash;
+
+    #[test]
+    fn an_unreadable_input_value_is_an_error_that_shows_it() {
+        for (family, value) in [
+            ("sha256", "256"),
+            ("keccak256", "256"),
+            ("blake2s256", "256"),
+            ("blake3", "256"),
+            ("pedersen", "256"),
+            ("mimc256", "12x"),
+            ("poseidon", "12x"),
+            ("poseidon2", "12x"),
+            ("rescue-prime", "12x"),
+        ] {
+            let error = hash(family, &[value.to_string()]).unwrap_err();
+            assert!(error.contains(value), "{family}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_mimc_input_outside_the_field_is_an_error() {
+        let field_size =
+            "21888242871839275222246405745257275088548364400416034343698204186575808495617";
+        assert!(hash("mimc256", &[field_size.to_string()]).is_err());
+    }
+}
