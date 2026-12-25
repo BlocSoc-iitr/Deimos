@@ -5,12 +5,17 @@ on:
     paths:
       - 'benchmarking-suite/frameworks/**'
       - '.github/workflows/validate-circuits.yml'
+  push:
+    branches: [dev]
+    paths:
+      - 'benchmarking-suite/frameworks/**'
+      - '.github/workflows/validate-circuits.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: circuits-${{ github.event.pull_request.number }}
+  group: circuits-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -43,7 +48,12 @@ jobs:
 
       - run: npm ci
 
-      # Only the circuits this PR affects.
-      - run: node run.mjs --base "origin/$BASE_REF"
+      # A PR runs the circuits it affects.
+      - if: github.event_name == 'pull_request'
+        run: node run.mjs --base "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
+
+      # Two PRs can each pass and still break together.
+      - if: github.event_name == 'push'
+        run: node run.mjs
