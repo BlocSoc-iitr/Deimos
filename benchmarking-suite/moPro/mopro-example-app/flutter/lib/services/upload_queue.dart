@@ -15,9 +15,6 @@ class UploadReply {
 class UploadQueue extends ChangeNotifier {
   UploadQueue(this._send);
 
-  // nginx refuses request bodies over 1 MB.
-  static const int chunkSize = 10;
-
   final Future<UploadReply> Function(List<Map<String, dynamic>>) _send;
   final List<Map<String, dynamic>> _pending = [];
   Future<void>? _sending;
@@ -53,15 +50,16 @@ class UploadQueue extends ChangeNotifier {
 
   Future<void> _drain() async {
     while (_pending.isNotEmpty) {
-      final chunk = _pending.take(chunkSize).toList();
-      final reply = await _send(chunk);
+      // nginx allows 30 requests a minute, too few to send a full Run All in parts.
+      final batch = _pending.toList();
+      final reply = await _send(batch);
       if (reply.failed) return;
-      _pending.removeRange(0, chunk.length);
+      _pending.removeRange(0, batch.length);
       if (reply.sent) {
-        saved += chunk.length - reply.rejected;
+        saved += batch.length - reply.rejected;
         rejected += reply.rejected;
       } else {
-        notSent += chunk.length;
+        notSent += batch.length;
       }
       notifyListeners();
     }

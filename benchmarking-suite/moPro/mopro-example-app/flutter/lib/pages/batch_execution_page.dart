@@ -35,8 +35,9 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
   static const int _warmupRuns = 1;
   static const int _measuredRuns = 3;
 
-  // Progressive upload: flush completed results in chunks during the run so a
-  // mid-batch crash doesn't lose everything captured so far.
+  // Progressive upload: flush completed results during the run so a mid-batch
+  // crash doesn't lose everything captured so far.
+  static const int _flushEvery = 10;
   final UploadQueue _uploads = UploadQueue(ApiService.sendBenchmarks);
   Map<String, dynamic>? _deviceInfo; // collected once per run
 
@@ -91,10 +92,10 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
         }
       });
 
-      // Buffer completed results and flush in chunks for crash resilience.
+      // Buffer completed results and flush regularly for crash resilience.
       if (result.status == BenchmarkStatus.completed) {
         _uploads.add(_buildPayload(result, _deviceInfo!));
-        if (_completedCount % UploadQueue.chunkSize == 0) {
+        if (_completedCount % _flushEvery == 0) {
           await _uploads.flush();
         }
       }
