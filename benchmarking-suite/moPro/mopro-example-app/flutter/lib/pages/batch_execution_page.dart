@@ -92,7 +92,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
         }
       });
 
-      // Buffer completed results and flush regularly for crash resilience.
       if (result.status == BenchmarkStatus.completed) {
         _uploads.add(_buildPayload(result, _deviceInfo!));
         if (_completedCount % _flushEvery == 0) {
