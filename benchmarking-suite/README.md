@@ -42,8 +42,8 @@ On a clean Ubuntu machine, install the system packages, [rustup](https://rustup.
 ```bash
 sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-curl -L https://risczero.com/install | bash
 source "$HOME/.cargo/env"
+curl -L https://risczero.com/install | bash
 "$HOME/.risc0/bin/rzup" install rust 1.97.0
 ```
 
