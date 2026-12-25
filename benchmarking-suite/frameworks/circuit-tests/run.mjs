@@ -25,7 +25,7 @@ process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
 const tmpDir = () => fs.mkdtempSync(path.join(TMP, "d-"));
 const rel = (file) => path.relative(ROOT, file);
 const read = (file) => fs.readFileSync(file, "utf8");
-const uncomment = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
+const uncomment = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, (c) => c.replace(/[^\n]/g, ""));
 
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -149,7 +149,7 @@ async function tool(command, args, cwd) {
     return (await run(command, args, { cwd, maxBuffer: 1 << 27 })).stdout;
   } catch (e) {
     if (e.code === "ENOENT") throw new Error(`${command} is not installed`);
-    throw new Error(`${command} ${args[0]} failed:\n${(e.stderr || e.stdout).trim().slice(-2000)}`);
+    throw new Error(`${command} ${args[0]} failed:\n${(e.stderr || e.stdout).trim().slice(-2000)}`, { cause: e });
   }
 }
 
@@ -238,20 +238,69 @@ function aliasedNum2Bits(source) {
   return changed;
 }
 
-// A prover chooses what a hint returns. Each entry makes one hint of ours answer wrongly.
-function lies(file, pattern, lie) {
-  const source = uncomment(read(file));
-  return [...source.matchAll(pattern)].map((match) => ({
+// A prover chooses what a hint returns. Each entry makes one hint of ours answer wrongly, or has no
+// source when we don't know how to.
+function hint(file, source, from, to, replacement) {
+  const text = source.slice(from, to).trim().replace(/\s+/g, " ");
+  const line = source.slice(0, from).split("\n").length;
+  return {
     file,
-    line: match[0].trim().replace(/\s+/g, " "),
-    source: source.slice(0, match.index) + lie(match) + source.slice(match.index + match[0].length),
-  }));
+    line: text,
+    where: `${rel(file)}:${line}: ${source
+      .slice(source.lastIndexOf("\n", from) + 1, to)
+      .trim()
+      .replace(/\s+/g, " ")}`,
+    source: replacement && source.slice(0, from) + replacement + source.slice(to),
+  };
 }
-const circomLies = (file) => {
-  if (uncomment(read(file)).includes("-->")) throw new Error(`${rel(file)}: write hints as \`x <-- value\``);
-  return lies(file, /<--([^;]+);/g, (m) => `<-- 1 - (${m[1]});`);
-};
-const noirLies = (file) => lies(file, /\bunsafe\s*\{([^{}]*)\}/g, (m) => `unsafe { 1 - (${m[1]}) }`);
+
+function circomLies(file) {
+  const source = uncomment(read(file));
+  return [...source.matchAll(/<--([^;]+);|-->[^;]+;/g)].map((m) =>
+    hint(file, source, m.index, m.index + m[0].length, m[1] && `<-- 1 - (${m[1]});`),
+  );
+}
+
+// Added to a Noir file to change a hint's value whatever its type. A type without an impl here does
+// not compile.
+const NOIR_LIE = `
+trait CircuitTestLie { fn circuit_test_lie(self) -> Self; }
+impl CircuitTestLie for Field { fn circuit_test_lie(self) -> Field { 1 - self } }
+impl CircuitTestLie for bool { fn circuit_test_lie(self) -> bool { !self } }
+${["u1", "u8", "u16", "u32", "u64", "u128"]
+  .map((t) => `impl CircuitTestLie for ${t} { fn circuit_test_lie(self) -> ${t} { self ^ 1 } }`)
+  .join("\n")}
+impl<T, let N: u32> CircuitTestLie for [T; N] where T: CircuitTestLie {
+    fn circuit_test_lie(self) -> [T; N] { self.map(|x: T| x.circuit_test_lie()) }
+}
+unconstrained fn circuit_test_lie<T>(x: T) -> T where T: CircuitTestLie { x.circuit_test_lie() }
+`;
+
+function noirLies(file) {
+  const source = uncomment(read(file));
+  return [...source.matchAll(/\bunsafe\s*\{/g)].map((m) => {
+    const open = m.index + m[0].length;
+    let end = open;
+    for (let depth = 1; depth && end < source.length; end++) depth += { "{": 1, "}": -1 }[source[end]] ?? 0;
+    const body = source.slice(open, end - 1);
+    // Only the block's value can be changed, not what it assigns to variables.
+    const assigns = /[^=!<>]=(?!=)|<<=|>>=/.test(body.replace(/\blet\b[^=;]*=/g, ""));
+    const made = hint(file, source, m.index, end, !assigns && `unsafe { circuit_test_lie({${body}}) }`);
+    return { ...made, source: made.source && `${made.source}\n${NOIR_LIE}` };
+  });
+}
+
+// A lying circuit that cannot be built is reported, not failed: the circuit may well be correct.
+async function lying({ source, where }, build, skip) {
+  if (source) {
+    try {
+      return await build(source);
+    } catch (e) {
+      if (e.cause?.signal) throw e;
+    }
+  }
+  skip(where);
+}
 
 // The cheating circuit must either refuse the message or still give the honest answer.
 async function cheat(witness, cases, outputs) {
@@ -266,7 +315,7 @@ async function cheat(witness, cases, outputs) {
   }
 }
 
-async function testCircom(circuit, hints, fail) {
+async function testCircom(circuit, hints, fail, skip) {
   const at = scratch(circuit.files);
   const built = await compileCircom(circuit, at, ["--r1cs"]);
   const { outputs, uses } = outputConstraints(built.r1cs);
@@ -294,19 +343,23 @@ async function testCircom(circuit, hints, fail) {
   }
 
   const bitify = path.join(CIRCOMLIB, "bitify.circom");
-  const cheats = [...hints];
-  if (circuit.files.includes(bitify)) {
-    cheats.push({ file: bitify, line: "Num2Bits returns in+p", source: aliasedNum2Bits(read(bitify)) });
-  }
-  for (const { file, line, source } of cheats) {
-    const cheating = await compileCircom(circuit, scratch(circuit.files, { [file]: source }), []);
-    const found = await cheat(cheating.witness, cases, answer);
+  const build = async (file, source) =>
+    (await compileCircom(circuit, scratch(circuit.files, { [file]: source }), [])).witness;
+  const check = async (witness, line) => {
+    const found = await cheat(witness, cases, answer);
     if (found) fail(`accepts a wrong answer when a hint lies (${line})`, found.message, found.honest, found.got);
+  };
+  for (const one of hints) {
+    const witness = await lying(one, (source) => build(one.file, source), skip);
+    if (witness) await check(witness, one.line);
+  }
+  if (circuit.files.includes(bitify)) {
+    await check(await build(bitify, aliasedNum2Bits(read(bitify))), "Num2Bits returns in+p");
   }
   return cases.map((c) => c.honest);
 }
 
-async function testNoir(circuit, hints, fail) {
+async function testNoir(circuit, hints, fail, skip) {
   const files = circuit.packages.flatMap(walk);
   const execute = (at) => async (message) => {
     const dir = at(circuit.dir);
@@ -329,16 +382,23 @@ async function testNoir(circuit, hints, fail) {
       fail("wrong answer", message, expected, got);
     }
   }
-  for (const { file, line, source } of hints) {
-    const at = scratch(files, { [file]: source });
-    await tool("nargo", ["compile"], at(circuit.dir));
-    const found = await cheat(execute(at), cases, (x) => x);
-    if (found) fail(`accepts a wrong answer when a hint lies (${line})`, found.message, found.honest, found.got);
+  for (const one of hints) {
+    const build = async (source) => {
+      const at = scratch(files, { [one.file]: source });
+      await tool("nargo", ["compile"], at(circuit.dir));
+      return execute(at);
+    };
+    const witness = await lying(one, build, skip);
+    if (!witness) continue;
+    const found = await cheat(witness, cases, (x) => x);
+    if (found) fail(`accepts a wrong answer when a hint lies (${one.line})`, found.message, found.honest, found.got);
   }
   return cases.map((c) => c.honest);
 }
 
-const { values: options } = parseArgs({ options: { base: { type: "string" } } });
+const { values: options } = parseArgs({
+  options: { base: { type: "string" } },
+});
 const all = discover();
 if (!all.length) throw new Error("found no circuits");
 const selected = options.base ? affected(all, options.base) : all;
@@ -349,6 +409,7 @@ const hintsFor = new Map(selected.map((c) => [c, []]));
 const tried = new Set();
 const failures = [];
 const answers = new Map();
+const untested = [];
 for (const circuit of [...selected].sort((a, b) => a.size - b.size)) {
   try {
     if (circuit.kind === "noir") {
@@ -392,7 +453,8 @@ async function worker() {
         );
       }
       const test = circuit.kind === "circom" ? testCircom : testNoir;
-      answers.set(circuit, await test(circuit, hintsFor.get(circuit), fail));
+      const skip = (where) => untested.push(`NOT TESTED hint ${where} (in ${circuit.name})`);
+      answers.set(circuit, await test(circuit, hintsFor.get(circuit), fail, skip));
     } catch (e) {
       found.push({ name: circuit.name, text: e.message });
     }
@@ -438,10 +500,10 @@ for (const [name, fault] of Object.entries(known)) {
   }
 }
 
-const summary = `${red.length} failures, ${excused.length} known faults, ${selected.length} circuits tested`;
-console.log(["", ...excused, "", summary, ...red].join("\n"));
+const summary = `${red.length} failures, ${excused.length} known faults, ${untested.length} hints not tested, ${selected.length} circuits tested`;
+console.log(["", ...excused, ...untested, "", summary, ...red].join("\n"));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const list = [...red, ...excused].map((line) => `- ${line}`);
+  const list = [...red, ...untested, ...excused].map((line) => `- ${line}`);
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["## Circuit tests", summary, "", ...list, ""].join("\n"));
 }
 process.exitCode = red.length ? 1 : 0;

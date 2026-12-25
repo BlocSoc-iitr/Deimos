@@ -66,6 +66,13 @@ node run.mjs --base origin/dev   # only those affected by your changes
 
 New circuits are found by themselves: a `.circom` file with `component main`, or a `Nargo.toml` of type `bin`. A new size of an existing hash usually needs nothing. A new hash needs an entry in `references.mjs`, keyed by its folder, taken from a library or the hash's specification and never from the circuit; without one the run fails with "no reference".
 
+A hint is tested by changing what it returns and checking that the circuit then refuses or still gives the right answer. This works for:
+
+- Noir: an `unsafe` block whose value is a `Field`, a `bool`, an unsigned integer or an array of these, and which assigns to no variable.
+- Circom: `x <-- value` with a single field element.
+
+Any other hint, such as a struct, a tuple, a Circom array or `value --> x`, doesn't fail the run. It is listed as `NOT TESTED` with its file and line, so check its constraints by hand. A Circom hint is tried only on the smallest selected circuit of each family that includes its file.
+
 `known-faults.json` lists the circuits already known to be faulty, each with its issue number. They are reported as `KNOWN` and don't fail the run. A listed circuit does fail it if its answers or failures change, or if it passes: the PR that fixes a fault removes its entry.
 
 ## Architecture
