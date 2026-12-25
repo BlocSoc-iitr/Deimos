@@ -267,6 +267,11 @@ fn judge(name: &str, outcome: &Outcome) -> Verdict {
     check(name, outcome).unwrap_or_else(Verdict::Fail)
 }
 
+fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
+    let mut json: serde_json::Value = serde_json::from_str(json)?;
+    serde_json::from_value(json["in"].take())
+}
+
 fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
     let (public_signals, verified, changed_proof_verified) = match outcome {
         Outcome::Error { error } => return Err(error.clone()),
@@ -285,10 +290,7 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
     let input = format!("inputs/{folder}/input{size}.json");
     let json = fs::read_to_string(flutter().join(&input))
         .map_err(|e| format!("cannot read {input}: {e}"))?;
-    let mut json: serde_json::Value =
-        serde_json::from_str(&json).map_err(|e| format!("{input}: {e}"))?;
-    let values: Vec<String> =
-        serde_json::from_value(json["in"].take()).map_err(|e| format!("{input}: {e}"))?;
+    let values = input_values(&json).map_err(|e| format!("{input}: {e}"))?;
     let hash = reference::hash(family, &values)?;
 
     if public_signals.len() != hash.len() + values.len()
@@ -314,5 +316,17 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
         (true, Some((_, issue))) => Err(format!(
             "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::input_values;
+
+    #[test]
+    fn an_input_file_that_is_not_an_object_is_an_error() {
+        for json in [r#"["1", "2"]"#, r#""1""#, "1"] {
+            assert!(input_values(json).is_err(), "{json}");
+        }
     }
 }
