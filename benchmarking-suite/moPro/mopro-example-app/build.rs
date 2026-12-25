@@ -14,7 +14,7 @@ fn main() {
         let mut build = cc::Build::new();
         build.cpp(true);
         build.define("W2C2_LOOP_START", Some(""));
-        
+
         // Collect C++ files
         let paths = std::fs::read_dir(&witnesscalc_dir).unwrap();
         let mut has_cpp = false;
@@ -26,10 +26,10 @@ fn main() {
                 println!("cargo:warning=Compiling witness file: {:?}", path);
             }
         }
-        
+
         if has_cpp {
-             build.compile("witnesses"); 
-             println!("cargo:rustc-link-lib=static=witnesses");
+            build.compile("witnesses");
+            println!("cargo:rustc-link-lib=static=witnesses");
         }
     }
 
@@ -41,10 +41,10 @@ fn main() {
     // methods = { path = "../risc0-circuit/methods" }
     // Check if methods crate exists before trying to build
     if std::path::Path::new("../risc0-circuit/methods").exists() {
-       println!("cargo:warning=Building Risc0 methods...");
-       // Note: In some Mopro setups, this might be handled by the dependency itself.
-       // But if we are embedding them, we usually don't need explicit build.rs code 
-       // unless we are compiling guests here. 
-       // The `methods` crate build.rs usually handles guest compilation.
+        println!("cargo:warning=Building Risc0 methods...");
+        // Note: In some Mopro setups, this might be handled by the dependency itself.
+        // But if we are embedding them, we usually don't need explicit build.rs code
+        // unless we are compiling guests here.
+        // The `methods` crate build.rs usually handles guest compilation.
     }
 }
