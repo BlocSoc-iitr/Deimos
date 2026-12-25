@@ -1,5 +1,7 @@
 #[path = "groth16/reference.rs"]
 mod reference;
+#[path = "groth16/report.rs"]
+mod report;
 #[path = "groth16/zkey.rs"]
 mod zkey;
 
@@ -103,36 +105,11 @@ fn run(only: Option<&String>) -> ExitCode {
     }
 
     let start = Instant::now();
-    let mut failed = Vec::new();
-    let mut known = Vec::new();
+    let mut results = Vec::new();
     for case in &cases {
-        let line = run_in_child(case);
-        println!("{:<32} {line}", case.name());
-        if line.starts_with("FAIL") {
-            failed.push(case.name());
-        } else if line.starts_with("KNOWN FAILURE") {
-            known.push(case.name());
-        }
+        report::add(&mut results, &case.name(), run_in_child(case));
     }
-
-    println!(
-        "\n{} run: {} passed, {} known failures, {} failed, in {:.1}s",
-        cases.len(),
-        cases.len() - failed.len() - known.len(),
-        known.len(),
-        failed.len(),
-        start.elapsed().as_secs_f64()
-    );
-    for (title, names) in [("known failures", &known), ("failed", &failed)] {
-        if !names.is_empty() {
-            println!("{title}: {}", names.join(", "));
-        }
-    }
-    if failed.is_empty() {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
-    }
+    report::finish(&results, start)
 }
 
 fn run_in_child(case: &Case) -> String {
@@ -176,7 +153,7 @@ fn check(case: &Case) -> Result<String, String> {
     };
     let mut result = generate_groth16_proof(zkey.clone(), inputs, proof_lib())
         .map_err(|e| format!("no proof: {e:?}"))?;
-    let known_failure = reference::check(family, &values, &result.inputs)?;
+    let line = reference::check(family, &values, &result.inputs)?;
 
     let verified = verify_groth16_proof(zkey.clone(), result.clone(), proof_lib())
         .map_err(|e| format!("verification failed: {e:?}"))?;
@@ -190,7 +167,5 @@ fn check(case: &Case) -> Result<String, String> {
         return Err("a proof with a changed hash is accepted".to_string());
     }
 
-    Ok(known_failure.map_or("PASS".to_string(), |reason| {
-        format!("KNOWN FAILURE {reason}")
-    }))
+    Ok(line)
 }

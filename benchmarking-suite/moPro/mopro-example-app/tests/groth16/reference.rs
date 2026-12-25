@@ -23,11 +23,7 @@ pub fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
 }
 
 /// The known failure, if that is why the hash is wrong.
-pub fn check(
-    family: &str,
-    values: &[String],
-    public_signals: &[String],
-) -> Result<Option<String>, String> {
+pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Result<String, String> {
     let hash = hash(family, values)?;
     if public_signals.len() != hash.len() + values.len()
         || public_signals[hash.len()..] != values[..]
@@ -40,9 +36,9 @@ pub fn check(
     let matches = public_signals[..hash.len()] == hash[..];
     let known = KNOWN_FAILURES.iter().find(|(known, _)| *known == family);
     match (matches, known) {
-        (true, None) => Ok(None),
+        (true, None) => Ok("PASS".to_string()),
         (false, None) => Err("wrong hash".to_string()),
-        (false, Some((_, issue))) => Ok(Some(format!("{issue}: wrong hash"))),
+        (false, Some((_, issue))) => Ok(format!("KNOWN FAILURE {issue}: wrong hash")),
         (true, Some((_, issue))) => Err(format!(
             "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
         )),

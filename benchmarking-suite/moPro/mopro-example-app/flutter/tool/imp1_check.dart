@@ -18,17 +18,17 @@ Future<void> main() async {
   void record(Map<String, Object> line) =>
       results.writeAsStringSync('${jsonEncode(line)}\n', mode: FileMode.append, flush: true);
 
-  final circuits = [
+  final inputs = {
     for (final algorithm in CircuitRegistry.circuits['imp1']!)
       for (final input in CircuitRegistry.inputsFor('imp1', algorithm))
-        CircuitUtils.getImp1CircuitName(algorithm, input),
-  ];
+        CircuitUtils.getImp1CircuitName(algorithm, input): CircuitRegistry.inputPath(input),
+  };
   // The results of an earlier start of this run, if a proof crashed the app.
   final earlier = results.existsSync() ? results.readAsLinesSync().map(jsonDecode).toList() : [];
   final started = {for (final line in earlier) line['started']};
-  if (earlier.isEmpty) record({'circuits': circuits});
+  if (earlier.isEmpty) record({'circuits': inputs.keys.toList()});
 
-  for (final name in circuits) {
+  for (final MapEntry(key: name, value: input) in inputs.entries) {
     // The app reuses a cached file whatever the bundled one now holds.
     void clearCache() {
       for (final file in ['$name.wtns', '$name.zkey', '${name}_vk.json']) {
@@ -41,10 +41,11 @@ Future<void> main() async {
     if (started.contains(name)) continue;
     record({'started': name});
     try {
-      record({'name': name, 'outcome': await _prove(name)});
+      record({'name': name, 'input': input, 'outcome': await _prove(name)});
     } catch (error) {
       record({
         'name': name,
+        'input': input,
         'outcome': {'error': '$error'},
       });
     }

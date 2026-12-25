@@ -3,6 +3,8 @@
 
 #[path = "../../tests/groth16/reference.rs"]
 mod reference;
+#[path = "../../tests/groth16/report.rs"]
+mod report;
 #[path = "../../tests/groth16/zkey.rs"]
 mod zkey;
 
@@ -26,10 +28,20 @@ const HANG: Duration = Duration::from_secs(15 * 60);
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Line {
-    List { circuits: Vec<String> },
-    Started { started: String },
-    Finished { name: String, outcome: Outcome },
-    Done { done: bool },
+    List {
+        circuits: Vec<String>,
+    },
+    Started {
+        started: String,
+    },
+    Finished {
+        name: String,
+        input: String,
+        outcome: Outcome,
+    },
+    Done {
+        done: bool,
+    },
 }
 
 #[derive(Deserialize)]
@@ -47,14 +59,10 @@ enum Outcome {
 }
 
 fn main() -> ExitCode {
-    match run() {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
-        Err(reason) => {
-            eprintln!("{reason}");
-            ExitCode::FAILURE
-        }
-    }
+    run().unwrap_or_else(|reason| {
+        eprintln!("{reason}");
+        ExitCode::FAILURE
+    })
 }
 
 fn flutter() -> PathBuf {
@@ -144,7 +152,8 @@ fn read_results() -> Result<Vec<Line>, String> {
         .collect()
 }
 
-fn run() -> Result<bool, String> {
+fn run() -> Result<ExitCode, String> {
+    let run_start = Instant::now();
     check_zkeys()?;
     install()?;
     stop()?;
@@ -153,7 +162,7 @@ fn run() -> Result<bool, String> {
 
     let mut circuits = Vec::new();
     // Circuits with a verdict, in the order they got it.
-    let mut judged: Vec<(String, Verdict)> = Vec::new();
+    let mut judged: Vec<(String, String)> = Vec::new();
     let mut seen = 0;
     let mut seen_at_start = 0;
     let mut progress = Instant::now();
@@ -171,10 +180,16 @@ fn run() -> Result<bool, String> {
             match line {
                 Line::List { circuits: list } => circuits.clone_from(list),
                 Line::Started { started } => current = Some(started),
-                Line::Finished { name, outcome } => {
+                Line::Finished {
+                    name,
+                    input,
+                    outcome,
+                } => {
                     current = None;
                     if index >= seen {
-                        report(&mut judged, name, judge(name, outcome));
+                        let line = check(name, input, outcome)
+                            .unwrap_or_else(|reason| format!("FAIL {reason}"));
+                        report::add(&mut judged, name, line);
                     }
                 }
                 Line::Done { done: finished } => done = *finished,
@@ -189,75 +204,36 @@ fn run() -> Result<bool, String> {
         if alive && !hung {
             continue;
         }
+        stop()?;
         let why = if hung { "hung" } else { "crashed the app" };
         if let Some(name) = current
             && !judged.iter().any(|(judged, _)| judged == name)
         {
-            report(&mut judged, name, Verdict::Fail(why.to_string()));
+            report::add(&mut judged, name, format!("FAIL {why}"));
         } else if seen == seen_at_start {
             // Starting again would end the same way.
-            stop()?;
             return Err(format!(
                 "the app {why} outside a proof: see `adb logcat -d`"
             ));
         }
-        stop()?;
         seen_at_start = seen;
         progress = Instant::now();
         start()?;
     }
     stop()?;
 
+    if circuits.is_empty() {
+        return Err("the app lists no IMP1 circuits".to_string());
+    }
     for name in &circuits {
         if !judged.iter().any(|(judged, _)| judged == name) {
-            report(&mut judged, name, Verdict::Fail("no result".to_string()));
+            report::add(&mut judged, name, "FAIL no result".to_string());
         }
     }
-    let names = |wanted: fn(&Verdict) -> bool| -> Vec<&str> {
-        judged
-            .iter()
-            .filter(|(_, verdict)| wanted(verdict))
-            .map(|(name, _)| name.as_str())
-            .collect()
-    };
-    let known = names(|v| matches!(v, Verdict::Known(_)));
-    let failed = names(|v| matches!(v, Verdict::Fail(_)));
-    println!(
-        "\n{} circuits: {} passed, {} known failures, {} failed",
-        judged.len(),
-        judged.len() - known.len() - failed.len(),
-        known.len(),
-        failed.len()
-    );
-    for (title, names) in [("known failures", &known), ("failed", &failed)] {
-        if !names.is_empty() {
-            println!("{title}: {}", names.join(", "));
-        }
-    }
-    Ok(!circuits.is_empty() && failed.is_empty())
+    Ok(report::finish(&judged, run_start))
 }
 
-enum Verdict {
-    Pass,
-    Known(String),
-    Fail(String),
-}
-
-fn report(judged: &mut Vec<(String, Verdict)>, name: &str, verdict: Verdict) {
-    let line = match &verdict {
-        Verdict::Pass => "PASS".to_string(),
-        Verdict::Known(reason) => format!("KNOWN FAILURE {reason}"),
-        Verdict::Fail(reason) => format!("FAIL {reason}"),
-    };
-    println!("{name:<20} {line}");
-    judged.push((name.to_string(), verdict));
-}
-
-fn judge(name: &str, outcome: &Outcome) -> Verdict {
-    check(name, outcome).unwrap_or_else(Verdict::Fail)
-}
-
-fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
+fn check(name: &str, input: &str, outcome: &Outcome) -> Result<String, String> {
     let (public_signals, verified, changed_proof_verified) = match outcome {
         Outcome::Error { error } => return Err(error.clone()),
         Outcome::Proved {
@@ -266,17 +242,11 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
             changed_proof_verified,
         } => (public_signals, *verified, *changed_proof_verified),
     };
-    let (family, size) = name.rsplit_once('_').ok_or("unexpected circuit name")?;
-    let folder = if size.ends_with('f') {
-        "field_elements"
-    } else {
-        "bytes"
-    };
-    let input = format!("inputs/{folder}/input{size}.json");
-    let json = fs::read_to_string(flutter().join(&input))
+    let (family, _) = name.rsplit_once('_').ok_or("unexpected circuit name")?;
+    let json = fs::read_to_string(flutter().join(input))
         .map_err(|e| format!("cannot read {input}: {e}"))?;
     let values = reference::input_values(&json).map_err(|e| format!("{input}: {e}"))?;
-    let known_failure = reference::check(family, &values, public_signals)?;
+    let line = reference::check(family, &values, public_signals)?;
     if !verified {
         return Err("the proof does not verify".to_string());
     }
@@ -284,5 +254,5 @@ fn check(name: &str, outcome: &Outcome) -> Result<Verdict, String> {
         return Err("a changed proof is accepted".to_string());
     }
 
-    Ok(known_failure.map_or(Verdict::Pass, Verdict::Known))
+    Ok(line)
 }
