@@ -100,7 +100,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       }
     }
 
-    unawaited(_uploads.flush()); // the remainder
+    unawaited(_uploads.flush());
 
     _totalStopwatch.stop();
     if (mounted) {

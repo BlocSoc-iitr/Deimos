@@ -3,7 +3,6 @@ import 'package:Deimos/services/upload_queue.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/widgets/instrument_widgets.dart';
 
-/// Says whether the results in [queue] were saved, with a way to try again.
 class UploadStatus extends StatelessWidget {
   final UploadQueue queue;
 

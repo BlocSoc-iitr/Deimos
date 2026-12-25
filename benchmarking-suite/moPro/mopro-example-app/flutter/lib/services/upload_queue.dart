@@ -1,14 +1,10 @@
 import 'package:flutter/foundation.dart';
 
-/// What became of one batch of results sent to the backend.
 class UploadReply {
-  /// The backend answered. [rejected] of the rows were refused as malformed.
   const UploadReply.answered({this.rejected = 0}) : failed = false, sent = true;
 
-  /// The rows may not have arrived; they can be sent again.
   const UploadReply.failed() : failed = true, sent = true, rejected = 0;
 
-  /// This phone doesn't upload (simulator or emulator).
   const UploadReply.notSent() : failed = false, sent = false, rejected = 0;
 
   final bool failed;
@@ -16,7 +12,6 @@ class UploadReply {
   final int rejected;
 }
 
-/// Holds results until the backend has them.
 class UploadQueue extends ChangeNotifier {
   UploadQueue(this._send);
 
@@ -39,13 +34,11 @@ class UploadQueue extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Starts the counts again. Unsaved results stay queued.
   void resetCounts() {
     saved = rejected = notSent = 0;
     notifyListeners();
   }
 
-  /// Sends what is queued, stopping at the first failure.
   Future<void> flush() {
     if (_sending != null) return _sending!;
     if (_pending.isEmpty) return Future.value();

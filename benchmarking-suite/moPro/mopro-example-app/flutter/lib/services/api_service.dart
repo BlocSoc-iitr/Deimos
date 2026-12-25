@@ -8,7 +8,7 @@ class ApiService {
   // Base URL is configured per-environment at build time, e.g.
   //   flutter run --dart-define=BENCHMARK_API_BASE_URL=https://api.example.com
   // Defaults to the website, which forwards /api to the staging backend, so the
-  // backend can move without an app update. Only real phones upload to it.
+  // backend can move without an app update.
   static const String _customUrl = String.fromEnvironment('BENCHMARK_API_BASE_URL');
   static const String _baseUrl = _customUrl == '' ? 'https://deimos-werw.vercel.app' : _customUrl;
 
@@ -22,7 +22,6 @@ class ApiService {
     return false;
   }();
 
-  /// Sends results in a single request.
   static Future<UploadReply> sendBenchmarks(
       List<Map<String, dynamic>> results) async {
     try {
@@ -47,7 +46,6 @@ class ApiService {
     }
   }
 
-  /// Reads the backend's answer to a batch upload.
   static UploadReply readReply(int status, String body) {
     try {
       final reply = jsonDecode(body) as Map<String, dynamic>;
@@ -59,9 +57,7 @@ class ApiService {
       if (status == 400 && rejected > 0) {
         return UploadReply.answered(rejected: rejected);
       }
-    } catch (_) {
-      // Not the backend's JSON, e.g. a proxy's error page.
-    }
+    } catch (_) {}
     return const UploadReply.failed();
   }
 }
