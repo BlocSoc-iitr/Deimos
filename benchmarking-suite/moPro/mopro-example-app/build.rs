@@ -3,6 +3,8 @@ fn main() {
     // CIRCOM
     // ==============================================================================
     let dir = "./test-vectors/circom";
+    let cflags = std::env::var("CFLAGS").unwrap_or_default();
+    unsafe { std::env::set_var("CFLAGS", format!("-std=gnu17 {cflags}")) };
     rust_witness::transpile::transpile_wasm(dir.to_string());
 
     // Manual compilation of the generated C++ files if they exist (witnesscalc)
