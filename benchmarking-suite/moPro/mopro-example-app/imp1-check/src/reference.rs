@@ -12,21 +12,28 @@ use taceo_poseidon2::bn254::{t2, t3, t4, t8, t12, t16};
 
 pub fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
     Ok(match family {
-        "sha256" => bytes(&sha2::Sha256::digest(to_bytes(values))),
-        "keccak256" => bytes(&Keccak256::digest(to_bytes(values))),
-        "blake2s256" => bytes(&Blake2s256::digest(to_bytes(values))),
-        "blake3" => bytes(blake3::hash(&to_bytes(values)).as_bytes()),
-        "pedersen" => pedersen(&to_bytes(values))?,
-        "mimc256" => mimc(values),
+        "sha256" => bytes(&sha2::Sha256::digest(to_bytes(values)?)),
+        "keccak256" => bytes(&Keccak256::digest(to_bytes(values)?)),
+        "blake2s256" => bytes(&Blake2s256::digest(to_bytes(values)?)),
+        "blake3" => bytes(blake3::hash(&to_bytes(values)?).as_bytes()),
+        "pedersen" => pedersen(&to_bytes(values)?)?,
+        "mimc256" => mimc(values)?,
         "poseidon" => vec![poseidon(values)?],
         "poseidon2" => vec![poseidon2(values)?],
-        "rescue-prime" => vec![rescue_prime(values)],
+        "rescue-prime" => vec![rescue_prime(values)?],
         _ => return Err(format!("no independent reference for {family}")),
     })
 }
 
-fn to_bytes(values: &[String]) -> Vec<u8> {
-    values.iter().map(|v| v.parse().unwrap()).collect()
+fn read<T>(values: &[String], parse: impl Fn(&str) -> Option<T>) -> Result<Vec<T>, String> {
+    values
+        .iter()
+        .map(|v| parse(v).ok_or_else(|| format!("cannot read the input value \"{v}\"")))
+        .collect()
+}
+
+fn to_bytes(values: &[String]) -> Result<Vec<u8>, String> {
+    read(values, |v| v.parse().ok())
 }
 
 fn bytes(digest: &[u8]) -> Vec<String> {
@@ -44,21 +51,18 @@ fn pedersen(input: &[u8]) -> Result<Vec<String>, String> {
 }
 
 /// MultiMiMC7 with key 0, as 32 little-endian bytes.
-fn mimc(values: &[String]) -> Vec<String> {
-    let input = values.iter().map(|v| v.parse().unwrap()).collect();
-    let (_, mut digest) = mimc_rs::Mimc7::new().hash(input).unwrap().to_bytes_le();
+fn mimc(values: &[String]) -> Result<Vec<String>, String> {
+    let input = read(values, |v| v.parse().ok())?;
+    let (_, mut digest) = mimc_rs::Mimc7::new().hash(input)?.to_bytes_le();
     digest.resize(32, 0);
-    bytes(&digest)
+    Ok(bytes(&digest))
 }
 
 /// Inputs longer than 16 are hashed as the benchmark's two-level tree.
 fn poseidon(values: &[String]) -> Result<String, String> {
     let hasher = poseidon_rs::Poseidon::new();
     let hash = |v: &[poseidon_rs::Fr]| hasher.hash(v.to_vec()).unwrap();
-    let x: Vec<_> = values
-        .iter()
-        .map(|v| poseidon_rs::Fr::from_str(v).unwrap())
-        .collect();
+    let x = read(values, poseidon_rs::Fr::from_str)?;
     let out = match x.len() {
         17 => hash(&[hash(&x[..16]), x[16]]),
         34 => hash(&[hash(&x[..16]), hash(&x[16..32]), x[32], x[33]]),
@@ -84,7 +88,7 @@ fn poseidon2(values: &[String]) -> Result<String, String> {
         permutation(&state)[0]
     }
     let wide = |x: &[Fr]| padded(x, t16::permutation);
-    let x: Vec<Fr> = values.iter().map(|v| v.parse().unwrap()).collect();
+    let x: Vec<Fr> = read(values, |v| v.parse().ok())?;
     let out = match x.len() {
         1 | 2 => padded(&x, t2::permutation),
         3 => padded(&x, t3::permutation),
@@ -107,7 +111,7 @@ fn poseidon2(values: &[String]) -> Result<String, String> {
 /// Rescue-Prime over BN254's scalar field with m=2, capacity 1, 128-bit
 /// security and 20 rounds, written from the paper (no library has these
 /// parameters). One element is absorbed per permutation, without padding.
-fn rescue_prime(values: &[String]) -> String {
+fn rescue_prime(values: &[String]) -> Result<String, String> {
     const ROUNDS: usize = 20;
     let p: BigUint =
         "21888242871839275222246405745257275088548364400416034343698204186575808495617"
@@ -132,8 +136,8 @@ fn rescue_prime(values: &[String]) -> String {
     ];
 
     let mut state = [BigUint::default(), BigUint::default()];
-    for value in values {
-        state[0] = (&state[0] + value.parse::<BigUint>().unwrap()) % &p;
+    for value in read(values, |v| v.parse::<BigUint>().ok())? {
+        state[0] = (&state[0] + value) % &p;
         for (half, c) in constants.chunks(2).enumerate() {
             let exponent = if half.is_multiple_of(2) {
                 &alpha
@@ -144,7 +148,7 @@ fn rescue_prime(values: &[String]) -> String {
             state = [0, 1].map(|i| (&mds[i][0] * &s[0] + &mds[i][1] * &s[1] + &c[i]) % &p);
         }
     }
-    state[0].to_string()
+    Ok(state[0].to_string())
 }
 
 #[cfg(test)]
