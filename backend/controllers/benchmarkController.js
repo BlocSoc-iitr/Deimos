@@ -112,7 +112,6 @@ export const getBenchmarks = async (req, res) => {
       ? `WHERE ${conditions.join(' AND ')}`
       : '';
 
-    // Get total count and averages over every matching row
     const statsResult = await query(
       `SELECT COUNT(*),
          AVG(proving_time_ms) AS proving_time_ms,
