@@ -1,6 +1,5 @@
 /*
 	Common functionality for Blake3.
-	Corrected version with proper BLAKE3 message permutation.
 */
 
 pragma circom 2.0.0;
@@ -8,7 +7,7 @@ pragma circom 2.0.0;
 //------------------------------------------------------------------------------
 
 /*
-	BLAKE3 uses a single message permutation for all rounds.
+	BLAKE3 applies the same permutation to the message between rounds.
 	This is different from BLAKE2 which cycles through 10 different permutations.
 	
 	BLAKE3's MSG_PERMUTATION applied to message indices:
@@ -18,7 +17,7 @@ template Blake3Permute() {
 	signal input inp[16];
 	signal output out[16];
 
-	// BLAKE3's message permutation (same for all rounds)
+	// BLAKE3's message permutation (same between all rounds)
 	var sigma[16] = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
 
 	for(var j=0; j<16; j++) { 
@@ -37,19 +36,6 @@ template XOR2() {
 	// If x = 0, then out = y and vice versa
 	// If both are 1, the output is 0
 	out <== x + y - 2*x*y;
-}
-
-//------------------------------------------------------------------------------
-// XOR 3 bits together
-
-template XOR3() {
-	signal input  x;
-	signal input  y;
-	signal input  z;
-	signal output out;
-
-	signal tmp <== y*z;
-	out <== x * (1 - 2*y - 2*z + 4*tmp) + y + z - 2*tmp;
 }
 
 //------------------------------------------------------------------------------
@@ -80,61 +66,6 @@ template XorWord2(n) {
 	}
 
 	out_word <== acc;
-}
-
-//------------------------------------------------------------------------------
-// XOR 3 words together
-
-template XorWord3(n) {
-	signal input  x;
-	signal input  y;
-	signal input  z;
-	signal output out_bits[n];
-	signal output out_word;
-
-	component tb_x = ToBits(n); 
-	component tb_y = ToBits(n);
-	component tb_z = ToBits(n);
-
-	tb_x.inp <== x;
-	tb_y.inp <== y;  
-	tb_z.inp <== z;
-
-	component xor[n];
-
-	var acc = 0;
-	for(var i=0; i<n; i++) { 
-		xor[i] = XOR3();
-		xor[i].x   <== tb_x.out[i];
-		xor[i].y   <== tb_y.out[i];
-		xor[i].z   <== tb_z.out[i];
-		xor[i].out ==> out_bits[i];
-		acc += out_bits[i] * (2**i);
-	}
-
-	out_word <== acc;
-}
-
-//------------------------------------------------------------------------------
-// XOR a word with a constant
-
-template XorWordConst(n, kst_word) {
-	signal input  inp_word;
-	signal output out_bits[n];
-	signal output out_word;
-
-	component tb = ToBits(n);
-	tb.inp <== inp_word;
-
-	var acc = 0;
-	for(var i=0; i<n; i++) {
-		var x = tb.out[i];
-		var y = (kst_word >> i) & 1;
-		out_bits[i] <== x + y - 2*x*y;
-		acc += out_bits[i] * (2**i);
-	}
-
-	out_word <== acc;  
 }
 
 //------------------------------------------------------------------------------
@@ -374,31 +305,26 @@ template Blake3G(a, b, c, d) {
 
 //------------------------------------------------------------------------------
 // Blake3 single round (7 rounds total)
-// Uses single permutation for all rounds
 
 template Blake3Round() {
 	signal input inp[16];
 	signal input msg[16];
 	signal output out[16];
 	
-	component perm = Blake3Permute();
-	perm.inp <== msg;
-	
 	component GS[8];
 	signal vs[9][16];
 	
 	inp ==> vs[0];
 	
-	// Apply 8 G functions with permuted message
-	GS[0] = Blake3G(0, 4, 8, 12);  GS[0].x <== perm.out[0];  GS[0].y <== perm.out[1];
-	GS[1] = Blake3G(1, 5, 9, 13);  GS[1].x <== perm.out[2];  GS[1].y <== perm.out[3];
-	GS[2] = Blake3G(2, 6, 10, 14); GS[2].x <== perm.out[4];  GS[2].y <== perm.out[5];
-	GS[3] = Blake3G(3, 7, 11, 15); GS[3].x <== perm.out[6];  GS[3].y <== perm.out[7];
+	GS[0] = Blake3G(0, 4, 8, 12);  GS[0].x <== msg[0];  GS[0].y <== msg[1];
+	GS[1] = Blake3G(1, 5, 9, 13);  GS[1].x <== msg[2];  GS[1].y <== msg[3];
+	GS[2] = Blake3G(2, 6, 10, 14); GS[2].x <== msg[4];  GS[2].y <== msg[5];
+	GS[3] = Blake3G(3, 7, 11, 15); GS[3].x <== msg[6];  GS[3].y <== msg[7];
 	
-	GS[4] = Blake3G(0, 5, 10, 15); GS[4].x <== perm.out[8];  GS[4].y <== perm.out[9];
-	GS[5] = Blake3G(1, 6, 11, 12); GS[5].x <== perm.out[10]; GS[5].y <== perm.out[11];
-	GS[6] = Blake3G(2, 7, 8, 13);  GS[6].x <== perm.out[12]; GS[6].y <== perm.out[13];
-	GS[7] = Blake3G(3, 4, 9, 14);  GS[7].x <== perm.out[14]; GS[7].y <== perm.out[15];
+	GS[4] = Blake3G(0, 5, 10, 15); GS[4].x <== msg[8];  GS[4].y <== msg[9];
+	GS[5] = Blake3G(1, 6, 11, 12); GS[5].x <== msg[10]; GS[5].y <== msg[11];
+	GS[6] = Blake3G(2, 7, 8, 13);  GS[6].x <== msg[12]; GS[6].y <== msg[13];
+	GS[7] = Blake3G(3, 4, 9, 14);  GS[7].x <== msg[14]; GS[7].y <== msg[15];
 	
 	for(var i=0; i<8; i++) {
 		GS[i].v <== vs[i];
@@ -413,60 +339,51 @@ template Blake3Round() {
 // 7 rounds (simpler than Blake2's 10 rounds)
 
 template Blake3Compress() {
-	signal input h[8];      // state (8 words)
-	signal input m[16];    // message block (16 words)
-	signal input t[2];     // counter (low, high)
-	signal input f;        // final block flag
-	signal output out[8];  // new state
-	
-	// Initialize 16-word state
-	signal init[16];
-	
+	signal input h[8];      // chaining value (8 words)
+	signal input m[16];     // message block (16 words)
+	signal input t[2];      // counter (low, high)
+	signal input b;         // block length in bytes
+	signal input d;         // flags
+	signal output out[8];   // new chaining value
+
 	// Blake3 IV
-	var iv[8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
-	             0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
-	
-	for(var i=0; i<8; i++) {
-		init[i] <== h[i];
-		init[i+8] <== iv[i];
-	}
-	
-	// XOR counter and flags
-	component xor_t0 = XorWordConst(32, 0);
-	component xor_t1 = XorWordConst(32, 0);
-	component xor_f = XorWordConst(32, 0);
-	
-	xor_t0.inp_word <== init[12];
-	xor_t1.inp_word <== init[13];
-	xor_f.inp_word <== init[14];
-	
-	// Apply counter and final flag (simplified - would need proper XOR with t[0], t[1], f)
+	var iv[4] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A];
+
 	signal vs[8][16];
-	
-	for(var i=0; i<12; i++) {
-		vs[0][i] <== init[i];
+	for(var i=0; i<8; i++) {
+		vs[0][i] <== h[i];
 	}
-	vs[0][12] <== xor_t0.out_word;
-	vs[0][13] <== xor_t1.out_word;
-	vs[0][14] <== xor_f.out_word;
-	vs[0][15] <== init[15];
-	
-	// 7 rounds
+	for(var i=0; i<4; i++) {
+		vs[0][i+8] <== iv[i];
+	}
+	vs[0][12] <== t[0];
+	vs[0][13] <== t[1];
+	vs[0][14] <== b;
+	vs[0][15] <== d;
+
+	// 7 rounds, the message is permuted between them
+	signal ms[7][16];
+	ms[0] <== m;
 	component rounds[7];
+	component perms[6];
 	for(var i=0; i<7; i++) {
 		rounds[i] = Blake3Round();
-		rounds[i].msg <== m;
+		rounds[i].msg <== ms[i];
 		rounds[i].inp <== vs[i];
 		rounds[i].out ==> vs[i+1];
+		if (i < 6) {
+			perms[i] = Blake3Permute();
+			perms[i].inp <== ms[i];
+			perms[i].out ==> ms[i+1];
+		}
 	}
-	
-	// Finalize: XOR state words
+
+	// Finalize: XOR the two halves of the state
 	component fin[8];
 	for(var i=0; i<8; i++) {
-		fin[i] = XorWord3(32);
-		fin[i].x <== h[i];
-		fin[i].y <== vs[7][i];
-		fin[i].z <== vs[7][i+8];
+		fin[i] = XorWord2(32);
+		fin[i].x <== vs[7][i];
+		fin[i].y <== vs[7][i+8];
 		fin[i].out_word ==> out[i];
 	}
 }
@@ -477,49 +394,52 @@ template Blake3Compress() {
 template Blake3Bytes(n) {
 	signal input in[n];
 	signal output out[32];
-	
-	// Convert bytes to words (4 bytes per word)
+
+	// One chunk. Longer messages need BLAKE3's tree of chunks.
+	assert(n > 0 && n <= 1024);
+
 	var num_blocks = (n + 63) \ 64;  // Number of 64-byte blocks
-	
-	// For simplicity, handle single block case (n <= 64)
-	// Full implementation would handle multiple blocks
-	
-	signal blocks[16];  // 16 words = 64 bytes
-	
-	// Pack bytes into words
-	for(var k=0; k<16; k++) {
-		var acc = 0;
-		for(var q=0; q<4; q++) {
-			var idx = k*4 + q;
-			if (idx < n) {
-				acc += in[idx] * (256**q);
-			}
-		}
-		blocks[k] <== acc;
-	}
-	
+
 	// Initial state (Blake3 IV)
 	var iv[8] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
 	             0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19];
-	
-	signal h[8];
+
+	signal hs[num_blocks+1][8];
 	for(var i=0; i<8; i++) {
-		h[i] <== iv[i];
+		hs[0][i] <== iv[i];
 	}
-	
-	// Compress
-	component compress = Blake3Compress();
-	compress.h <== h;
-	compress.m <== blocks;
-	compress.t[0] <== 0;  // counter low
-	compress.t[1] <== 0;  // counter high
-	compress.f <== 1;     // final block
-	
+
+	signal blocks[num_blocks][16];
+	component compress[num_blocks];
+	for(var i=0; i<num_blocks; i++) {
+		// Pack bytes into words
+		for(var k=0; k<16; k++) {
+			var acc = 0;
+			for(var q=0; q<4; q++) {
+				var idx = i*64 + k*4 + q;
+				if (idx < n) {
+					acc += in[idx] * (256**q);
+				}
+			}
+			blocks[i][k] <== acc;
+		}
+
+		var last = (i == num_blocks-1);
+		compress[i] = Blake3Compress();
+		compress[i].h <== hs[i];
+		compress[i].m <== blocks[i];
+		compress[i].t <== [0, 0];
+		compress[i].b <== last ? n - 64*i : 64;
+		// CHUNK_START = 1, CHUNK_END = 2, ROOT = 8
+		compress[i].d <== ((i == 0) ? 1 : 0) + (last ? 2 + 8 : 0);
+		compress[i].out ==> hs[i+1];
+	}
+
 	// Convert output words to bytes
 	component tbs[8];
 	for(var j=0; j<8; j++) {
 		tbs[j] = ToBits(32);
-		tbs[j].inp <== compress.out[j];
+		tbs[j].inp <== hs[num_blocks][j];
 	}
 	
 	// Pack bits into bytes
