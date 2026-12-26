@@ -6,17 +6,6 @@ import 'circuit_registry.dart';
 class CircuitUtils {
   static final Map<String, Uint8List> _noirVerificationKeys = {};
 
-  static String getZkeyPath(String algorithm, String inputName) =>
-      CircuitRegistry.zkeyPath(algorithm, inputName);
-
-  static String getImp1CircuitName(String algorithm, String inputName) {
-    String algoPrefix = algorithm.toLowerCase();
-    if (algorithm == 'RescuePrime') algoPrefix = 'rescue-prime';
-    else if (algorithm == 'Blake2s256') algoPrefix = 'blake2s256';
-    final suffix = inputName.split(' ').last;
-    return "${algoPrefix}_$suffix";
-  }
-
   static String getProveKitCircuitName(String algorithm, String inputName) {
     String algoPrefix = algorithm.toLowerCase();
     if (algorithm == 'RescuePrime') algoPrefix = 'rescue_prime';

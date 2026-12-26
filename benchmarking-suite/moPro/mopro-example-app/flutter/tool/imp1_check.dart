@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
-import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -19,7 +18,7 @@ Future<void> main() async {
   final inputs = {
     for (final algorithm in CircuitRegistry.circuits['imp1']!)
       for (final input in CircuitRegistry.inputsFor('imp1', algorithm))
-        CircuitUtils.getImp1CircuitName(algorithm, input): CircuitRegistry.inputPath(input),
+        CircuitRegistry.groth16Name(algorithm, input): CircuitRegistry.inputPath(input),
   };
   final earlier = results.existsSync() ? results.readAsLinesSync().map(jsonDecode).toList() : [];
   final started = {for (final line in earlier) line['started']};

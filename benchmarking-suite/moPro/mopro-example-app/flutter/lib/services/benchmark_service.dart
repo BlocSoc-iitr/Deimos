@@ -5,6 +5,7 @@ import 'package:mopro_flutter/mopro_flutter.dart';
 import 'package:mopro_flutter/mopro_types.dart';
 import 'package:Deimos/channels/imp1_channel.dart';
 import '../models/benchmark_item.dart';
+import '../utils/circuit_registry.dart';
 import '../utils/circuit_utils.dart';
 import 'device_stats_service.dart';
 
@@ -105,7 +106,7 @@ class BenchmarkService {
       case 'arkworks':
       case 'rapidsnark':
         final proofLib = framework == 'rapidsnark' ? ProofLib.rapidsnark : ProofLib.arkworks;
-        return await _moproFlutter.verifyGroth16Proof(CircuitUtils.getZkeyPath(algorithm, inputName), proofData, proofLib);
+        return await _moproFlutter.verifyGroth16Proof(CircuitRegistry.zkeyPath(algorithm, inputName), proofData, proofLib);
       case 'barretenberg':
         final settings = await CircuitUtils.getNoirSettings(_moproFlutter, algorithm, inputName);
         return await _moproFlutter.verifyBarretenbergProof(settings.circuitPath, proofData, settings.onChain, settings.vk, false);
@@ -117,7 +118,7 @@ class BenchmarkService {
         return verifyResult.isValid;
       case 'imp1':
         final verifyResult = await IMP1Channel.verifyProof(
-          circuitName: CircuitUtils.getImp1CircuitName(algorithm, inputName),
+          circuitName: CircuitRegistry.groth16Name(algorithm, inputName),
           proofData: proofData.proof,
           publicInputs: proofData.publicInputs,
         );
@@ -133,7 +134,7 @@ class BenchmarkService {
 
   Future<Groth16ProofResult> _generateGroth16Proof(String framework, String algorithm, String inputName, InputData inputData) async {
     final inputs = '{"in": [${inputData.values.map((v) => '"$v"').join(', ')}]}';
-    final zkeyPath = CircuitUtils.getZkeyPath(algorithm, inputName);
+    final zkeyPath = CircuitRegistry.zkeyPath(algorithm, inputName);
     final proofLib = framework == 'rapidsnark' ? ProofLib.rapidsnark : ProofLib.arkworks;
     final result = await _moproFlutter.generateGroth16Proof(zkeyPath, inputs, proofLib);
     if (result == null) throw Exception('Failed to generate Groth16 proof');
@@ -208,7 +209,7 @@ class BenchmarkService {
   }
 
   Future<IMP1ProofResult> _generateIMP1Proof(String algorithm, String inputName) async {
-    final circuitName = CircuitUtils.getImp1CircuitName(algorithm, inputName);
+    final circuitName = CircuitRegistry.groth16Name(algorithm, inputName);
     return await IMP1Channel.generateProof(circuitName: circuitName);
   }
 

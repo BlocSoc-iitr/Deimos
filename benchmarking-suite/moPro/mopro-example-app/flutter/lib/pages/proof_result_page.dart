@@ -8,6 +8,7 @@ import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/api_service.dart';
 import 'package:Deimos/services/device_stats_service.dart';
+import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/theme/app_theme.dart';
@@ -660,7 +661,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final inputs = _inputDataToByteArrayJson(inputData);
     
     // Get the appropriate zkey path based on algorithm
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
 
     final stopwatch = Stopwatch()..start();
 
@@ -747,7 +748,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
 
   Future<String> _generateIMP1Proof() async {
     // Get circuit name (lowercase)
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     final stopwatch = Stopwatch()..start();
 
@@ -896,7 +897,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();
@@ -961,7 +962,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();

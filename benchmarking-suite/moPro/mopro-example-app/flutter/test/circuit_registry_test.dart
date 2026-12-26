@@ -12,9 +12,9 @@ List<String> _files(String framework, String algorithm, String input) {
   switch (framework) {
     case 'arkworks':
     case 'rapidsnark':
-      return [CircuitUtils.getZkeyPath(algorithm, input)];
+      return [CircuitRegistry.zkeyPath(algorithm, input)];
     case 'imp1':
-      final name = CircuitUtils.getImp1CircuitName(algorithm, input);
+      final name = CircuitRegistry.groth16Name(algorithm, input);
       return ['assets/groth16/zkey/$name.zkey', 'assets/groth16/vk/${name}_vk.json', 'assets/groth16/wtns/$name.wtns'];
     case 'provekit':
       final name = CircuitUtils.getProveKitCircuitName(algorithm, input);
