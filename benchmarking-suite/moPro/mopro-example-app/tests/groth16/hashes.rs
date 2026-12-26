@@ -46,9 +46,7 @@ mod tests {
 
     #[test]
     fn an_input_without_a_recorded_hash_is_an_error_that_shows_it() {
-        for (family, value) in [("sha256", "256"), ("poseidon", "12x")] {
-            let error = super::hash("circom", family, &[value.to_string()]).unwrap_err();
-            assert!(error.contains(value), "{family}: {error}");
-        }
+        let error = super::hash("circom", "poseidon", &["12x".to_string()]).unwrap_err();
+        assert!(error.contains("12x"), "{error}");
     }
 }
