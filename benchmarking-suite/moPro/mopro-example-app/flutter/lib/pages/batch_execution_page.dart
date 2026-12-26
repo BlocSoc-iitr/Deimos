@@ -3,7 +3,6 @@ import 'dart:async';
 import '../models/benchmark_item.dart';
 import '../services/benchmark_service.dart';
 import '../utils/circuit_registry.dart';
-import '../utils/circuit_utils.dart';
 import '../utils/benchmark_references.dart';
 import '../services/api_service.dart';
 import '../services/device_stats_service.dart';
@@ -56,7 +55,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       _uploadedCount = 0;
     });
     _pendingUpload.clear();
-    _deviceInfo ??= await DeviceStatsService.collectDeviceInfo({});
+    _deviceInfo ??= await DeviceStatsService.collectDeviceInfo();
     _totalStopwatch.start();
 
     for (int i = 0; i < _results.length; i++) {
@@ -95,7 +94,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
 
       // Buffer completed results and flush in chunks for crash resilience.
       if (result.status == BenchmarkStatus.completed) {
-        _pendingUpload.add(_buildPayload(result, _deviceInfo!));
+        _pendingUpload.add(result.toUpload(inputData, _deviceInfo!));
         if (_pendingUpload.length >= _uploadChunkSize) {
           await _flushPending();
         }
@@ -110,31 +109,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
         _isExecuting = false;
       });
     }
-  }
-
-  /// Builds the upload payload for one completed result (memory + cpu nested
-  /// under deviceInfo so the backend persists them).
-  Map<String, dynamic> _buildPayload(BenchmarkResult result, Map<String, dynamic> deviceInfo) {
-    final inputData = _findInputForitem(result)!;
-    return {
-      'circuit': result.algorithm,
-      'framework': 'MoPro',
-      'language': result.framework,
-      'provingTimeMiliSeconds': result.provingTime?.inMilliseconds ?? 0,
-      'verificationTimeMiliSeconds': result.verificationTime?.inMilliseconds ?? 0,
-      'deviceInfo': {
-        ...deviceInfo,
-        'memory': result.memoryInfo,
-        'cpu': result.cpuInfo,
-      },
-      'proofSize': result.proofSize,
-      'preprocessingSize': result.preprocessingSize,
-      'temperatureC': result.temperatureC,
-      'inputSize': CircuitUtils.computeInputSize(result.inputName, inputData.values.length),
-      'customInputs': {result.inputName: '[${inputData.values.join(', ')}]'},
-      'proofBackend': (result.framework == 'arkworks' || result.framework == 'rapidsnark') ? result.framework : 'N/A',
-      'timestamp': DateTime.now().toIso8601String(),
-    };
   }
 
   /// Uploads the pending buffer; re-queues on failure so a later flush retries
@@ -199,13 +173,13 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       _isPushing = true;
     });
 
-    final deviceInfo = _deviceInfo ??= await DeviceStatsService.collectDeviceInfo({});
+    final deviceInfo = _deviceInfo ??= await DeviceStatsService.collectDeviceInfo();
 
     // Catch-all: re-send every completed result in one request. Progressive
     // upload already sent most during the run; duplicates dedupe server-side.
     final List<Map<String, dynamic>> batch = [
       for (final result in _results)
-        if (result.status == BenchmarkStatus.completed) _buildPayload(result, deviceInfo),
+        if (result.status == BenchmarkStatus.completed) result.toUpload(_findInputForitem(result)!, deviceInfo),
     ];
 
     Map<String, dynamic>? summary;

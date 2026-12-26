@@ -44,6 +44,42 @@ class BenchmarkResult {
     this.cpuInfo,
   });
 
+  /// Normalizes a raw input element count to a comparable input size.
+  /// The unit is inferred from the input name suffix:
+  ///   - `*u` (U32): each element is 4 bytes
+  ///   - `*m` (M31): converted to BN254-equivalent field element count
+  ///   - otherwise: the raw count is used as-is
+  static int _inputSize(String inputName, int rawCount) {
+    final suffix = inputName.trim().split(' ').last;
+    if (suffix.endsWith('u')) {
+      return rawCount * 4;
+    } else if (suffix.endsWith('m')) {
+      return (rawCount * 31 / 254).ceil();
+    }
+    return rawCount;
+  }
+
+  /// What the backend stores for this result, made from [input] on the device that [deviceInfo] describes.
+  Map<String, dynamic> toUpload(InputData input, Map<String, dynamic> deviceInfo) => {
+        'circuit': algorithm,
+        'framework': 'MoPro',
+        'language': framework,
+        'provingTimeMiliSeconds': provingTime?.inMilliseconds ?? 0,
+        'verificationTimeMiliSeconds': verificationTime?.inMilliseconds ?? 0,
+        'deviceInfo': {
+          ...deviceInfo,
+          'memory': memoryInfo,
+          'cpu': cpuInfo,
+        },
+        'proofSize': proofSize,
+        'preprocessingSize': preprocessingSize,
+        'temperatureC': temperatureC,
+        'inputSize': _inputSize(inputName, input.values.length),
+        'customInputs': {inputName: '[${input.values.join(', ')}]'},
+        'proofBackend': (framework == 'arkworks' || framework == 'rapidsnark') ? framework : 'N/A',
+        'timestamp': DateTime.now().toIso8601String(),
+      };
+
   BenchmarkResult copyWith({
     BenchmarkStatus? status,
     Duration? provingTime,

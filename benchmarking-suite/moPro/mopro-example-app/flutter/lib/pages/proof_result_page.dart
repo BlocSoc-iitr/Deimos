@@ -988,29 +988,27 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
   // Collect device information and send to backend
   Future<void> _sendDataToBackend() async {
     try {
-      final systemInfo = await _collectSystemInfo();
-      final deviceInfo = await DeviceStatsService.collectDeviceInfo(systemInfo);
-      final benchmarkData = _prepareBenchmarkData(deviceInfo);
-      
-      await ApiService.sendBenchmarkData(benchmarkData);
+      final deviceInfo = await DeviceStatsService.collectDeviceInfo();
+      final result = BenchmarkResult(
+        framework: widget.framework,
+        algorithm: widget.algorithm,
+        inputName: widget.selectedInputName,
+        status: BenchmarkStatus.completed,
+        provingTime: _proofGenerationTime,
+        verificationTime: _proofVerificationTime,
+        proofSize: _getProofSize(),
+        preprocessingSize: _preprocessingSize > 0 ? _preprocessingSize : null,
+        temperatureC: _temperatureC,
+        memoryInfo: _resources?['memory'],
+        cpuInfo: _resources?['cpu'],
+      );
+
+      await ApiService.sendBenchmarkData(result.toUpload(widget.selectedInputData, deviceInfo));
     } catch (e) {
       debugPrint('Error in sending data: $e');
     }
   }
   
-  // Process-level memory + CPU captured around proof generation by the
-  // ResourceMonitor (see _beginResourceCapture / _endResourceCapture).
-  Future<Map<String, dynamic>> _collectSystemInfo() async {
-    final resources = _resources;
-    if (resources == null) {
-      return {'memory': {'error': 'Resource capture did not run'}};
-    }
-    return {
-      'memory': resources['memory'],
-      'cpu': resources['cpu'],
-    };
-  }
-
   // Begin process memory + CPU capture before setup + proof generation, so
   // `consumed` reflects the full memory cost (circuit/SRS load + proving).
   Future<void> _beginResourceCapture() async {
@@ -1030,37 +1028,6 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     _cpuPercent = (cpu?['cpuPercent'] as num?)?.toDouble() ?? 0;
   }
 
-  Map<String, dynamic> _prepareBenchmarkData(Map<String, dynamic> deviceInfo) {
-    // Prepare custom inputs
-    final Map<String, String> customInputs = {
-      widget.selectedInputName: '[${widget.selectedInputData.values.join(', ')}]'
-    };
-
-    return {
-      // Circuit and framework info
-      'circuit': widget.algorithm,
-      'framework': 'MoPro',
-      'language': widget.framework,
-      
-      // Timing data
-      'provingTimeMiliSeconds': (_proofGenerationTime?.inMilliseconds ?? 0),
-      'verificationTimeMiliSeconds': (_proofVerificationTime?.inMilliseconds ?? 0),
-      
-      // Device details
-      'deviceInfo': deviceInfo,
-      
-      // Additional metadata
-      'proofSize': _getProofSize(),
-      'preprocessingSize': _preprocessingSize > 0 ? _preprocessingSize : null,
-      'temperatureC': _temperatureC,
-      'inputSize': CircuitUtils.computeInputSize(widget.selectedInputName, widget.selectedInputData.values.length),
-      'customInputs': customInputs, // Add custom inputs here
-      'proofBackend': (widget.framework == 'arkworks' || widget.framework == 'rapidsnark') ? widget.framework : 'N/A',
-
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-  }
-  
   int _getProofSize() {
     if (_circomProofResult != null) {
       return _proofData?.length ?? 0;
