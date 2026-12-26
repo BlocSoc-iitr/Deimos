@@ -109,7 +109,7 @@ template RescuePrimePermutation() {
     }
 }
 
-// Since r = 1, We don't need to dynamically pad input
+// Since r = 1, the padding is always a single 1 after the input (eprint 2020/1143)
 
 template RescuePrimeHash(inputSize) {
     // Note: inputSize = number of field elements.
@@ -119,7 +119,7 @@ template RescuePrimeHash(inputSize) {
     
     var m = getM();
     var rate = 1; 
-    var numBlocks = inputSize; // Since rate=1
+    var numBlocks = inputSize + 1; // Since rate=1
     component perms[numBlocks + 1];
     
     signal state[numBlocks+1][m];
@@ -133,7 +133,7 @@ template RescuePrimeHash(inputSize) {
     for (var i = 0; i < numBlocks; i++) {
         // Add input to state[0] (since rate=1, index 0)
         perms[i] = RescuePrimePermutation();
-        perms[i].state_in[0] <== state[i][0] + in[i];
+        perms[i].state_in[0] <== state[i][0] + (i < inputSize ? in[i] : 1);
  
         for(var k=1; k<m; k++) {
             perms[i].state_in[k] <== state[i][k];

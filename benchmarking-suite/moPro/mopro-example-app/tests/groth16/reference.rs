@@ -142,7 +142,7 @@ fn poseidon2(values: &[String]) -> Result<String, String> {
 
 /// Rescue-Prime over BN254's scalar field with m=2, capacity 1, 128-bit
 /// security and 20 rounds, written from the paper (no library has these
-/// parameters). One element is absorbed per permutation, without padding.
+/// parameters). One element is absorbed per permutation, and the padding is a single 1.
 fn rescue_prime(values: &[String]) -> Result<String, String> {
     const ROUNDS: usize = 20;
     let p: BigUint =
@@ -168,7 +168,8 @@ fn rescue_prime(values: &[String]) -> Result<String, String> {
     ];
 
     let mut state = [BigUint::default(), BigUint::default()];
-    for value in read(values, |v| v.parse::<BigUint>().ok())? {
+    let message = read(values, |v| v.parse::<BigUint>().ok())?;
+    for value in message.into_iter().chain([BigUint::from(1u8)]) {
         state[0] = (&state[0] + value) % &p;
         for (half, c) in constants.chunks(2).enumerate() {
             let exponent = if half.is_multiple_of(2) {
