@@ -4,6 +4,7 @@ import type { BenchmarkData } from '../types';
 import {
   getDeviceKey,
   buildProverColorMap,
+  median,
 } from '@/components/benchmarks/metrics';
 import { CircuitTabs } from '@/components/benchmarks/circuit-tabs';
 import { BarCharts } from '@/components/benchmarks/bar-charts';
@@ -130,8 +131,7 @@ export default function ChartsPage() {
 
   useEffect(() => {
     if (inputSizesForFamily.length > 0) {
-      const medianIdx = Math.floor(inputSizesForFamily.length / 2);
-      setSelectedInputSize(inputSizesForFamily[medianIdx]);
+      setSelectedInputSize(median(inputSizesForFamily));
     }
   }, [inputSizesForFamily]);
 

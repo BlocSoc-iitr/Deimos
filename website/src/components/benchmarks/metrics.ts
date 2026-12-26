@@ -43,6 +43,11 @@ export function buildProverColorMap(provers: string[]): Record<string, string> {
   }, {})
 }
 
+/** The upper one of the two middle values when there is an even number of them. */
+export function median(values: number[]): number {
+  return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
+}
+
 // ─── Metric configuration ────────────────────────────────────────────────────
 
 export type MetricKey = 'proving_time' | 'verify_time' | 'peak_memory' | 'cpu_time' | 'proof_size' | 'preprocessing_size'
