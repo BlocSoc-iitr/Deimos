@@ -162,6 +162,18 @@ wasm-pack test --chrome  # For Chrome
 wasm-pack test --firefox # For Firefox
 ```
 
+### IMP1 circuits
+
+IMP1 only runs on Android, so this check needs an arm64 phone, or an emulator that can run arm64 apps. It also needs `adb`, `flutter`, Rust and the real zkeys (`git lfs pull`). From this folder:
+
+```sh
+cargo run --release --manifest-path imp1-check/Cargo.toml
+```
+
+It installs a build of the app that proves and verifies every IMP1 circuit, **replacing the Deimos app on that device** until you install the app again. A circuit passes when its proof verifies, a changed proof is rejected, and the proof's public signals are today's input and the hash that another implementation gives for it. With more than one device connected, choose one with `ANDROID_SERIAL`.
+
+IMP1 proves the witness files in `flutter/assets/groth16/wtns`. After changing an input or a circuit, make them again. The expected hashes, Pedersen included, are the ones the [Groth16 test](#groth16-circuits) uses.
+
 ## Community
 
 -   X account: <a href="https://twitter.com/zkmopro"><img src="https://img.shields.io/twitter/follow/zkmopro?style=flat-square&logo=x&label=zkmopro"></a>
