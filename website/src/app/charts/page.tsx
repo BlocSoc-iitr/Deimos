@@ -4,16 +4,14 @@ import type { BenchmarkData } from '../types';
 import {
   getDeviceKey,
   buildProverColorMap,
+  median,
 } from '@/components/benchmarks/metrics';
 import { CircuitTabs } from '@/components/benchmarks/circuit-tabs';
 import { BarCharts } from '@/components/benchmarks/bar-charts';
+import { PillRow } from '@/components/benchmarks/shared';
 import { LineCharts } from '@/components/benchmarks/line-charts';
+import { API_URL, fetchFilters } from '@/lib/api';
 import { cn } from '@/lib/utils';
-
-// Empty = fetch same-origin (/api/...), which the Next rewrite proxies to the
-// backend (see next.config.ts). Set NEXT_PUBLIC_API_URL only to hit a backend
-// directly (e.g. local dev).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 export default function ChartsPage() {
   const [circuits, setCircuits] = useState<string[]>([]);
@@ -111,9 +109,8 @@ export default function ChartsPage() {
   }, []);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/filters`)
-      .then((r) => r.json())
-      .then((data) => setCircuits((data.circuits ?? []).filter((c: string) => c !== 'all')))
+    fetchFilters()
+      .then(({ circuits }) => setCircuits(circuits))
       .catch(console.error);
   }, []);
 
@@ -135,8 +132,7 @@ export default function ChartsPage() {
 
   useEffect(() => {
     if (inputSizesForFamily.length > 0) {
-      const medianIdx = Math.floor(inputSizesForFamily.length / 2);
-      setSelectedInputSize(inputSizesForFamily[medianIdx]);
+      setSelectedInputSize(median(inputSizesForFamily));
     }
   }, [inputSizesForFamily]);
 
@@ -223,23 +219,7 @@ export default function ChartsPage() {
                     </div>
                     {/* Device selector */}
                     {allDevices.length > 1 && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs text-[#605A57]">Device:</span>
-                        {allDevices.map((d) => (
-                          <button
-                            key={d}
-                            onClick={() => setSelectedDevice(d)}
-                            className={cn(
-                              'rounded border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                              selectedDevice === d
-                                ? 'border-[#37322F] bg-[#37322F] text-white'
-                                : 'border-[#E0DEDB] bg-white text-[#37322F] hover:bg-[#F7F5F3]',
-                            )}
-                          >
-                            {d}
-                          </button>
-                        ))}
-                      </div>
+                      <PillRow label="Device" options={allDevices} selected={selectedDevice} onSelect={setSelectedDevice} />
                     )}
                   </div>
                   <BarCharts
@@ -260,23 +240,7 @@ export default function ChartsPage() {
                           <p className="text-xs text-[#605A57] mt-0.5">Each line = device · fixed backend</p>
                         </div>
                         {allBackends.length > 1 && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs text-[#605A57]">Backend:</span>
-                            {allBackends.map((b) => (
-                              <button
-                                key={b}
-                                onClick={() => setSelectedBackend(b)}
-                                className={cn(
-                                  'rounded border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                                  selectedBackend === b
-                                    ? 'border-[#37322F] bg-[#37322F] text-white'
-                                    : 'border-[#E0DEDB] bg-white text-[#37322F] hover:bg-[#F7F5F3]',
-                                )}
-                              >
-                                {b}
-                              </button>
-                            ))}
-                          </div>
+                          <PillRow label="Backend" options={allBackends} selected={selectedBackend} onSelect={setSelectedBackend} />
                         )}
                       </div>
                       {/* Device multi-select dropdown — below the title row, left-aligned */}

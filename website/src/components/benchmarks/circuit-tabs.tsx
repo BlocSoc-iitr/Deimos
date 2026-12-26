@@ -1,7 +1,8 @@
 'use client'
 
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { cn } from '@/lib/utils'
+
+import { PillRow } from './shared'
 
 interface CircuitTabsProps {
   families: string[]
@@ -67,44 +68,12 @@ export function CircuitTabs({
 
       {/* Framework (proving backend) selector */}
       {languages.length > 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[#605A57]">Framework:</span>
-          {languages.map((lang) => (
-            <button
-              key={lang}
-              onClick={() => onLanguageChange(lang)}
-              className={cn(
-                'rounded border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                selectedLanguage === lang
-                  ? 'border-[#37322F] bg-[#37322F] text-white'
-                  : 'border-[#E0DEDB] bg-white text-[#37322F] hover:bg-[#F7F5F3]',
-              )}
-            >
-              {lang}
-            </button>
-          ))}
-        </div>
+        <PillRow label="Framework" options={languages} selected={selectedLanguage} onSelect={onLanguageChange} />
       )}
 
       {/* Input size picker — shown when at least one size is available */}
       {inputSizes.length >= 1 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[#605A57]">Input size:</span>
-          {inputSizes.map((size) => (
-            <button
-              key={size}
-              onClick={() => onInputSizeChange(size)}
-              className={cn(
-                'rounded border px-2.5 py-0.5 text-xs font-medium transition-colors',
-                selectedInputSize === size
-                  ? 'border-[#37322F] bg-[#37322F] text-white'
-                  : 'border-[#E0DEDB] bg-white text-[#37322F] hover:bg-[#F7F5F3]',
-              )}
-            >
-              {size} {unit}
-            </button>
-          ))}
-        </div>
+        <PillRow label="Input size" options={inputSizes} selected={selectedInputSize} onSelect={onInputSizeChange} unit={unit} />
       )}
     </div>
   )

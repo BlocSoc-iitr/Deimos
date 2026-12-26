@@ -5,7 +5,7 @@ import 'package:system_info2/system_info2.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
 
 class DeviceStatsService {
-  static Future<Map<String, dynamic>> collectDeviceInfo(Map<String, dynamic> systemInfo) async {
+  static Future<Map<String, dynamic>> collectDeviceInfo() async {
     final deviceInfoPlugin = DeviceInfoPlugin();
     Map<String, dynamic> deviceData = {};
 
@@ -18,7 +18,6 @@ class DeviceStatsService {
           'manufacturer': androidInfo.manufacturer,
           'deviceId': androidInfo.id,                   // one Android device -> one proof
           'systemVersion': androidInfo.version.release, // OS version, e.g. 14
-          ...systemInfo,
         };
       } else if (Platform.isIOS) {
         final iosInfo = await deviceInfoPlugin.iosInfo;
@@ -28,7 +27,6 @@ class DeviceStatsService {
           'manufacturer': 'Apple',
           'deviceId': iosInfo.identifierForVendor,
           'systemVersion': iosInfo.systemVersion,
-          ...systemInfo,
         };
       }
     } catch (e) {

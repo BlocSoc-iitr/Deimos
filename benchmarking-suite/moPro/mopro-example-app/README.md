@@ -138,11 +138,12 @@ cargo test -p mopro-example-app --test groth16 -- sha256_16
 cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
 ```
 
-Pedersen has no Rust implementation, so its expected hashes are recorded from circomlibjs. After changing a byte input, record them again:
+The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input, record them again:
 
 ```sh
-npm install --no-save --prefix tests circomlibjs@0.1.7
-node tests/groth16_pedersen.mjs
+cd ../../frameworks/circuit-tests
+npm ci
+node record.mjs
 ```
 
 Run wasm tests with `wasm-pack`

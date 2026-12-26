@@ -1,6 +1,7 @@
 pragma circom 2.1.2;
 
 include "../circomlib/circuits/bitify.circom";
+include "../circomlib/circuits/mimc.circom";
 
 /**
  * Converts a 256-bit number to N bytes array
@@ -25,5 +26,24 @@ template HashToBytes(N) {
         }
         
         out[i] <== bits_to_bytes[i].out;
+    }
+}
+
+template Main(N) {
+    signal input in[N];
+    signal output out[32];
+
+    component mimc = MultiMiMC7(N, 91);
+    for (var i = 0; i < N; i++) {
+        mimc.in[i] <== in[i];
+    }
+    mimc.k <== 0;
+
+    component hashToBytes = HashToBytes(32);
+
+    hashToBytes.in <== mimc.out;
+
+    for (var i = 0; i < 32; i++) {
+        out[i] <== hashToBytes.out[i];
     }
 }

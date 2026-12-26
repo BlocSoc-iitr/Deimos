@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - 'benchmarking-suite/frameworks/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/**'
       - '.github/workflows/validate-circuits.yml'
   push:
     branches: [dev]
     paths:
       - 'benchmarking-suite/frameworks/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/**'
       - '.github/workflows/validate-circuits.yml'
 
 permissions:
@@ -47,6 +49,8 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - run: npm ci
+
+      - run: node record.mjs && git diff --exit-code app-hashes.json
 
       # A PR runs the circuits it affects.
       - if: github.event_name == 'pull_request'

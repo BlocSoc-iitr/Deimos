@@ -45,5 +45,4 @@ cargo run
 
 To benchmark your own circuits:
 1.  Place your `.cm` file in `circuits/`.
-2.  Update `source_path` in `src/main.rs`.
-3.  Adjust the `args` (inputs) in `main.rs` to match your program's expected memory layout.
+2.  Add an entry to `PROGRAMS` in `src/main.rs`: the file's name, its entry point and the arguments it expects, the message first.

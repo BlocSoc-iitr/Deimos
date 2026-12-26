@@ -1,11 +1,31 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import type { BenchmarkData } from '../types';
+import { API_URL, fetchFilters, type Filters } from '@/lib/api';
 
-// Empty = fetch same-origin (/api/...), which the Next rewrite proxies to the
-// backend (see next.config.ts). Set NEXT_PUBLIC_API_URL only to hit a backend
-// directly (e.g. local dev).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
+interface FilterSelectProps {
+  name: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function FilterSelect({ name, options, value, onChange }: FilterSelectProps) {
+  return (
+    <div className="flex-1 min-w-[180px]">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
+      >
+        <option value="all">All {name}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 export default function BenchmarksPage() {
   // ─── Table filters & pagination ─────────────────────────────────────────
@@ -23,27 +43,13 @@ export default function BenchmarksPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
-  const [circuits, setCircuits] = useState<string[]>([]);
-  const [frameworks, setFrameworks] = useState<string[]>(['all']);
-  const [languages, setLanguages] = useState<string[]>(['all']);
-  const [platforms, setPlatforms] = useState<string[]>(['all']);
+  const [filters, setFilters] = useState<Filters>({ circuits: [], frameworks: [], languages: [], platforms: [] });
 
   // ─── Fetch filter options ─────────────────────────────────────────────────
   useEffect(() => {
-    const fetchFilters = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/filters`);
-        if (!response.ok) throw new Error('Failed to fetch filters');
-        const data = await response.json();
-        setCircuits((data.circuits ?? []).filter((c: string) => c !== 'all'));
-        setFrameworks(data.frameworks ?? ['all']);
-        setLanguages(data.languages ?? ['all']);
-        setPlatforms(data.platforms ?? ['all']);
-      } catch (err) {
-        console.error('Error fetching filters:', err);
-      }
-    };
-    fetchFilters();
+    fetchFilters()
+      .then(setFilters)
+      .catch((err) => console.error('Error fetching filters:', err));
   }, []);
 
   // ─── Fetch table data ─────────────────────────────────────────────────────
@@ -165,60 +171,10 @@ export default function BenchmarksPage() {
         {/* ── Filters ───────────────────────────────────────────────────── */}
         <div className="mb-4 bg-white rounded-lg shadow-sm p-4 border border-[#E0DEDB]">
           <div className="flex flex-wrap gap-3">
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterCircuit}
-                onChange={(e) => handleFilterChange(setFilterCircuit, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                <option value="all">All Circuits</option>
-                {circuits.map(circuit => (
-                  <option key={circuit} value={circuit}>{circuit}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterFramework}
-                onChange={(e) => handleFilterChange(setFilterFramework, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                {frameworks.map(framework => (
-                  <option key={framework} value={framework}>
-                    {framework === 'all' ? 'All Frameworks' : framework}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterLanguage}
-                onChange={(e) => handleFilterChange(setFilterLanguage, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                {languages.map(language => (
-                  <option key={language} value={language}>
-                    {language === 'all' ? 'All Languages' : language}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterPlatform}
-                onChange={(e) => handleFilterChange(setFilterPlatform, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                {platforms.map(platform => (
-                  <option key={platform} value={platform}>
-                    {platform === 'all' ? 'All Platforms' : platform}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect name="Circuits" options={filters.circuits} value={filterCircuit} onChange={(value) => handleFilterChange(setFilterCircuit, value)} />
+            <FilterSelect name="Frameworks" options={filters.frameworks} value={filterFramework} onChange={(value) => handleFilterChange(setFilterFramework, value)} />
+            <FilterSelect name="Languages" options={filters.languages} value={filterLanguage} onChange={(value) => handleFilterChange(setFilterLanguage, value)} />
+            <FilterSelect name="Platforms" options={filters.platforms} value={filterPlatform} onChange={(value) => handleFilterChange(setFilterPlatform, value)} />
           </div>
         </div>
 

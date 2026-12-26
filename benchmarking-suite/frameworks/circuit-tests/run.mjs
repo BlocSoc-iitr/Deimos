@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs, promisify } from "node:util";
-import { CIRCOM, NOIR, P } from "./references.mjs";
+import { CIRCOM, LARGEST, NOIR, P } from "./references.mjs";
 
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
@@ -119,7 +119,7 @@ function affected(circuits, base) {
 }
 
 function messages(circuit) {
-  const top = { bit: 1n, byte: 255n, field: P - 1n }[circuit.input];
+  const top = LARGEST[circuit.input];
   const random = (t, i) =>
     BigInt("0x" + createHash("sha256").update(`${circuit.family}:${circuit.size}:${t}:${i}`).digest("hex")) %
     (top + 1n);
