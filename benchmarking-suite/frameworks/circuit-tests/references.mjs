@@ -24,21 +24,23 @@ const mimc = (message) => BigInt(mimc7.F.toObject(mimc7.multiHash(message, 0)));
 const littleEndianBytes = (x) => Array.from({ length: 32 }, (_, i) => (x >> BigInt(8 * i)) & 255n);
 const pedersenPoint = (bytes) => babyJub.unpackPoint(pedersen.hash(bytes)).map((c) => BigInt(babyJub.F.toObject(c)));
 
-// Rescue Prime, from the specification (eprint 2020/1143): 2 elements, capacity 1, 128-bit security.
-function rescuePrime() {
-  const [m, capacity, security, alpha, g] = [2, 1, 128, 5, 5n];
-  const mod = (x) => ((x % P) + P) % P;
+function field(p) {
+  const mod = (x) => ((x % p) + p) % p;
   const pow = (b, e) => {
     let r = 1n;
     for (let base = mod(b); e > 0n; e >>= 1n, base = mod(base * base)) if (e & 1n) r = mod(r * base);
     return r;
   };
+  // 1/5 modulo p-1, the exponent that undoes x^5.
+  const fifthRoot = [1n, 2n, 3n, 4n].map((k) => k * (p - 1n) + 1n).find((n) => n % 5n === 0n) / 5n;
+  return { mod, pow, fifthRoot };
+}
+
+// Rescue Prime, from the specification (eprint 2020/1143): 2 elements, capacity 1, 128-bit security.
+function rescuePrime() {
+  const [m, capacity, security, alpha, g] = [2, 1, 128, 5, 5n];
+  const { mod, pow, fifthRoot } = field(P);
   const inverse = (x) => pow(x, P - 2n);
-  const alphaInverse = (() => {
-    let [a, b, x, y] = [BigInt(alpha), P - 1n, 1n, 0n];
-    while (b) [a, b, x, y] = [b, a % b, y, x - (a / b) * y];
-    return ((x % (P - 1n)) + (P - 1n)) % (P - 1n);
-  })();
 
   const binomial = (n, k) => {
     let r = 1n;
@@ -77,7 +79,7 @@ function rescuePrime() {
 
   const permute = (state) => {
     for (let r = 0; r < rounds; r++) {
-      for (const [half, exponent] of [BigInt(alpha), alphaInverse].entries()) {
+      for (const [half, exponent] of [BigInt(alpha), fifthRoot].entries()) {
         const s = state.map((x) => pow(x, exponent));
         state = mds.map((row, i) =>
           mod(row.reduce((sum, c, j) => sum + c * s[j], constants[2 * m * r + m * half + i])),
@@ -99,14 +101,7 @@ const rescue = rescuePrime();
 // Anemoi sponge (eprint 2022/840), 4 elements with rate 3, alpha 5, 14 rounds. g is the field's
 // multiplicative generator.
 export function anemoi(p, g) {
-  const mod = (x) => x % p;
-  const pow = (b, e) => {
-    let r = 1n;
-    for (let base = mod(b); e > 0n; e >>= 1n, base = mod(base * base)) if (e & 1n) r = mod(r * base);
-    return r;
-  };
-  // 1/5 modulo p-1, the exponent that undoes x^5.
-  const root = [1n, 2n, 3n, 4n].map((k) => k * (p - 1n) + 1n).find((n) => n % 5n === 0n) / 5n;
+  const { mod, pow, fifthRoot } = field(p);
   const delta = pow(g, p - 2n);
   const pi0 = 1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679n;
   const pi1 = 8214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196n;
@@ -137,7 +132,7 @@ export function anemoi(p, g) {
       );
       for (let i = 0; i < 2; i++) {
         x[i] = mod(x[i] + p - mod(g * y[i] * y[i]));
-        y[i] = mod(y[i] + p - pow(x[i], root));
+        y[i] = mod(y[i] + p - pow(x[i], fifthRoot));
         x[i] = mod(x[i] + g * y[i] * y[i] + delta);
       }
     }
@@ -160,13 +155,23 @@ export function anemoi(p, g) {
   };
 }
 
-// A vector from the authors' code (anemoi-rust, which tests BN254's base field, where g is 3).
+// Vectors from the authors' code (anemoi-rust, which tests BN254's base field, where g is 3).
 const BASE_FIELD = 21888242871839275222246405745257275088696311157297823662689037894645226208583n;
-if (
-  anemoi(BASE_FIELD, 3n)([0n, 0n, 0n, 0n]) !==
-  19703523448579527760453009550979032245776004803110801804184952516345545484750n
-) {
-  throw new Error("the Anemoi reference disagrees with its authors' test vector");
+for (const [message, hash] of [
+  [[0n, 0n, 0n, 0n], 19703523448579527760453009550979032245776004803110801804184952516345545484750n],
+  [[1n, 1n, 1n, 1n], 12973666487717614852762188211803523490095093031801540563900817594202005308802n],
+  [
+    [
+      8289464560404198616204720529986183270774203790697087289442138142574143472869n,
+      6503388940210597606846052244948397415130784671702324184932677516073993902739n,
+      12494012065067620673908783403934459855661412660221220810475843869523620741264n,
+    ],
+    7009524382317632623954448624714051899964168437588222778606975740262233707215n,
+  ],
+]) {
+  if (anemoi(BASE_FIELD, 3n)(message) !== hash) {
+    throw new Error(`the Anemoi reference disagrees with its authors' test vector for ${message}`);
+  }
 }
 
 // Poseidon sponge of width 5 and rate 4, capacity first, as Noir's library defines it.
