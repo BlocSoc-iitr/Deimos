@@ -25,8 +25,8 @@ jobs:
           cache-dependency-path: website/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
-      # 15 warnings are already on dev. Lower this number when they go, never raise it.
-      - run: npx eslint src --max-warnings 15
+      # 1 warning is already on dev. Lower this number when it goes, never raise it.
+      - run: npx eslint src --max-warnings 1
 
   backend:
     runs-on: ubuntu-latest
