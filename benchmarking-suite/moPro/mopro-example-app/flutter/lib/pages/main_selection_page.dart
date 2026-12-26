@@ -309,8 +309,8 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
       );
     }
 
-    final fwName = _selectedFramework != null ? CircuitRegistry.getFrameworkDisplayName(_selectedFramework!) : null;
     final fwMeta = _selectedFramework != null ? BenchmarkReferences.getMeta(_selectedFramework!) : null;
+    final fwName = fwMeta?.name;
     final circuitFamily = _selectedAlgorithm != null ? BenchmarkReferences.getCircuitFamily(_selectedAlgorithm!) : null;
     final canRun = _selectedFramework != null && _selectedAlgorithm != null && _selectedInput != null;
 

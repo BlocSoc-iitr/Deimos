@@ -72,26 +72,5 @@ class CircuitRegistry {
               ),
       ];
 
-  static String getFrameworkDisplayName(String framework) {
-    switch (framework) {
-      case 'arkworks':
-        return 'Arkworks';
-      case 'rapidsnark':
-        return 'Rapidsnark';
-      case 'barretenberg':
-        return 'Barretenberg';
-      case 'risc0':
-        return 'RISC Zero';
-      case 'cairo':
-        return 'Cairo-M';
-      case 'imp1':
-        return 'IMP1';
-      case 'provekit':
-        return 'ProveKit';
-      default:
-        return framework;
-    }
-  }
-
   static List<String> getAlgorithmsForFramework(String framework) => circuits[framework] ?? [];
 }

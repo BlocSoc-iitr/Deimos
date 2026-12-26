@@ -326,7 +326,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
                 itemCount: _results.length,
                 itemBuilder: (context, index) {
                   final r = _results[index];
-                  final fwName = CircuitRegistry.getFrameworkDisplayName(r.framework);
+                  final fwName = BenchmarkReferences.getMeta(r.framework)!.name;
                   final totalMs = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
 
                   final isWinner = !_isExecuting && index == winnerIdx;
