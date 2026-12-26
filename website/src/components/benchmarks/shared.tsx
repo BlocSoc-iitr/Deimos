@@ -98,6 +98,38 @@ export function EmptyState({ message }: { message: string }) {
   )
 }
 
+// ─── PillRow ─────────────────────────────────────────────────────────────────
+
+interface PillRowProps<T extends string | number> {
+  label: string
+  options: T[]
+  selected: T
+  onSelect: (option: T) => void
+  unit?: string
+}
+
+export function PillRow<T extends string | number>({ label, options, selected, onSelect, unit }: PillRowProps<T>) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs text-[#605A57]">{label}:</span>
+      {options.map((option) => (
+        <button
+          key={option}
+          onClick={() => onSelect(option)}
+          className={cn(
+            'rounded border px-2.5 py-0.5 text-xs font-medium transition-colors',
+            selected === option
+              ? 'border-[#37322F] bg-[#37322F] text-white'
+              : 'border-[#E0DEDB] bg-white text-[#37322F] hover:bg-[#F7F5F3]',
+          )}
+        >
+          {option}{unit !== undefined && ` ${unit}`}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 // ─── SeriesToggleLegend ──────────────────────────────────────────────────────
 
 interface SeriesToggleLegendProps {
