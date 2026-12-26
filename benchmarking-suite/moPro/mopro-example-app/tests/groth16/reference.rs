@@ -1,7 +1,7 @@
 mod hashes;
 pub use hashes::input_values;
 
-const KNOWN_FAILURES: [(&str, &str); 2] = [("blake3", "#154"), ("rescue-prime", "#171")];
+const KNOWN_FAILURES: [(&str, &str); 1] = [("rescue-prime", "#171")];
 
 pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Result<String, String> {
     let hash = hashes::hash("circom", family, values)?;
