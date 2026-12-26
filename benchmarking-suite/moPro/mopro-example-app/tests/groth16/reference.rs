@@ -42,7 +42,7 @@ pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Resu
 }
 
 /// The expected public hash, from implementations independent of the circuits.
-fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
+pub fn hash(family: &str, values: &[String]) -> Result<Vec<String>, String> {
     Ok(match family {
         "sha256" => bytes(&sha2::Sha256::digest(to_bytes(values)?)),
         "keccak256" => bytes(&Keccak256::digest(to_bytes(values)?)),
@@ -64,11 +64,11 @@ fn read<T>(values: &[String], parse: impl Fn(&str) -> Option<T>) -> Result<Vec<T
         .collect()
 }
 
-fn to_bytes(values: &[String]) -> Result<Vec<u8>, String> {
+pub fn to_bytes(values: &[String]) -> Result<Vec<u8>, String> {
     read(values, |v| v.parse().ok())
 }
 
-fn bytes(digest: &[u8]) -> Vec<String> {
+pub fn bytes(digest: &[u8]) -> Vec<String> {
     digest.iter().map(u8::to_string).collect()
 }
 
