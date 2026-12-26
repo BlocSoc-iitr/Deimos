@@ -59,6 +59,8 @@ class BenchmarkResult {
     return rawCount;
   }
 
+  int get totalMs => (provingTime?.inMilliseconds ?? 0) + (verificationTime?.inMilliseconds ?? 0);
+
   /// What the backend stores for this result, made from [input] on the device that [deviceInfo] describes.
   Map<String, dynamic> toUpload(InputData input, Map<String, dynamic> deviceInfo) => {
         'circuit': algorithm,

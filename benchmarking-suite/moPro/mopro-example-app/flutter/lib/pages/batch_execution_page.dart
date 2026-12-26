@@ -220,7 +220,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     for (int i = 0; i < _results.length; i++) {
       final r = _results[i];
       if (r.status != BenchmarkStatus.completed) continue;
-      final ms = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+      final ms = r.totalMs;
       if (bestMs == -1 || ms < bestMs) {
         bestMs = ms;
         best = i;
@@ -234,7 +234,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     int maxTime = 1;
     for (var r in _results) {
       if (r.status == BenchmarkStatus.completed) {
-        final t = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+        final t = r.totalMs;
         if (t > maxTime) maxTime = t;
       }
     }
@@ -301,7 +301,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
                 itemBuilder: (context, index) {
                   final r = _results[index];
                   final fwName = BenchmarkReferences.getMeta(r.framework)!.name;
-                  final totalMs = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+                  final totalMs = r.totalMs;
 
                   final isWinner = !_isExecuting && index == winnerIdx;
                   final isActive = r.status == BenchmarkStatus.proving || r.status == BenchmarkStatus.verifying;
