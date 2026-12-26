@@ -50,10 +50,9 @@ void main() {
   });
 
   test('every input size has a file', () {
-    for (final MapEntry(key: folder, value: sizes) in CircuitRegistry.inputSizes.entries) {
-      for (final size in sizes) {
-        expect(File('inputs/$folder/input$size.json').existsSync(), isTrue, reason: 'inputs/$folder/input$size.json');
-      }
+    for (final size in CircuitRegistry.inputSizes.values.expand((sizes) => sizes)) {
+      final path = CircuitRegistry.inputPath('Input $size');
+      expect(File(path).existsSync(), isTrue, reason: path);
     }
   });
 

@@ -37,9 +37,10 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
     for (final MapEntry(key: folder, value: sizes) in CircuitRegistry.inputSizes.entries) {
       for (final size in sizes) {
         try {
+          final name = 'Input $size';
           _inputs.add(await _loadInputFromJson(
-            'inputs/$folder/input$size.json',
-            name: 'Input $size',
+            CircuitRegistry.inputPath(name),
+            name: name,
             description: '$size ${units[folder]}',
           ));
         } catch (e) {
