@@ -7,6 +7,7 @@ on:
       - 'benchmarking-suite/moPro/**/Cargo.toml'
       - 'benchmarking-suite/moPro/**/Cargo.lock'
       - 'benchmarking-suite/moPro/rust-toolchain.toml'
+      - 'benchmarking-suite/frameworks/circuit-tests/app-hashes.json'
       - 'benchmarking-suite/moPro/**/test-vectors/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'

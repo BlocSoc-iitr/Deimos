@@ -3,4 +3,3 @@ build/
 # UniFFI bindings
 /MoproAndroidBindings/
 /MoproWasmBindings/
-/tests/node_modules
