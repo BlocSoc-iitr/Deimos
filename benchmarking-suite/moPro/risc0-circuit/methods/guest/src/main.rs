@@ -1,13 +1,12 @@
-use risc0_zkvm::guest::env;
+use risc0_zkvm::{
+    guest::env,
+    sha::{Impl, Sha256},
+};
+use std::io::Read;
 
 fn main() {
-    // TODO: Implement your guest code here
-
-    // read the input
-    let input: u32 = env::read();
-
-    // TODO: do something with the input
-
-    // write public output to the journal
-    env::commit(&input);
+    let mut message = Vec::new();
+    // env::read would spend about 150 cycles per byte on decoding, more than the hash itself.
+    env::stdin().read_to_end(&mut message).unwrap();
+    env::commit_slice(Impl::hash_bytes(&message).as_bytes());
 }

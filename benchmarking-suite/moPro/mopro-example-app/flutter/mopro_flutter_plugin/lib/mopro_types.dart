@@ -101,22 +101,22 @@ class Risc0ProofOutput {
 
 class Risc0VerifyOutput {
   final bool isValid;
-  final int outputValue;
+  final Uint8List output;
 
-  Risc0VerifyOutput(this.isValid, this.outputValue);
+  Risc0VerifyOutput(this.isValid, this.output);
 
   factory Risc0VerifyOutput.fromMap(Map<Object?, Object?> verifyResult) {
     return Risc0VerifyOutput(
-        verifyResult["isValid"] as bool, verifyResult["outputValue"] as int);
+        verifyResult["isValid"] as bool, verifyResult["output"] as Uint8List);
   }
 
   Map<String, dynamic> toMap() {
-    return {"isValid": isValid, "outputValue": outputValue};
+    return {"isValid": isValid, "output": output};
   }
 
   @override
   String toString() {
-    return "Risc0VerifyOutput(isValid: $isValid, outputValue: $outputValue)";
+    return "Risc0VerifyOutput(isValid: $isValid, output: $output)";
   }
 }
 

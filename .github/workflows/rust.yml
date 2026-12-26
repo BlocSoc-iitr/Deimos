@@ -10,6 +10,7 @@ on:
       - 'benchmarking-suite/moPro/**/test-vectors/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/bytes/**'
       - '.github/workflows/rust.yml'
 
 permissions:

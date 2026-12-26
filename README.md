@@ -39,7 +39,7 @@ Deimos measures proving and verification time, memory usage, CPU usage, proof si
 │       │   └── flutter/              # Android/iOS app and IMP1 channel
 │       ├── cairo-m-prover/          # Cairo-M prover library
 │       ├── provekit-wrapper/         # ProveKit integration
-│       └── risc0-circuit/           # RISC Zero guest and host
+│       └── risc0-circuit/           # RISC Zero guest program
 ├── assets/                          # Repository assets
 └── .github/workflows/               # CI workflows
 ```
@@ -51,14 +51,14 @@ Deimos measures proving and verification time, memory usage, CPU usage, proof si
 | Arkworks | Groth16 proving for Circom circuits |
 | Rapidsnark | Groth16 proving for Circom circuits |
 | Barretenberg | Noir circuits using UltraHonk |
-| RISC Zero | zkVM guest and host |
+| RISC Zero | zkVM guest program |
 | Cairo-M | STARK proving over the M31 field |
 | IMP1 | Native mobile prover integration |
 | ProveKit | Accelerated Noir proving |
 
 ## Circuit Families
 
-The suite includes SHA-256, Keccak-256, Blake2s, Blake3, MiMC, Poseidon, Poseidon2, Rescue Prime, Pedersen, Anemoi, and a RISC Zero Factor program. Circuit availability varies by framework and input size.
+The suite includes SHA-256, Keccak-256, Blake2s, Blake3, MiMC, Poseidon, Poseidon2, Rescue Prime, Pedersen, and Anemoi. RISC Zero proves SHA-256 with its built-in SHA-256 speed-up. Circuit availability varies by framework and input size.
 
 ## Getting Started
 

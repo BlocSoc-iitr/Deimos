@@ -52,7 +52,6 @@ class BenchmarkReferences {
     'Poseidon2':   'Arithmetic',
     'RescuePrime': 'Arithmetic',
     'Anemoi':      'Arithmetic',
-    'Factor':      'STARK',
   };
 
   static FrameworkMeta? getMeta(String id) {

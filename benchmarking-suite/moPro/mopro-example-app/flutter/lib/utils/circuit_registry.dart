@@ -8,7 +8,7 @@ class CircuitRegistry {
     'arkworks': _groth16,
     'rapidsnark': _groth16,
     'barretenberg': ['SHA256', 'Keccak256', 'Poseidon', 'Poseidon2', 'MiMC', 'Blake2', 'Blake3', 'RescuePrime', 'Anemoi'],
-    'risc0': ['Factor'],
+    'risc0': ['SHA256'],
     'cairo': ['SHA256', 'Blake2s256', 'Blake3', 'Keccak256', 'MiMC', 'Poseidon2', 'RescuePrime'],
     'imp1': _groth16,
     'provekit': ['Anemoi', 'MiMC', 'Poseidon', 'RescuePrime'],

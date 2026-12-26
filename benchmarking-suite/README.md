@@ -22,7 +22,7 @@ benchmarking-suite/
     │       └── stubs.rs          # Feature-gated FFI stubs
     ├── cairo-m-prover/       # Cairo-M STARK prover library
     ├── provekit-wrapper/     # ProveKit prover wrapper
-    └── risc0-circuit/        # RISC0 zkVM guest + host
+    └── risc0-circuit/        # RISC0 zkVM guest program
 ```
 
 ## Backends
