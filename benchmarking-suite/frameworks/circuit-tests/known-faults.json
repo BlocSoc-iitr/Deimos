@@ -27,26 +27,6 @@
     "issue": 172,
     "fingerprint": "e2f5e9cce1c1a5c13e6ef1f8051649e2348beb625611731d1d4b30952f2a1396"
   },
-  "benchmarking-suite/frameworks/groth16/circuits/blake3/blake3_128.circom": {
-    "issue": 154,
-    "fingerprint": "c16ca8442b21d8184e68b99de720a7320cdebec163d2e96f228cb836c0707025"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/blake3/blake3_16.circom": {
-    "issue": 154,
-    "fingerprint": "ac22bfa50a833c2ab7c1b34622086d8fcc40a0fcd2588768e215f085b9a48181"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/blake3/blake3_32.circom": {
-    "issue": 154,
-    "fingerprint": "bd202e5b9b006dd15e3928584ae8ebfda7e147746c93c7472700eca509c28a6a"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/blake3/blake3_64.circom": {
-    "issue": 154,
-    "fingerprint": "a12babaf420d96955262baa062f539dc3cc0d841695707dd9a68d8770863b0fc"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/blake3/circom.circom": {
-    "issue": 154,
-    "fingerprint": "bd202e5b9b006dd15e3928584ae8ebfda7e147746c93c7472700eca509c28a6a"
-  },
   "benchmarking-suite/frameworks/groth16/circuits/mimc256/circom.circom": {
     "issue": 173,
     "fingerprint": "a7ddf2ee61af35ce8d2e7fd3c2558648054bf914b5088207238c239ded62b0a3"
