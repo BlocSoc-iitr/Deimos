@@ -9,8 +9,6 @@ use sha3::{
 use std::collections::HashMap;
 use taceo_poseidon2::bn254::{t2, t3, t4, t8, t12, t16};
 
-const KNOWN_FAILURES: [(&str, &str); 1] = [("blake3", "#154")];
-
 pub fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
     #[derive(Deserialize)]
     struct Input {
@@ -29,16 +27,10 @@ pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Resu
                 .to_string(),
         );
     }
-    let matches = public_signals[..hash.len()] == hash[..];
-    let known = KNOWN_FAILURES.iter().find(|(known, _)| *known == family);
-    match (matches, known) {
-        (true, None) => Ok("PASS".to_string()),
-        (false, None) => Err("wrong hash".to_string()),
-        (false, Some((_, issue))) => Ok(format!("KNOWN FAILURE {issue}: wrong hash")),
-        (true, Some((_, issue))) => Err(format!(
-            "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
-        )),
+    if public_signals[..hash.len()] != hash[..] {
+        return Err("wrong hash".to_string());
     }
+    Ok("PASS".to_string())
 }
 
 /// The expected public hash, from implementations independent of the circuits.
