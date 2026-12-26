@@ -1,14 +1,13 @@
 // Writes the hashes of the app's input files to app-hashes.json. The Rust tests compare with them.
 import fs from "node:fs";
-import { CIRCOM, NOIR, P } from "./references.mjs";
+import { CIRCOM, LARGEST, NOIR } from "./references.mjs";
 
 const INPUTS = new URL("../../moPro/mopro-example-app/flutter/inputs/", import.meta.url);
-const LIMIT = { byte: 256n, field: P };
 
 function read(folder, kind) {
   return fs.readdirSync(new URL(folder, INPUTS)).map((file) => {
     const input = JSON.parse(fs.readFileSync(new URL(folder + file, INPUTS))).in;
-    const wrong = input.find((v) => !/^\d+$/.test(v) || BigInt(v) >= LIMIT[kind]);
+    const wrong = input.find((v) => !/^\d+$/.test(v) || BigInt(v) > LARGEST[kind]);
     if (wrong !== undefined) throw new Error(`${folder}${file}: bad value "${wrong}"`);
     return input;
   });

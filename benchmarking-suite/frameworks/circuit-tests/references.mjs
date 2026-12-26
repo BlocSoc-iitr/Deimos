@@ -9,6 +9,7 @@ import * as circomlib from "circomlibjs";
 import * as poseidonLite from "poseidon-lite";
 
 export const P = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+export const LARGEST = { bit: 1n, byte: 255n, field: P - 1n };
 
 const mimc7 = await circomlib.buildMimc7("bn128");
 const pedersen = await circomlib.buildPedersenHash("bn128");
