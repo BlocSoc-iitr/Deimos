@@ -845,7 +845,7 @@ fun uniffi_mopro_example_app_fn_func_provekit_prove(`proverPath`: RustBuffer.ByV
 ): RustBuffer.ByValue
 fun uniffi_mopro_example_app_fn_func_provekit_verify(`verifierPath`: RustBuffer.ByValue,`proof`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_mopro_example_app_fn_func_risc0_prove(`input`: Int,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_mopro_example_app_fn_func_risc0_prove(`message`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_mopro_example_app_fn_func_risc0_verify(`receiptBytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1008,10 +1008,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_mopro_example_app_checksum_func_provekit_verify() != 59468.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mopro_example_app_checksum_func_risc0_prove() != 41807.toShort()) {
+    if (lib.uniffi_mopro_example_app_checksum_func_risc0_prove() != 18045.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mopro_example_app_checksum_func_risc0_verify() != 53526.toShort()) {
+    if (lib.uniffi_mopro_example_app_checksum_func_risc0_verify() != 53538.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_mopro_example_app_checksum_func_verify_barretenberg_proof() != 23756.toShort()) {
@@ -1076,29 +1076,6 @@ inline fun <T : Disposable?, R> T.use(block: (T) -> R) =
  * @suppress
  * */
 object NoPointer
-
-/**
- * @suppress
- */
-public object FfiConverterUInt: FfiConverter<UInt, Int> {
-    override fun lift(value: Int): UInt {
-        return value.toUInt()
-    }
-
-    override fun read(buf: ByteBuffer): UInt {
-        return lift(buf.getInt())
-    }
-
-    override fun lower(value: UInt): Int {
-        return value.toInt()
-    }
-
-    override fun allocationSize(value: UInt) = 4UL
-
-    override fun write(value: UInt, buf: ByteBuffer) {
-        buf.putInt(value.toInt())
-    }
-}
 
 /**
  * @suppress
@@ -1579,9 +1556,9 @@ data class Risc0VerifyOutput (
      */
     var `isValid`: kotlin.Boolean, 
     /**
-     * The u32 output value committed in the journal.
+     * The SHA256 hash that the proof makes public.
      */
-    var `outputValue`: kotlin.UInt
+    var `output`: kotlin.ByteArray
 ) {
     
     companion object
@@ -1594,18 +1571,18 @@ public object FfiConverterTypeRisc0VerifyOutput: FfiConverterRustBuffer<Risc0Ver
     override fun read(buf: ByteBuffer): Risc0VerifyOutput {
         return Risc0VerifyOutput(
             FfiConverterBoolean.read(buf),
-            FfiConverterUInt.read(buf),
+            FfiConverterByteArray.read(buf),
         )
     }
 
     override fun allocationSize(value: Risc0VerifyOutput) = (
             FfiConverterBoolean.allocationSize(value.`isValid`) +
-            FfiConverterUInt.allocationSize(value.`outputValue`)
+            FfiConverterByteArray.allocationSize(value.`output`)
     )
 
     override fun write(value: Risc0VerifyOutput, buf: ByteBuffer) {
             FfiConverterBoolean.write(value.`isValid`, buf)
-            FfiConverterUInt.write(value.`outputValue`, buf)
+            FfiConverterByteArray.write(value.`output`, buf)
     }
 }
 
@@ -1987,17 +1964,6 @@ sealed class Risc0Exception: kotlin.Exception() {
             get() = "v1=${ v1 }"
     }
     
-    /**
-     * Journal decoding failed.
-     */
-    class DecodeException(
-        
-        val v1: kotlin.String
-        ) : Risc0Exception() {
-        override val message
-            get() = "v1=${ v1 }"
-    }
-    
 
     companion object ErrorHandler : UniffiRustCallStatusErrorHandler<Risc0Exception> {
         override fun lift(error_buf: RustBuffer.ByValue): Risc0Exception = FfiConverterTypeRisc0Error.lift(error_buf)
@@ -2023,9 +1989,6 @@ public object FfiConverterTypeRisc0Error : FfiConverterRustBuffer<Risc0Exception
             3 -> Risc0Exception.VerifyException(
                 FfiConverterString.read(buf),
                 )
-            4 -> Risc0Exception.DecodeException(
-                FfiConverterString.read(buf),
-                )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -2047,11 +2010,6 @@ public object FfiConverterTypeRisc0Error : FfiConverterRustBuffer<Risc0Exception
                 4UL
                 + FfiConverterString.allocationSize(value.v1)
             )
-            is Risc0Exception.DecodeException -> (
-                // Add the size for the Int that specifies the variant plus the size needed for all fields
-                4UL
-                + FfiConverterString.allocationSize(value.v1)
-            )
         }
     }
 
@@ -2069,11 +2027,6 @@ public object FfiConverterTypeRisc0Error : FfiConverterRustBuffer<Risc0Exception
             }
             is Risc0Exception.VerifyException -> {
                 buf.putInt(3)
-                FfiConverterString.write(value.v1, buf)
-                Unit
-            }
-            is Risc0Exception.DecodeException -> {
-                buf.putInt(4)
                 FfiConverterString.write(value.v1, buf)
                 Unit
             }
@@ -2297,19 +2250,19 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
     
 
         /**
-         * Generates a RISC0 zkVM proof for a u32 input.
+         * Generates a RISC0 zkVM proof of the SHA256 hash of a message.
          *
          * # Arguments
-         * - `input`: a u32 value written to the zkVM executor environment
+         * - `message`: the bytes to hash, which the proof keeps private
          *
          * # Returns
          * `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
          */
-    @Throws(Risc0Exception::class) fun `risc0Prove`(`input`: kotlin.UInt): Risc0ProofOutput {
+    @Throws(Risc0Exception::class) fun `risc0Prove`(`message`: kotlin.ByteArray): Risc0ProofOutput {
             return FfiConverterTypeRisc0ProofOutput.lift(
     uniffiRustCallWithError(Risc0Exception) { _status ->
     UniffiLib.INSTANCE.uniffi_mopro_example_app_fn_func_risc0_prove(
-        FfiConverterUInt.lower(`input`),_status)
+        FfiConverterByteArray.lower(`message`),_status)
 }
     )
     }
@@ -2322,7 +2275,7 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
          * - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
          *
          * # Returns
-         * `Ok(Risc0VerifyOutput)` with validation result and output value, or a `Risc0Error`.
+         * `Ok(Risc0VerifyOutput)` with the validation result and the public hash, or a `Risc0Error`.
          */
     @Throws(Risc0Exception::class) fun `risc0Verify`(`receiptBytes`: kotlin.ByteArray): Risc0VerifyOutput {
             return FfiConverterTypeRisc0VerifyOutput.lift(

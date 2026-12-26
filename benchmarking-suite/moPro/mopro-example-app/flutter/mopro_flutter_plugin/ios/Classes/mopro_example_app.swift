@@ -400,22 +400,6 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
-    typealias FfiType = UInt32
-    typealias SwiftType = UInt32
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
-        return try lift(readInt(&buf))
-    }
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        writeInt(&buf, lower(value))
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterBool : FfiConverter {
     typealias FfiType = Int8
     typealias SwiftType = Bool
@@ -1271,9 +1255,9 @@ public struct Risc0VerifyOutput {
      */
     public var isValid: Bool
     /**
-     * The u32 output value committed in the journal.
+     * The SHA256 hash that the proof makes public.
      */
-    public var outputValue: UInt32
+    public var output: Data
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1282,10 +1266,10 @@ public struct Risc0VerifyOutput {
          * Whether the proof is valid.
          */isValid: Bool, 
         /**
-         * The u32 output value committed in the journal.
-         */outputValue: UInt32) {
+         * The SHA256 hash that the proof makes public.
+         */output: Data) {
         self.isValid = isValid
-        self.outputValue = outputValue
+        self.output = output
     }
 }
 
@@ -1299,7 +1283,7 @@ extension Risc0VerifyOutput: Equatable, Hashable {
         if lhs.isValid != rhs.isValid {
             return false
         }
-        if lhs.outputValue != rhs.outputValue {
+        if lhs.output != rhs.output {
             return false
         }
         return true
@@ -1307,7 +1291,7 @@ extension Risc0VerifyOutput: Equatable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(isValid)
-        hasher.combine(outputValue)
+        hasher.combine(output)
     }
 }
 
@@ -1321,13 +1305,13 @@ public struct FfiConverterTypeRisc0VerifyOutput: FfiConverterRustBuffer {
         return
             try Risc0VerifyOutput(
                 isValid: FfiConverterBool.read(from: &buf), 
-                outputValue: FfiConverterUInt32.read(from: &buf)
+                output: FfiConverterData.read(from: &buf)
         )
     }
 
     public static func write(_ value: Risc0VerifyOutput, into buf: inout [UInt8]) {
         FfiConverterBool.write(value.isValid, into: &buf)
-        FfiConverterUInt32.write(value.outputValue, into: &buf)
+        FfiConverterData.write(value.output, into: &buf)
     }
 }
 
@@ -1740,11 +1724,6 @@ public enum Risc0Error {
      */
     case VerifyError(String
     )
-    /**
-     * Journal decoding failed.
-     */
-    case DecodeError(String
-    )
 }
 
 
@@ -1768,9 +1747,6 @@ public struct FfiConverterTypeRisc0Error: FfiConverterRustBuffer {
             try FfiConverterString.read(from: &buf)
             )
         case 3: return .VerifyError(
-            try FfiConverterString.read(from: &buf)
-            )
-        case 4: return .DecodeError(
             try FfiConverterString.read(from: &buf)
             )
 
@@ -1797,11 +1773,6 @@ public struct FfiConverterTypeRisc0Error: FfiConverterRustBuffer {
         
         case let .VerifyError(v1):
             writeInt(&buf, Int32(3))
-            FfiConverterString.write(v1, into: &buf)
-            
-        
-        case let .DecodeError(v1):
-            writeInt(&buf, Int32(4))
             FfiConverterString.write(v1, into: &buf)
             
         }
@@ -2027,18 +1998,18 @@ public func provekitVerify(verifierPath: String, proof: Data)throws  -> ProveKit
 })
 }
 /**
- * Generates a RISC0 zkVM proof for a u32 input.
+ * Generates a RISC0 zkVM proof of the SHA256 hash of a message.
  *
  * # Arguments
- * - `input`: a u32 value written to the zkVM executor environment
+ * - `message`: the bytes to hash, which the proof keeps private
  *
  * # Returns
  * `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
  */
-public func risc0Prove(input: UInt32)throws  -> Risc0ProofOutput  {
+public func risc0Prove(message: Data)throws  -> Risc0ProofOutput  {
     return try  FfiConverterTypeRisc0ProofOutput_lift(try rustCallWithError(FfiConverterTypeRisc0Error_lift) {
     uniffi_mopro_example_app_fn_func_risc0_prove(
-        FfiConverterUInt32.lower(input),$0
+        FfiConverterData.lower(message),$0
     )
 })
 }
@@ -2049,7 +2020,7 @@ public func risc0Prove(input: UInt32)throws  -> Risc0ProofOutput  {
  * - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
  *
  * # Returns
- * `Ok(Risc0VerifyOutput)` with validation result and output value, or a `Risc0Error`.
+ * `Ok(Risc0VerifyOutput)` with the validation result and the public hash, or a `Risc0Error`.
  */
 public func risc0Verify(receiptBytes: Data)throws  -> Risc0VerifyOutput  {
     return try  FfiConverterTypeRisc0VerifyOutput_lift(try rustCallWithError(FfiConverterTypeRisc0Error_lift) {
@@ -2147,10 +2118,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mopro_example_app_checksum_func_provekit_verify() != 59468) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mopro_example_app_checksum_func_risc0_prove() != 41807) {
+    if (uniffi_mopro_example_app_checksum_func_risc0_prove() != 18045) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mopro_example_app_checksum_func_risc0_verify() != 53526) {
+    if (uniffi_mopro_example_app_checksum_func_risc0_verify() != 53538) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mopro_example_app_checksum_func_verify_barretenberg_proof() != 23756) {

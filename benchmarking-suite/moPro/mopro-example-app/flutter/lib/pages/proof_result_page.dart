@@ -445,6 +445,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
     } else if (_risc0ProofResult != null) {
       return _buildGenericDetails('RISC0 Proof', [
         'Receipt size: ${(_risc0ProofResult!.receipt.length / 1024).toStringAsFixed(1)} KB',
+        if (_risc0VerifyResult case final result?)
+          'Public output: ${result.output.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join()}',
       ]);
     } else if (_cairoProofResult != null) {
       return _buildGenericDetails('Cairo Proof', [
@@ -722,15 +724,12 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Future<String> _generateRisc0Proof(MoproFlutter plugin) async {
-    // Get input data and convert to numeric value for risc0
-    final inputData = _getInputDataForAlgorithm();
-    // For risc0, we expect a numeric input - use first value or parse from joined string
-    int numericInput = int.tryParse(inputData.first) ?? 17; // Default to 17 if parsing fails
-    
+    final message = widget.selectedInputData.bytes;
+
     final stopwatch = Stopwatch()..start();
 
     // Generate proof using actual MoPro
-    final proofResult = await plugin.generateRisc0Proof(numericInput);
+    final proofResult = await plugin.generateRisc0Proof(message);
 
     // Stop timing and store
     stopwatch.stop();

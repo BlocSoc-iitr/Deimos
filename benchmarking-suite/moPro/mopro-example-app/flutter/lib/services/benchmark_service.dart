@@ -88,7 +88,7 @@ class BenchmarkService {
       case 'barretenberg':
         return await _generateBarretenbergProof(algorithm, inputName, inputData);
       case 'risc0':
-        return await _generateRisc0Proof(inputData);
+        return await _moproFlutter.generateRisc0Proof(inputData.bytes);
       case 'cairo':
         return await _generateCairoProof(algorithm, inputData);
       case 'imp1':
@@ -146,13 +146,6 @@ class BenchmarkService {
     return await _moproFlutter.generateBarretenbergProof(
       settings.circuitPath, settings.srsPath, noirInputs, settings.onChain, settings.vk, false
     );
-  }
-
-  Future<Risc0ProofOutput> _generateRisc0Proof(InputData inputData) async {
-    int numericInput = int.tryParse(inputData.values.first) ?? 17;
-    final result = await _moproFlutter.generateRisc0Proof(numericInput);
-    if (result == null) throw Exception('Failed to generate RISC0 proof');
-    return result;
   }
 
   Future<CairoProofOutput> _generateCairoProof(String algorithm, InputData inputData) async {
