@@ -1,0 +1,59 @@
+name: Rust
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarking-suite/moPro/**/*.rs'
+      - 'benchmarking-suite/moPro/**/Cargo.toml'
+      - 'benchmarking-suite/moPro/**/Cargo.lock'
+      - 'benchmarking-suite/moPro/rust-toolchain.toml'
+      - 'benchmarking-suite/moPro/**/test-vectors/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
+      - '.github/workflows/rust.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  # rzup and the protoc download are rate limited without a token
+  GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
+      - run: rustup toolchain install
+      - run: |
+          curl -L https://risczero.com/install | bash
+          ~/.risc0/bin/rzup install rust 1.97.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro
+      - run: cargo test --locked
+      - run: cargo test --locked --test groth16 --no-run
+
+  provekit-wrapper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro/provekit-wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro/provekit-wrapper
+      - run: cargo test --locked
