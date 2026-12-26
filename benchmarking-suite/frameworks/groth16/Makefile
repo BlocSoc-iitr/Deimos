@@ -1,6 +1,6 @@
 # Circuit Build and Verification Makefile
 # Parameters: CIRCUIT (circuit name) and POT (powers of tau)
-# Usage: make full CIRCUIT=multiplier2 POT=12
+# Usage: make -C circuits/<hash> -f ../../Makefile full CIRCUIT=multiplier2 POT=12
 
 # Configuration - can be overridden
 HASH_NAME ?= rescue-prime
@@ -33,7 +33,7 @@ all_field:
 			echo "=======================================================" | tee -a log.txt; \
 			echo "Running $$hash with size $$size""f" | tee -a log.txt; \
 			echo "=======================================================" | tee -a log.txt; \
-			$(MAKE) -C circuits/$$hash full CIRCUIT=$${hash}_$${size}f INPUT_JSON=../../inputs/field_elements/input$${size}f.json; \
+			$(MAKE) -C circuits/$$hash -f ../../Makefile full CIRCUIT=$${hash}_$${size}f INPUT_JSON=../../inputs/field_elements/input$${size}f.json; \
 		done \
 	done
 
@@ -71,7 +71,7 @@ full:
 	@@snarkjs zkey export verificationkey $(ZKEY_FINAL) $(VERIFICATION_KEY) > /dev/null 2>&1 > /dev/null 2>&1
 	
 	@echo "🔐 Step 9: Generating proof..." | tee -a log.txt
-	@@snarkjs groth16 prove $(ZKEY_FINAL) $(CIRCUIT)_js/$(WITNESS_FILE) $(PROOF_FILE) $(PUBLIC_FILE) > /dev/null 2>&1 > /dev/null 2>&1
+	@@snarkjs groth16 prove $(ZKEY_FINAL) $(WITNESS_FILE) $(PROOF_FILE) $(PUBLIC_FILE) > /dev/null 2>&1 > /dev/null 2>&1
 	
 	@echo "🔍 Step 10: Verifying proof..." | tee -a log.txt
 	@@snarkjs groth16 verify $(VERIFICATION_KEY) $(PUBLIC_FILE) $(PROOF_FILE) > /dev/null 2>&1 > /dev/null 2>&1
@@ -95,7 +95,7 @@ help:
 	@echo "======================================"
 	@echo ""
 	@echo "Usage:"
-	@echo "  make full CIRCUIT=<name> POT=<power> INPUT_FILE=<input>"
+	@echo "  make -C circuits/<hash> -f ../../Makefile full CIRCUIT=<name> POT=<power> INPUT_FILE=<input>"
 	@echo ""
 	@echo "Examples:"
 	@echo "  make full CIRCUIT=multiplier2 POT=12"

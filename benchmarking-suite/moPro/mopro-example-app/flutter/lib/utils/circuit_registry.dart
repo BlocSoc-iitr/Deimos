@@ -30,12 +30,18 @@ class CircuitRegistry {
 
   static const _bytesAlgorithms = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'Pedersen', 'Blake2'];
 
-  static String zkeyPath(String algorithm, String inputName) {
-    String algoPrefix = algorithm.toLowerCase();
-    if (algorithm == 'RescuePrime') algoPrefix = 'rescue-prime';
-    else if (algorithm == 'Blake2s256') algoPrefix = 'blake2s256';
-    final suffix = inputName.split(' ').last;
-    return "assets/groth16/zkey/${algoPrefix}_$suffix.zkey";
+  static String groth16Name(String algorithm, String inputName) {
+    final family = algorithm == 'RescuePrime' ? 'rescue-prime' : algorithm.toLowerCase();
+    return '${family}_${inputName.split(' ').last}';
+  }
+
+  static String zkeyPath(String algorithm, String inputName) =>
+      'assets/groth16/zkey/${groth16Name(algorithm, inputName)}.zkey';
+
+  static String noirName(String algorithm, String inputName) {
+    final family = algorithm == 'RescuePrime' ? 'rescue_prime' : algorithm.toLowerCase();
+    final kind = _bytesAlgorithms.contains(algorithm) ? 'bytes' : 'field';
+    return '${family}_${kind}_${inputName.split(' ').last.replaceAll('f', '')}';
   }
 
   static String inputPath(String inputName) {
@@ -64,27 +70,6 @@ class CircuitRegistry {
                 status: BenchmarkStatus.pending,
               ),
       ];
-
-  static String getFrameworkDisplayName(String framework) {
-    switch (framework) {
-      case 'arkworks':
-        return 'Arkworks';
-      case 'rapidsnark':
-        return 'Rapidsnark';
-      case 'barretenberg':
-        return 'Barretenberg';
-      case 'risc0':
-        return 'RISC Zero';
-      case 'cairo':
-        return 'Cairo-M';
-      case 'imp1':
-        return 'IMP1';
-      case 'provekit':
-        return 'ProveKit';
-      default:
-        return framework;
-    }
-  }
 
   static List<String> getAlgorithmsForFramework(String framework) => circuits[framework] ?? [];
 }

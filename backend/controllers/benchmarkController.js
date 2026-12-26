@@ -1,6 +1,8 @@
 import { query } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 
+const FILTER_COLUMNS = ['circuit', 'framework', 'language', 'platform'];
+
 /**
  * Convert a database row back to the original API response format
  */
@@ -66,14 +68,7 @@ function rowToApiFormat(row) {
  */
 export const getBenchmarks = async (req, res) => {
   try {
-    const {
-      circuit = 'all',
-      framework = 'all',
-      language = 'all',
-      platform = 'all',
-      page = '1',
-      limit = '10'
-    } = req.query;
+    const { page = '1', limit = '10' } = req.query;
 
     const pageNum = parseInt(page);
     const limitNum = parseInt(limit);
@@ -91,21 +86,12 @@ export const getBenchmarks = async (req, res) => {
     const params = [];
     let paramIndex = 1;
 
-    if (circuit !== 'all') {
-      conditions.push(`circuit = $${paramIndex++}`);
-      params.push(circuit);
-    }
-    if (framework !== 'all') {
-      conditions.push(`framework = $${paramIndex++}`);
-      params.push(framework);
-    }
-    if (language !== 'all') {
-      conditions.push(`language = $${paramIndex++}`);
-      params.push(language);
-    }
-    if (platform !== 'all') {
-      conditions.push(`platform = $${paramIndex++}`);
-      params.push(platform);
+    for (const column of FILTER_COLUMNS) {
+      const { [column]: value = 'all' } = req.query;
+      if (value !== 'all') {
+        conditions.push(`${column} = $${paramIndex++}`);
+        params.push(value);
+      }
     }
 
     const whereClause = conditions.length > 0
@@ -150,19 +136,12 @@ export const getBenchmarks = async (req, res) => {
  */
 export const getFilters = async (req, res) => {
   try {
-    const [circuits, frameworks, languages, platforms] = await Promise.all([
-      query('SELECT DISTINCT circuit FROM benchmarks ORDER BY circuit'),
-      query('SELECT DISTINCT framework FROM benchmarks ORDER BY framework'),
-      query('SELECT DISTINCT language FROM benchmarks ORDER BY language'),
-      query('SELECT DISTINCT platform FROM benchmarks ORDER BY platform'),
-    ]);
+    const filters = await Promise.all(FILTER_COLUMNS.map(async (column) => {
+      const { rows } = await query(`SELECT DISTINCT ${column} FROM benchmarks ORDER BY ${column}`);
+      return [`${column}s`, ['all', ...rows.map((row) => row[column])]];
+    }));
 
-    res.json({
-      circuits: ['all', ...circuits.rows.map(r => r.circuit)],
-      frameworks: ['all', ...frameworks.rows.map(r => r.framework)],
-      languages: ['all', ...languages.rows.map(r => r.language)],
-      platforms: ['all', ...platforms.rows.map(r => r.platform)],
-    });
+    res.json(Object.fromEntries(filters));
   } catch (error) {
     logger.error('Error fetching filters:', error);
     res.status(500).json({ error: error.message });

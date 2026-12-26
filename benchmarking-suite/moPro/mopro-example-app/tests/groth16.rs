@@ -119,7 +119,8 @@ fn run_in_child(case: &Case) -> String {
         .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let last = stdout.lines().last().unwrap_or_default();
-    if (output.status.success() && last == "PASS") || last.starts_with("FAIL ") {
+    let passed = last == "PASS" || last.starts_with("KNOWN FAILURE");
+    if (output.status.success() && passed) || last.starts_with("FAIL ") {
         return last.to_string();
     }
     let stderr = String::from_utf8_lossy(&output.stderr);

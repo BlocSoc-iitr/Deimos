@@ -8,6 +8,7 @@ import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/api_service.dart';
 import 'package:Deimos/services/device_stats_service.dart';
+import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/theme/app_theme.dart';
@@ -660,7 +661,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final inputs = _inputDataToByteArrayJson(inputData);
     
     // Get the appropriate zkey path based on algorithm
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
 
     final stopwatch = Stopwatch()..start();
 
@@ -747,7 +748,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
 
   Future<String> _generateIMP1Proof() async {
     // Get circuit name (lowercase)
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     final stopwatch = Stopwatch()..start();
 
@@ -896,7 +897,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();
@@ -961,7 +962,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();
@@ -987,29 +988,27 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
   // Collect device information and send to backend
   Future<void> _sendDataToBackend() async {
     try {
-      final systemInfo = await _collectSystemInfo();
-      final deviceInfo = await DeviceStatsService.collectDeviceInfo(systemInfo);
-      final benchmarkData = _prepareBenchmarkData(deviceInfo);
-      
-      await ApiService.sendBenchmarkData(benchmarkData);
+      final deviceInfo = await DeviceStatsService.collectDeviceInfo();
+      final result = BenchmarkResult(
+        framework: widget.framework,
+        algorithm: widget.algorithm,
+        inputName: widget.selectedInputName,
+        status: BenchmarkStatus.completed,
+        provingTime: _proofGenerationTime,
+        verificationTime: _proofVerificationTime,
+        proofSize: _getProofSize(),
+        preprocessingSize: _preprocessingSize > 0 ? _preprocessingSize : null,
+        temperatureC: _temperatureC,
+        memoryInfo: _resources?['memory'],
+        cpuInfo: _resources?['cpu'],
+      );
+
+      await ApiService.sendBenchmarkData(result.toUpload(widget.selectedInputData, deviceInfo));
     } catch (e) {
       debugPrint('Error in sending data: $e');
     }
   }
   
-  // Process-level memory + CPU captured around proof generation by the
-  // ResourceMonitor (see _beginResourceCapture / _endResourceCapture).
-  Future<Map<String, dynamic>> _collectSystemInfo() async {
-    final resources = _resources;
-    if (resources == null) {
-      return {'memory': {'error': 'Resource capture did not run'}};
-    }
-    return {
-      'memory': resources['memory'],
-      'cpu': resources['cpu'],
-    };
-  }
-
   // Begin process memory + CPU capture before setup + proof generation, so
   // `consumed` reflects the full memory cost (circuit/SRS load + proving).
   Future<void> _beginResourceCapture() async {
@@ -1029,37 +1028,6 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     _cpuPercent = (cpu?['cpuPercent'] as num?)?.toDouble() ?? 0;
   }
 
-  Map<String, dynamic> _prepareBenchmarkData(Map<String, dynamic> deviceInfo) {
-    // Prepare custom inputs
-    final Map<String, String> customInputs = {
-      widget.selectedInputName: '[${widget.selectedInputData.values.join(', ')}]'
-    };
-
-    return {
-      // Circuit and framework info
-      'circuit': widget.algorithm,
-      'framework': 'MoPro',
-      'language': widget.framework,
-      
-      // Timing data
-      'provingTimeMiliSeconds': (_proofGenerationTime?.inMilliseconds ?? 0),
-      'verificationTimeMiliSeconds': (_proofVerificationTime?.inMilliseconds ?? 0),
-      
-      // Device details
-      'deviceInfo': deviceInfo,
-      
-      // Additional metadata
-      'proofSize': _getProofSize(),
-      'preprocessingSize': _preprocessingSize > 0 ? _preprocessingSize : null,
-      'temperatureC': _temperatureC,
-      'inputSize': CircuitUtils.computeInputSize(widget.selectedInputName, widget.selectedInputData.values.length),
-      'customInputs': customInputs, // Add custom inputs here
-      'proofBackend': (widget.framework == 'arkworks' || widget.framework == 'rapidsnark') ? widget.framework : 'N/A',
-
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-  }
-  
   int _getProofSize() {
     if (_circomProofResult != null) {
       return _proofData?.length ?? 0;
@@ -1179,7 +1147,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
 
   Future<String> _generateProveKitProof(MoproFlutter plugin) async {
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkpPath = 'assets/provekit/$circuitName.pkp';
     
     // Prepare input as TOML
@@ -1202,7 +1170,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
   Future<bool> _verifyProveKitProof(MoproFlutter plugin) async {
     if (_provekitProofResult == null) throw Exception('No proof available');
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkvPath = 'assets/provekit/$circuitName.pkv';
     
     final stopwatch = Stopwatch()..start();
