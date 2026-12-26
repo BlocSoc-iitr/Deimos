@@ -9,7 +9,7 @@ include "../circomlib/circuits/mimc.circom";
  * @output out The N bytes (little-endian)
  */
 template HashToBytes(N) {
-    signal input in;       // Field element
+    signal input in;
     signal output out[N]; // N bytes array
     
     // Strict, because 256 bits also have room for the number plus the field's size
