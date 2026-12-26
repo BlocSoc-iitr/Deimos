@@ -321,7 +321,7 @@ mod reference {
 
     /// Rescue-Prime over BN254's scalar field with m=2, capacity 1, 128-bit
     /// security and 20 rounds, written from the paper (no library has these
-    /// parameters). One element is absorbed per permutation, without padding.
+    /// parameters). One element is absorbed per permutation, and the padding is a single 1.
     fn rescue_prime(values: &[String]) -> String {
         const ROUNDS: usize = 20;
         let p: BigUint =
@@ -347,7 +347,7 @@ mod reference {
         ];
 
         let mut state = [BigUint::default(), BigUint::default()];
-        for value in values {
+        for value in values.iter().map(String::as_str).chain(["1"]) {
             state[0] = (&state[0] + value.parse::<BigUint>().unwrap()) % &p;
             for (half, c) in constants.chunks(2).enumerate() {
                 let exponent = if half % 2 == 0 {

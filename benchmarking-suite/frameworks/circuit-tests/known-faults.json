@@ -78,37 +78,5 @@
   "benchmarking-suite/frameworks/groth16/circuits/mimc256/mimc256_9f.circom": {
     "issue": 173,
     "fingerprint": "75e4cfd315048db9876f5bc09d4b582993e2762e48bfe74624aade676d3998f8"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_17f.circom": {
-    "issue": 171,
-    "fingerprint": "4c0728e9e0e6801686c5e8a9ac29b02f340fb670c53058fa3e1fcaf5fabca7df"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_1f.circom": {
-    "issue": 171,
-    "fingerprint": "9696c55bf89ca8afd25f97b48815f0bbefec06c3a04715a6cc1558b913320b1b"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_2f.circom": {
-    "issue": 171,
-    "fingerprint": "b4a6158ada5f3e9062fa5562b0df3230d7da62698dc913865f586f1371a84bcd"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_34f.circom": {
-    "issue": 171,
-    "fingerprint": "a8795321c77d189585d7a84a9617e67fa584857c2af50d51e98d7dfc432da673"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_3f.circom": {
-    "issue": 171,
-    "fingerprint": "0e5d701f86d08dddc9c8a52935dd15b539ea2dcd69db0a361b5c518629024b67"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_5f.circom": {
-    "issue": 171,
-    "fingerprint": "02f20a5ae6a852b2a05901ff8e9e68cb6fb8eb3e45fbcb16b2075cabd6cf8dcf"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_9f.circom": {
-    "issue": 171,
-    "fingerprint": "caa38c7403185abbc6b10f919067cd2647753c5c7ed9bd6badda50985eefe38c"
-  },
-  "benchmarking-suite/frameworks/groth16/circuits/rescue-prime/rescue-prime_circom.circom": {
-    "issue": 171,
-    "fingerprint": "c5c908704c5b04669a5bc1bc642914061d40313bd3cfd8800a09f0114aedf6eb"
   }
 }
