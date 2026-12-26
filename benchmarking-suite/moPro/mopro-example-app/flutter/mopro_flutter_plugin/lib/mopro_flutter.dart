@@ -53,15 +53,9 @@ class MoproFlutter {
   }
 
   Future<Uint8List> generateBarretenbergProof(String circuitPath, String? srsPath, List<String> inputs, bool onChain, Uint8List vk, bool lowMemoryMode) async {
-    return await copyAssetToFileSystem(circuitPath).then((circuitPath) async {
-      if (srsPath != null) {
-        return await copyAssetToFileSystem(srsPath).then((srsPath) async {
-          return await MoproFlutterPlatform.instance.generateBarretenbergProof(circuitPath, srsPath, inputs, onChain, vk, lowMemoryMode);
-        });
-      } else {
-        return await MoproFlutterPlatform.instance.generateBarretenbergProof(circuitPath, null, inputs, onChain, vk, lowMemoryMode);
-      }
-    });
+    final circuitFile = await copyAssetToFileSystem(circuitPath);
+    final srsFile = srsPath == null ? null : await copyAssetToFileSystem(srsPath);
+    return await MoproFlutterPlatform.instance.generateBarretenbergProof(circuitFile, srsFile, inputs, onChain, vk, lowMemoryMode);
   }
 
   Future<bool> verifyBarretenbergProof(String circuitPath, Uint8List proof, bool onChain, Uint8List vk, bool lowMemoryMode) async {
@@ -71,15 +65,9 @@ class MoproFlutter {
   }
 
   Future<Uint8List> getBarretenbergVerificationKey(String circuitPath, String? srsPath, bool onChain, bool lowMemoryMode) async {
-    return await copyAssetToFileSystem(circuitPath).then((circuitPath) async {
-      if (srsPath != null) {
-        return await copyAssetToFileSystem(srsPath).then((srsPath) async {
-          return await MoproFlutterPlatform.instance.getBarretenbergVerificationKey(circuitPath, srsPath, onChain, lowMemoryMode);
-        });
-      } else {
-        return await MoproFlutterPlatform.instance.getBarretenbergVerificationKey(circuitPath, null, onChain, lowMemoryMode);
-      }
-    });
+    final circuitFile = await copyAssetToFileSystem(circuitPath);
+    final srsFile = srsPath == null ? null : await copyAssetToFileSystem(srsPath);
+    return await MoproFlutterPlatform.instance.getBarretenbergVerificationKey(circuitFile, srsFile, onChain, lowMemoryMode);
   }
 
   Future<Risc0ProofOutput> generateRisc0Proof(int input) async {
