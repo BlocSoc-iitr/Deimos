@@ -17,7 +17,7 @@ template Blake3Permute() {
 	signal input inp[16];
 	signal output out[16];
 
-	// BLAKE3's message permutation (same between all rounds)
+	// BLAKE3's message permutation (same for all rounds)
 	var sigma[16] = [2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8];
 
 	for(var j=0; j<16; j++) { 
@@ -339,12 +339,12 @@ template Blake3Round() {
 // 7 rounds (simpler than Blake2's 10 rounds)
 
 template Blake3Compress() {
-	signal input h[8];      // chaining value (8 words)
-	signal input m[16];     // message block (16 words)
-	signal input t[2];      // counter (low, high)
+	signal input h[8];      // state (8 words)
+	signal input m[16];    // message block (16 words)
+	signal input t[2];     // counter (low, high)
 	signal input block_len; // in bytes
 	signal input flags;
-	signal output out[8];   // new chaining value
+	signal output out[8];  // new state
 
 	// Blake3 IV
 	var iv[4] = [0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A];
@@ -361,7 +361,7 @@ template Blake3Compress() {
 	vs[0][14] <== block_len;
 	vs[0][15] <== flags;
 
-	// 7 rounds, the message is permuted between them
+	// 7 rounds
 	signal ms[7][16];
 	ms[0] <== m;
 	component rounds[7];
@@ -378,7 +378,7 @@ template Blake3Compress() {
 		}
 	}
 
-	// Finalize: XOR the two halves of the state
+	// Finalize: XOR state words
 	component fin[8];
 	for(var i=0; i<8; i++) {
 		fin[i] = XorWord2(32);
