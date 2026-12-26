@@ -342,8 +342,8 @@ template Blake3Compress() {
 	signal input h[8];      // chaining value (8 words)
 	signal input m[16];     // message block (16 words)
 	signal input t[2];      // counter (low, high)
-	signal input b;         // block length in bytes
-	signal input d;         // flags
+	signal input block_len; // in bytes
+	signal input flags;
 	signal output out[8];   // new chaining value
 
 	// Blake3 IV
@@ -358,8 +358,8 @@ template Blake3Compress() {
 	}
 	vs[0][12] <== t[0];
 	vs[0][13] <== t[1];
-	vs[0][14] <== b;
-	vs[0][15] <== d;
+	vs[0][14] <== block_len;
+	vs[0][15] <== flags;
 
 	// 7 rounds, the message is permuted between them
 	signal ms[7][16];
@@ -429,9 +429,9 @@ template Blake3Bytes(n) {
 		compress[i].h <== hs[i];
 		compress[i].m <== blocks[i];
 		compress[i].t <== [0, 0];
-		compress[i].b <== last ? n - 64*i : 64;
+		compress[i].block_len <== last ? n - 64*i : 64;
 		// CHUNK_START = 1, CHUNK_END = 2, ROOT = 8
-		compress[i].d <== ((i == 0) ? 1 : 0) + (last ? 2 + 8 : 0);
+		compress[i].flags <== ((i == 0) ? 1 : 0) + (last ? 2 + 8 : 0);
 		compress[i].out ==> hs[i+1];
 	}
 

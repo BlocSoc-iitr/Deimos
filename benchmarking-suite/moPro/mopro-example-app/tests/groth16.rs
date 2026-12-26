@@ -9,8 +9,6 @@ use std::{
     time::Instant,
 };
 
-const KNOWN_FAILURES: [(&str, &str); 0] = [];
-
 struct Case {
     system: String,
     zkey: String,
@@ -103,33 +101,25 @@ fn run(only: Option<&String>) -> ExitCode {
 
     let start = Instant::now();
     let mut failed = Vec::new();
-    let mut known = Vec::new();
     for case in &cases {
         let line = run_in_child(case);
         println!("{:<32} {line}", case.name());
         if line.starts_with("FAIL") {
             failed.push(case.name());
-        } else if line.starts_with("KNOWN FAILURE") {
-            known.push(case.name());
         }
     }
 
     println!(
-        "\n{} run: {} passed, {} known failures, {} failed, in {:.1}s",
+        "\n{} run: {} passed, {} failed, in {:.1}s",
         cases.len(),
-        cases.len() - failed.len() - known.len(),
-        known.len(),
+        cases.len() - failed.len(),
         failed.len(),
         start.elapsed().as_secs_f64()
     );
-    for (title, names) in [("known failures", &known), ("failed", &failed)] {
-        if !names.is_empty() {
-            println!("{title}: {}", names.join(", "));
-        }
-    }
     if failed.is_empty() {
         ExitCode::SUCCESS
     } else {
+        println!("failed: {}", failed.join(", "));
         ExitCode::FAILURE
     }
 }
@@ -141,8 +131,7 @@ fn run_in_child(case: &Case) -> String {
         .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let last = stdout.lines().last().unwrap_or_default();
-    let passed = last == "PASS" || last.starts_with("KNOWN FAILURE");
-    if (output.status.success() && passed) || last.starts_with("FAIL ") {
+    if (output.status.success() && last == "PASS") || last.starts_with("FAIL ") {
         return last.to_string();
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -208,14 +197,10 @@ fn check(case: &Case) -> Result<String, String> {
         return Err("a proof with a changed hash is accepted".to_string());
     }
 
-    let known = KNOWN_FAILURES.iter().find(|(name, _)| *name == family);
-    match (matches, known) {
-        (true, None) => Ok("PASS".to_string()),
-        (false, None) => Err("wrong hash".to_string()),
-        (false, Some((_, issue))) => Ok(format!("KNOWN FAILURE {issue}: wrong hash")),
-        (true, Some((_, issue))) => Err(format!(
-            "the hash is right now ({issue}): delete {family} from KNOWN_FAILURES"
-        )),
+    if matches {
+        Ok("PASS".to_string())
+    } else {
+        Err("wrong hash".to_string())
     }
 }
 
