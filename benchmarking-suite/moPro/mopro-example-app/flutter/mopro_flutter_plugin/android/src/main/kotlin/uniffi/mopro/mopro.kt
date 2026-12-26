@@ -1008,10 +1008,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_mopro_example_app_checksum_func_provekit_verify() != 59468.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mopro_example_app_checksum_func_risc0_prove() != 18045.toShort()) {
+    if (lib.uniffi_mopro_example_app_checksum_func_risc0_prove() != 26454.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_mopro_example_app_checksum_func_risc0_verify() != 53538.toShort()) {
+    if (lib.uniffi_mopro_example_app_checksum_func_risc0_verify() != 7155.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_mopro_example_app_checksum_func_verify_barretenberg_proof() != 23756.toShort()) {
@@ -1555,9 +1555,6 @@ data class Risc0VerifyOutput (
      * Whether the proof is valid.
      */
     var `isValid`: kotlin.Boolean, 
-    /**
-     * The SHA256 hash that the proof makes public.
-     */
     var `output`: kotlin.ByteArray
 ) {
     
@@ -2249,15 +2246,6 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
     }
     
 
-        /**
-         * Generates a RISC0 zkVM proof of the SHA256 hash of a message.
-         *
-         * # Arguments
-         * - `message`: the bytes to hash, which the proof keeps private
-         *
-         * # Returns
-         * `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
-         */
     @Throws(Risc0Exception::class) fun `risc0Prove`(`message`: kotlin.ByteArray): Risc0ProofOutput {
             return FfiConverterTypeRisc0ProofOutput.lift(
     uniffiRustCallWithError(Risc0Exception) { _status ->
@@ -2273,9 +2261,6 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
          *
          * # Arguments
          * - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
-         *
-         * # Returns
-         * `Ok(Risc0VerifyOutput)` with the validation result and the public hash, or a `Risc0Error`.
          */
     @Throws(Risc0Exception::class) fun `risc0Verify`(`receiptBytes`: kotlin.ByteArray): Risc0VerifyOutput {
             return FfiConverterTypeRisc0VerifyOutput.lift(

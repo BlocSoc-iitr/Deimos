@@ -1254,9 +1254,6 @@ public struct Risc0VerifyOutput {
      * Whether the proof is valid.
      */
     public var isValid: Bool
-    /**
-     * The SHA256 hash that the proof makes public.
-     */
     public var output: Data
 
     // Default memberwise initializers are never public by default, so we
@@ -1264,10 +1261,7 @@ public struct Risc0VerifyOutput {
     public init(
         /**
          * Whether the proof is valid.
-         */isValid: Bool, 
-        /**
-         * The SHA256 hash that the proof makes public.
-         */output: Data) {
+         */isValid: Bool, output: Data) {
         self.isValid = isValid
         self.output = output
     }
@@ -1997,15 +1991,6 @@ public func provekitVerify(verifierPath: String, proof: Data)throws  -> ProveKit
     )
 })
 }
-/**
- * Generates a RISC0 zkVM proof of the SHA256 hash of a message.
- *
- * # Arguments
- * - `message`: the bytes to hash, which the proof keeps private
- *
- * # Returns
- * `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
- */
 public func risc0Prove(message: Data)throws  -> Risc0ProofOutput  {
     return try  FfiConverterTypeRisc0ProofOutput_lift(try rustCallWithError(FfiConverterTypeRisc0Error_lift) {
     uniffi_mopro_example_app_fn_func_risc0_prove(
@@ -2018,9 +2003,6 @@ public func risc0Prove(message: Data)throws  -> Risc0ProofOutput  {
  *
  * # Arguments
  * - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
- *
- * # Returns
- * `Ok(Risc0VerifyOutput)` with the validation result and the public hash, or a `Risc0Error`.
  */
 public func risc0Verify(receiptBytes: Data)throws  -> Risc0VerifyOutput  {
     return try  FfiConverterTypeRisc0VerifyOutput_lift(try rustCallWithError(FfiConverterTypeRisc0Error_lift) {
@@ -2118,10 +2100,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mopro_example_app_checksum_func_provekit_verify() != 59468) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mopro_example_app_checksum_func_risc0_prove() != 18045) {
+    if (uniffi_mopro_example_app_checksum_func_risc0_prove() != 26454) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mopro_example_app_checksum_func_risc0_verify() != 53538) {
+    if (uniffi_mopro_example_app_checksum_func_risc0_verify() != 7155) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mopro_example_app_checksum_func_verify_barretenberg_proof() != 23756) {

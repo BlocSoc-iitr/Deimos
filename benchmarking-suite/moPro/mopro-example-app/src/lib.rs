@@ -323,17 +323,9 @@ pub struct Risc0ProofOutput {
 pub struct Risc0VerifyOutput {
     /// Whether the proof is valid.
     pub is_valid: bool,
-    /// The SHA256 hash that the proof makes public.
     pub output: Vec<u8>,
 }
 
-/// Generates a RISC0 zkVM proof of the SHA256 hash of a message.
-///
-/// # Arguments
-/// - `message`: the bytes to hash, which the proof keeps private
-///
-/// # Returns
-/// `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
 #[uniffi::export]
 pub fn risc0_prove(message: Vec<u8>) -> Result<Risc0ProofOutput, Risc0Error> {
     let env = ExecutorEnv::builder()
@@ -363,9 +355,6 @@ pub fn risc0_prove(message: Vec<u8>) -> Result<Risc0ProofOutput, Risc0Error> {
 ///
 /// # Arguments
 /// - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
-///
-/// # Returns
-/// `Ok(Risc0VerifyOutput)` with the validation result and the public hash, or a `Risc0Error`.
 #[uniffi::export]
 pub fn risc0_verify(receipt_bytes: Vec<u8>) -> Result<Risc0VerifyOutput, Risc0Error> {
     let receipt: Receipt = bincode::deserialize(&receipt_bytes)
