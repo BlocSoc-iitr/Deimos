@@ -26,7 +26,6 @@ Future<void> main() async {
   if (earlier.isEmpty) record({'circuits': inputs.keys.toList()});
 
   for (final MapEntry(key: name, value: input) in inputs.entries) {
-    // The app reuses a cached file whatever the bundled one now holds.
     void clearCache() {
       for (final file in ['$name.wtns', '$name.zkey', '${name}_vk.json']) {
         final cached = File('$cache/$file');

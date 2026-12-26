@@ -151,7 +151,9 @@ class IMP1ProverChannel(private val context: Context) : MethodChannel.MethodCall
         val fileName = File(assetPath).name
         val cacheFile = File(context.cacheDir, fileName)
         
-        if (cacheFile.exists() && cacheFile.length() > 0) {
+        // Android keeps the cache directory when the app is updated.
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+        if (cacheFile.exists() && cacheFile.length() > 0 && cacheFile.lastModified() >= installed) {
             Log.d(TAG, "Reusing cached file: $fileName")
             return cacheFile
         }
