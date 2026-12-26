@@ -129,7 +129,7 @@ cargo test
 
 ### Groth16 circuits
 
-Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the keys (`git lfs pull`) and `dart` (on `PATH`, or set `$DART`). Run it by hand until GitHub can build the Rust code (#150).
+Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the keys (`git lfs pull`) and `dart` (on `PATH`, or set `$DART`). Run it by hand: GitHub only compiles it, because it doesn't download the keys.
 
 ```sh
 cargo test -p mopro-example-app --test groth16
