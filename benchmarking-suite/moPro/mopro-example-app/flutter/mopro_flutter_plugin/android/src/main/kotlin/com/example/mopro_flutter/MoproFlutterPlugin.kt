@@ -13,62 +13,20 @@ import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.Executors
 
-class FlutterG1(x: String, y: String, z: String) {
-    val x = x
-    val y = y
-    val z = z
-}
-
-class FlutterG2(x: List<String>, y: List<String>, z: List<String>) {
-    val x = x
-    val y = y
-    val z = z
-}
-
-class FlutterGroth16Proof(a: FlutterG1, b: FlutterG2, c: FlutterG1, protocol: String, curve: String) {
-    val a = a
-    val b = b
-    val c = c
-    val protocol = protocol
-    val curve = curve
-}
-
-class FlutterGroth16ProofResult(proof: FlutterGroth16Proof, inputs: List<String>) {
-    val proof = proof
-    val inputs = inputs
-}
-
 fun convertGroth16Proof(res: Groth16ProofResult): Map<String, Any> {
-    val g1a = FlutterG1(res.proof.a.x, res.proof.a.y, res.proof.a.z)
-            val g2b = FlutterG2(res.proof.b.x, res.proof.b.y, res.proof.b.z)
-            val g1c = FlutterG1(res.proof.c.x, res.proof.c.y, res.proof.c.z)
-            val circomProof = FlutterGroth16Proof(g1a, g2b, g1c, res.proof.protocol, res.proof.curve)
-            val circomProofResult = FlutterGroth16ProofResult(circomProof, res.inputs)
-            // Convert to Map before sending
-    val resultMap = mapOf(
+    val proof = res.proof
+    return mapOf(
         "proof" to mapOf(
-            "a" to mapOf(
-                "x" to circomProofResult.proof.a.x,
-                "y" to circomProofResult.proof.a.y,
-                "z" to circomProofResult.proof.a.z
-            ),
-            "b" to mapOf(
-                "x" to circomProofResult.proof.b.x,
-                "y" to circomProofResult.proof.b.y,
-                "z" to circomProofResult.proof.b.z
-            ),
-            "c" to mapOf(
-                "x" to circomProofResult.proof.c.x,
-                "y" to circomProofResult.proof.c.y,
-                "z" to circomProofResult.proof.c.z
-            ),
-            "protocol" to circomProofResult.proof.protocol,
-            "curve" to circomProofResult.proof.curve
+            "a" to mapOf("x" to proof.a.x, "y" to proof.a.y, "z" to proof.a.z),
+            "b" to mapOf("x" to proof.b.x, "y" to proof.b.y, "z" to proof.b.z),
+            "c" to mapOf("x" to proof.c.x, "y" to proof.c.y, "z" to proof.c.z),
+            "protocol" to proof.protocol,
+            "curve" to proof.curve
         ),
-        "inputs" to circomProofResult.inputs
+        "inputs" to res.inputs
     )
-    return resultMap
 }
+
 fun convertGroth16ProofResult(proofResult: Map<String, Any>): Groth16ProofResult {
     val proofMap = proofResult["proof"] as Map<String, Any>
     val aMap = proofMap["a"] as Map<String, Any>
