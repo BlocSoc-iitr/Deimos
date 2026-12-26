@@ -98,8 +98,6 @@ export function EmptyState({ message }: { message: string }) {
   )
 }
 
-// ─── PillRow ─────────────────────────────────────────────────────────────────
-
 interface PillRowProps<T extends string | number> {
   label: string
   options: T[]

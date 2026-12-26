@@ -1,4 +1,3 @@
-// Writes the hashes of the app's input files to app-hashes.json. The Rust tests compare with them.
 import fs from "node:fs";
 import { CIRCOM, LARGEST, NOIR } from "./references.mjs";
 

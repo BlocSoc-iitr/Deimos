@@ -1,6 +1,4 @@
-// Empty = fetch same-origin (/api/...), which the Next rewrite proxies to the
-// backend (see next.config.ts). Set NEXT_PUBLIC_API_URL only to hit a backend
-// directly (e.g. local dev).
+// Empty means same-origin: the rewrite in next.config.ts proxies /api to the backend.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 export interface Filters {

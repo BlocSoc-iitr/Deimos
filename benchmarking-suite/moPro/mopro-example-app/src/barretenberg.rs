@@ -186,7 +186,6 @@ mod tests {
         assert!(key(Some(SRS), true, false) == stored);
     }
 
-    /// Swapped hashes would still pass the round trips above.
     #[test]
     #[serial]
     fn on_chain_proofs_use_keccak_and_the_others_poseidon() {

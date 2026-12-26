@@ -16,8 +16,7 @@ pub fn input_values(json: &str) -> serde_json::Result<Vec<String>> {
     serde_json::from_str(json).map(|input: Input| input.r#in)
 }
 
-/// The hash from circuit-tests/references.mjs. `circuits` is "circom" or "noir": a name such as
-/// poseidon stands for another hash in each.
+// The same name can stand for another hash in "circom" and "noir", as poseidon does.
 pub fn hash(circuits: &str, family: &str, values: &[String]) -> Result<Vec<String>, String> {
     let recorded: Vec<Recorded> = serde_json::from_str(include_str!(
         "../../../../frameworks/circuit-tests/app-hashes.json"

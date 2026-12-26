@@ -11,16 +11,14 @@ use stwo_prover::core::vcs::blake2_merkle::Blake2sMerkleChannel;
 
 struct Program {
     title: &'static str,
-    /// `circuits/<file>.cm`, compiled to `cairo_<file>.json`.
     file: &'static str,
     entrypoint: &'static str,
     message: &'static [i64],
-    /// The arguments after the message.
     rest: &'static [i64],
 }
 
 const PROGRAMS: [Program; 7] = [
-    // The padded block of "abc", and the number of blocks.
+    // The padded block of "abc".
     Program {
         title: "SHA-256",
         file: "sha256",
@@ -28,7 +26,7 @@ const PROGRAMS: [Program; 7] = [
         message: &[0x61626380, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x18],
         rest: &[1],
     },
-    // "abc" in a big-endian word, and its length in bytes.
+    // "abc" in a big-endian word.
     Program {
         title: "BLAKE2S",
         file: "blake2s",
@@ -36,7 +34,7 @@ const PROGRAMS: [Program; 7] = [
         message: &[0x61626300, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         rest: &[3],
     },
-    // "abc" in a little-endian word, and its length in bytes.
+    // "abc" in a little-endian word.
     Program {
         title: "BLAKE3",
         file: "blake3",
@@ -44,7 +42,6 @@ const PROGRAMS: [Program; 7] = [
         message: &[0x00636261, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         rest: &[3],
     },
-    // The number of elements, and k = 0.
     Program {
         title: "MiMC",
         file: "mimc",
@@ -52,7 +49,6 @@ const PROGRAMS: [Program; 7] = [
         message: &[123456789, 987654321, 1500000000, 2000000000],
         rest: &[4, 0],
     },
-    // The number of elements: two absorption rounds of 8.
     Program {
         title: "POSEIDON2",
         file: "poseidon2",
@@ -64,7 +60,6 @@ const PROGRAMS: [Program; 7] = [
         ],
         rest: &[16],
     },
-    // Three zero bytes, and their number.
     Program {
         title: "KECCAK-256",
         file: "keccak256",
@@ -72,7 +67,6 @@ const PROGRAMS: [Program; 7] = [
         message: &[0; 16],
         rest: &[3],
     },
-    // The number of elements: one absorption round of 8.
     Program {
         title: "RESCUE PRIME",
         file: "rescue_prime",

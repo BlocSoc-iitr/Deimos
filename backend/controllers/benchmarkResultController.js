@@ -91,10 +91,6 @@ function extractRowValues(data, nowIso) {
   ];
 }
 
-/**
- * ON CONFLICT folds a re-upload into the existing row's running mean and
- * returns it (sample_count > 1 ⇒ this was an aggregation, not a fresh row).
- */
 async function insertBenchmarks(benchmarks, nowIso) {
   const params = [];
   const rowsSql = benchmarks.map((data) => {

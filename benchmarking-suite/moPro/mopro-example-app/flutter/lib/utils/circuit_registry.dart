@@ -38,7 +38,6 @@ class CircuitRegistry {
   static String zkeyPath(String algorithm, String inputName) =>
       'assets/groth16/zkey/${groth16Name(algorithm, inputName)}.zkey';
 
-  /// The circuit's folder in frameworks/barretenberg/circuits, for Barretenberg and ProveKit.
   static String noirName(String algorithm, String inputName) {
     final family = algorithm == 'RescuePrime' ? 'rescue_prime' : algorithm.toLowerCase();
     final kind = _bytesAlgorithms.contains(algorithm) ? 'bytes' : 'field';

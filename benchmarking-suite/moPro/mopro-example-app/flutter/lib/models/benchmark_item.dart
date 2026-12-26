@@ -44,11 +44,7 @@ class BenchmarkResult {
     this.cpuInfo,
   });
 
-  /// Normalizes a raw input element count to a comparable input size.
-  /// The unit is inferred from the input name suffix:
-  ///   - `*u` (U32): each element is 4 bytes
-  ///   - `*m` (M31): converted to BN254-equivalent field element count
-  ///   - otherwise: the raw count is used as-is
+  // `u` inputs are 32-bit words. `m` inputs are 31-bit field elements, counted as BN254's 254-bit ones.
   static int _inputSize(String inputName, int rawCount) {
     final suffix = inputName.trim().split(' ').last;
     if (suffix.endsWith('u')) {
@@ -61,7 +57,6 @@ class BenchmarkResult {
 
   int get totalMs => (provingTime?.inMilliseconds ?? 0) + (verificationTime?.inMilliseconds ?? 0);
 
-  /// What the backend stores for this result, made from [input] on the device that [deviceInfo] describes.
   Map<String, dynamic> toUpload(InputData input, Map<String, dynamic> deviceInfo) => {
         'circuit': algorithm,
         'framework': 'MoPro',
