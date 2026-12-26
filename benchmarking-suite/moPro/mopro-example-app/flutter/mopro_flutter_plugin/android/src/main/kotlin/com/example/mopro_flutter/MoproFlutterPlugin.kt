@@ -100,6 +100,13 @@ fun convertGroth16ProofResult(proofResult: Map<String, Any>): Groth16ProofResult
     return groth16ProofResult
   }
 
+private class MissingArgument(name: String) : Exception("Missing $name")
+
+private fun <T> MethodCall.arg(name: String): T = argument<T>(name) ?: throw MissingArgument(name)
+
+private fun MethodCall.proofLib(): ProofLib =
+    if (arg<Int>("proofLib") == 0) ProofLib.ARKWORKS else ProofLib.RAPIDSNARK
+
 /** MoproFlutterPlugin */
 class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
     /// The MethodChannel that will the communication between Flutter and native Android
@@ -143,32 +150,21 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
         // main thread (Flutter requires Result callbacks on the platform thread).
         val mainThreadResult = MainThreadResult(result, mainHandler)
         executor.execute {
-            handleMethodCall(call, mainThreadResult)
+            try {
+                handleMethodCall(call, mainThreadResult)
+            } catch (e: MissingArgument) {
+                mainThreadResult.error("ARGUMENT_ERROR", e.message, null)
+            }
         }
     }
 
     private fun handleMethodCall(call: MethodCall, result: Result) {
         if (call.method == "generateGroth16Proof") {
-            val zkeyPath = call.argument<String>("zkeyPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing zkeyPath",
-                null
-            )
+            val zkeyPath = call.arg<String>("zkeyPath")
 
-            val inputs =
-                call.argument<String>("inputs") ?: return result.error(
-                    "ARGUMENT_ERROR",
-                    "Missing inputs",
-                    null
-                )
+            val inputs = call.arg<String>("inputs")
             
-            val proofLibIndex = call.argument<Int>("proofLib") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proofLib",
-                null
-            )
-
-            val proofLib = if (proofLibIndex == 0) ProofLib.ARKWORKS else ProofLib.RAPIDSNARK
+            val proofLib = call.proofLib()
 
             try {
                 val res = generateGroth16Proof(zkeyPath, inputs, proofLib)
@@ -178,25 +174,11 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
                 result.error("PROOF_GENERATION_ERROR", "Failed to generate Groth16 proof", e.message)
             }
         } else if (call.method == "verifyGroth16Proof") {
-            val zkeyPath = call.argument<String>("zkeyPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing zkeyPath",
-                null
-            )
+            val zkeyPath = call.arg<String>("zkeyPath")
 
-            val proof = call.argument<Map<String, Any>>("proof") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proof",
-                null
-            )
+            val proof = call.arg<Map<String, Any>>("proof")
 
-            val proofLibIndex = call.argument<Int>("proofLib") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proofLib",
-                null
-            )
-
-            val proofLib = if (proofLibIndex == 0) ProofLib.ARKWORKS else ProofLib.RAPIDSNARK
+            val proofLib = call.proofLib()
 
             try {
                 val circomProofResult = convertGroth16ProofResult(proof)
@@ -207,104 +189,48 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             }
 
         } else if (call.method== "generateBarretenbergProof") {
-            val circuitPath = call.argument<String>("circuitPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing circuitPath",
-                null
-            )
+            val circuitPath = call.arg<String>("circuitPath")
 
             val srsPath = call.argument<String>("srsPath") 
 
-            val inputs = call.argument<List<String>>("inputs") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing inputs",
-                null
-            )
+            val inputs = call.arg<List<String>>("inputs")
 
-            val onChain = call.argument<Boolean>("onChain") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing onChain",
-                null
-            )
+            val onChain = call.arg<Boolean>("onChain")
 
-            val vk = call.argument<ByteArray>("vk") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing vk",
-                null
-            )
+            val vk = call.arg<ByteArray>("vk")
 
-            val lowMemoryMode = call.argument<Boolean>("lowMemoryMode") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing lowMemoryMode",
-                null
-            )
+            val lowMemoryMode = call.arg<Boolean>("lowMemoryMode")
 
             val res = generateBarretenbergProof(circuitPath, srsPath, inputs, onChain, vk, lowMemoryMode)
             result.success(res)
         } else if (call.method== "verifyBarretenbergProof") {
-            val circuitPath = call.argument<String>("circuitPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing circuitPath",
-                null
-            )
+            val circuitPath = call.arg<String>("circuitPath")
 
-            val proof = call.argument<ByteArray>("proof") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proof",
-                null
-            )
+            val proof = call.arg<ByteArray>("proof")
 
-            val onChain = call.argument<Boolean>("onChain") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing onChain",
-                null
-            )
+            val onChain = call.arg<Boolean>("onChain")
 
-            val vk = call.argument<ByteArray>("vk") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing vk",
-                null
-            )
+            val vk = call.arg<ByteArray>("vk")
 
-            val lowMemoryMode = call.argument<Boolean>("lowMemoryMode") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing lowMemoryMode",
-                null
-            )
+            val lowMemoryMode = call.arg<Boolean>("lowMemoryMode")
 
             val res = verifyBarretenbergProof(circuitPath, proof, onChain, vk, lowMemoryMode)
             result.success(res)
 
         } else if (call.method== "getBarretenbergVerificationKey") {
-            val circuitPath = call.argument<String>("circuitPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing circuitPath",
-                null
-            )
+            val circuitPath = call.arg<String>("circuitPath")
 
             val srsPath = call.argument<String>("srsPath")
 
-            val onChain = call.argument<Boolean>("onChain") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing onChain",
-                null
-            )
+            val onChain = call.arg<Boolean>("onChain")
 
-            val lowMemoryMode = call.argument<Boolean>("lowMemoryMode") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing lowMemoryMode",
-                null
-            )
+            val lowMemoryMode = call.arg<Boolean>("lowMemoryMode")
 
             val res = getBarretenbergVerificationKey(circuitPath, srsPath, onChain, lowMemoryMode)
             result.success(res)
 
         } else if (call.method== "generateRisc0Proof") {
-            val input = call.argument<Int>("input") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing input",
-                null
-            )
+            val input = call.arg<Int>("input")
 
             try {
                 val res = risc0Prove(input.toUInt())
@@ -317,11 +243,7 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             }
 
         } else if (call.method== "verifyRisc0Proof") {
-            val receiptBytes = call.argument<ByteArray>("receiptBytes") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing receiptBytes",
-                null
-            )
+            val receiptBytes = call.arg<ByteArray>("receiptBytes")
 
             try {
                 val res = risc0Verify(receiptBytes)
@@ -336,21 +258,9 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             
             
         } else if (call.method == "generateCairoProof") {
-            val programJson = call.argument<String>("programJson") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing programJson",
-                null
-            )
-            val inputsJson = call.argument<String>("inputsJson") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing inputsJson",
-                null
-            )
-            val entrypoint = call.argument<String>("entrypoint") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing entrypoint",
-                null
-            )
+            val programJson = call.arg<String>("programJson")
+            val inputsJson = call.arg<String>("inputsJson")
+            val entrypoint = call.arg<String>("entrypoint")
 
             try {
                 val res = cairoProve(programJson, inputsJson, entrypoint)
@@ -363,11 +273,7 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             }
 
         } else if (call.method == "verifyCairoProof") {
-            val proof = call.argument<ByteArray>("proof") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proof",
-                null
-            )
+            val proof = call.arg<ByteArray>("proof")
 
             try {
                 val res = cairoVerify(proof)
@@ -380,16 +286,8 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             }
 
         } else if (call.method == "generateProveKitProof") {
-            val proverPath = call.argument<String>("proverPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proverPath",
-                null
-            )
-            val inputToml = call.argument<String>("inputToml") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing inputToml",
-                null
-            )
+            val proverPath = call.arg<String>("proverPath")
+            val inputToml = call.arg<String>("inputToml")
 
             try {
                 val res = provekitProve(proverPath, inputToml)
@@ -402,16 +300,8 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             }
 
         } else if (call.method == "verifyProveKitProof") {
-            val verifierPath = call.argument<String>("verifierPath") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing verifierPath",
-                null
-            )
-            val proof = call.argument<ByteArray>("proof") ?: return result.error(
-                "ARGUMENT_ERROR",
-                "Missing proof",
-                null
-            )
+            val verifierPath = call.arg<String>("verifierPath")
+            val proof = call.arg<ByteArray>("proof")
 
             try {
                 val res = provekitVerify(verifierPath, proof)
