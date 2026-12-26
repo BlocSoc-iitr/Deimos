@@ -38,6 +38,12 @@ class CircuitRegistry {
     return "assets/groth16/zkey/${algoPrefix}_$suffix.zkey";
   }
 
+  static String inputPath(String inputName) {
+    final size = inputName.split(' ').last;
+    final folder = inputSizes.entries.firstWhere((sizes) => sizes.value.contains(size)).key;
+    return 'inputs/$folder/input$size.json';
+  }
+
   static List<String> inputsFor(String framework, String algorithm) {
     final bytes = _bytesAlgorithms.contains(algorithm);
     final sizes = framework == 'cairo'
