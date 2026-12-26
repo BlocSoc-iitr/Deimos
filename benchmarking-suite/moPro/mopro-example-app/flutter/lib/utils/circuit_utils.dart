@@ -6,17 +6,6 @@ import 'circuit_registry.dart';
 class CircuitUtils {
   static final Map<String, Uint8List> _noirVerificationKeys = {};
 
-  static String getProveKitCircuitName(String algorithm, String inputName) {
-    String algoPrefix = algorithm.toLowerCase();
-    if (algorithm == 'RescuePrime') algoPrefix = 'rescue_prime';
-    final suffix = inputName.split(' ').last;
-    if (['SHA256', 'Keccak256', 'Blake2', 'Blake3', 'Pedersen'].contains(algorithm)) {
-      return "${algoPrefix}_bytes_$suffix";
-    } else {
-      return "${algoPrefix}_field_${suffix.replaceAll('f', '')}";
-    }
-  }
-
   static List<String> inputDataToNoirInput(List<String> inputData, int targetSize) {
     final paddedData = List<String>.from(inputData);
     while (paddedData.length < targetSize) paddedData.add('0');
@@ -28,13 +17,13 @@ class CircuitUtils {
     String algorithm, 
     String inputName,
   ) async {
-    final algorithmKey = algorithm.toLowerCase().replaceAll('rescueprime', 'rescue_prime');
+    final circuitName = CircuitRegistry.noirName(algorithm, inputName);
     final suffix = inputName.split(' ').last.replaceAll('f', '');
     final rawInputSize = int.tryParse(suffix) ?? 0;
     
     int targetInputSize;
-    String assetPath;
-    String srsPath;
+    String assetPath = 'assets/barretenberg/$circuitName.json';
+    String srsPath = 'assets/barretenberg/$circuitName.srs';
     bool onChain = true;
     String? vkAssetPath;
 
@@ -42,14 +31,9 @@ class CircuitUtils {
       targetInputSize = rawInputSize <= 16 ? 16 : (rawInputSize <= 32 ? 32 : (rawInputSize <= 64 ? 64 : (rawInputSize <= 128 ? 128 : (rawInputSize <= 256 ? 256 : (rawInputSize <= 512 ? 512 : 1024)))));
       if (algorithm == 'Pedersen') {
         assetPath = 'assets/pedersen.json'; srsPath = 'assets/pedersen.srs'; vkAssetPath = 'assets/pedersen.vk';
-      } else {
-        assetPath = 'assets/barretenberg/${algorithmKey}_bytes_$targetInputSize.json';
-        srsPath = 'assets/barretenberg/${algorithmKey}_bytes_$targetInputSize.srs';
       }
     } else {
       targetInputSize = rawInputSize <= 1 ? 1 : (rawInputSize <= 2 ? 2 : (rawInputSize <= 3 ? 3 : (rawInputSize <= 5 ? 5 : (rawInputSize <= 9 ? 9 : (rawInputSize <= 17 ? 17 : 34)))));
-      assetPath = 'assets/barretenberg/${algorithmKey}_field_$targetInputSize.json';
-      srsPath = 'assets/barretenberg/${algorithmKey}_field_$targetInputSize.srs';
       onChain = algorithm != 'Poseidon' && algorithm != 'Poseidon2';
     }
 

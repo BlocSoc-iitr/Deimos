@@ -2,13 +2,11 @@ import 'dart:io';
 
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
-import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _runAllCounts = {'arkworks': 48, 'rapidsnark': 48, 'barretenberg': 63, 'cairo': 7, 'imp1': 48, 'provekit': 28};
 
 List<String> _files(String framework, String algorithm, String input) {
-  final size = input.split(' ').last;
   switch (framework) {
     case 'arkworks':
     case 'rapidsnark':
@@ -17,13 +15,11 @@ List<String> _files(String framework, String algorithm, String input) {
       final name = CircuitRegistry.groth16Name(algorithm, input);
       return ['assets/groth16/zkey/$name.zkey', 'assets/groth16/vk/${name}_vk.json', 'assets/groth16/wtns/$name.wtns'];
     case 'provekit':
-      final name = CircuitUtils.getProveKitCircuitName(algorithm, input);
+      final name = CircuitRegistry.noirName(algorithm, input);
       return ['assets/provekit/$name.pkp', 'assets/provekit/$name.pkv'];
     case 'barretenberg':
-      final name = algorithm == 'RescuePrime' ? 'rescue_prime' : algorithm.toLowerCase();
-      final kind = size.endsWith('f') ? 'field' : 'bytes';
-      final path = 'assets/barretenberg/${name}_${kind}_${size.replaceAll('f', '')}';
-      return ['$path.json', '$path.srs'];
+      final name = CircuitRegistry.noirName(algorithm, input);
+      return ['assets/barretenberg/$name.json', 'assets/barretenberg/$name.srs'];
     default:
       return [];
   }

@@ -1180,7 +1180,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
 
   Future<String> _generateProveKitProof(MoproFlutter plugin) async {
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkpPath = 'assets/provekit/$circuitName.pkp';
     
     // Prepare input as TOML
@@ -1203,7 +1203,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
   Future<bool> _verifyProveKitProof(MoproFlutter plugin) async {
     if (_provekitProofResult == null) throw Exception('No proof available');
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkvPath = 'assets/provekit/$circuitName.pkv';
     
     final stopwatch = Stopwatch()..start();

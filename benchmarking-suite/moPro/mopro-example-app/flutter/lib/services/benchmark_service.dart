@@ -124,7 +124,7 @@ class BenchmarkService {
         );
         return verifyResult.isValid;
       case 'provekit':
-        final pkvPath = 'assets/provekit/${CircuitUtils.getProveKitCircuitName(algorithm, inputName)}.pkv';
+        final pkvPath = 'assets/provekit/${CircuitRegistry.noirName(algorithm, inputName)}.pkv';
         final verifyResult = await _moproFlutter.verifyProveKitProof(pkvPath, proofData.proof);
         return verifyResult.isValid;
       default:
@@ -214,7 +214,7 @@ class BenchmarkService {
   }
 
   Future<ProveKitProofOutput> _generateProveKitProof(String algorithm, String inputName, InputData inputData) async {
-    final circuitName = CircuitUtils.getProveKitCircuitName(algorithm, inputName);
+    final circuitName = CircuitRegistry.noirName(algorithm, inputName);
     final pkpPath = 'assets/provekit/$circuitName.pkp';
     final inputToml = 'input = [${inputData.values.map((v) => '"$v"').join(', ')}]\n';
     return await _moproFlutter.generateProveKitProof(pkpPath, inputToml);
