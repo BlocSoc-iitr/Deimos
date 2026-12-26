@@ -1,11 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import type { BenchmarkData } from '../types';
-
-// Empty = fetch same-origin (/api/...), which the Next rewrite proxies to the
-// backend (see next.config.ts). Set NEXT_PUBLIC_API_URL only to hit a backend
-// directly (e.g. local dev).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
+import { API_URL, fetchFilters, type Filters } from '@/lib/api';
 
 export default function BenchmarksPage() {
   // ─── Table filters & pagination ─────────────────────────────────────────
@@ -23,27 +19,13 @@ export default function BenchmarksPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
-  const [circuits, setCircuits] = useState<string[]>([]);
-  const [frameworks, setFrameworks] = useState<string[]>(['all']);
-  const [languages, setLanguages] = useState<string[]>(['all']);
-  const [platforms, setPlatforms] = useState<string[]>(['all']);
+  const [filters, setFilters] = useState<Filters>({ circuits: [], frameworks: [], languages: [], platforms: [] });
 
   // ─── Fetch filter options ─────────────────────────────────────────────────
   useEffect(() => {
-    const fetchFilters = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/filters`);
-        if (!response.ok) throw new Error('Failed to fetch filters');
-        const data = await response.json();
-        setCircuits((data.circuits ?? []).filter((c: string) => c !== 'all'));
-        setFrameworks(data.frameworks ?? ['all']);
-        setLanguages(data.languages ?? ['all']);
-        setPlatforms(data.platforms ?? ['all']);
-      } catch (err) {
-        console.error('Error fetching filters:', err);
-      }
-    };
-    fetchFilters();
+    fetchFilters()
+      .then(setFilters)
+      .catch((err) => console.error('Error fetching filters:', err));
   }, []);
 
   // ─── Fetch table data ─────────────────────────────────────────────────────
@@ -172,7 +154,7 @@ export default function BenchmarksPage() {
                 className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
               >
                 <option value="all">All Circuits</option>
-                {circuits.map(circuit => (
+                {filters.circuits.map(circuit => (
                   <option key={circuit} value={circuit}>{circuit}</option>
                 ))}
               </select>
@@ -184,10 +166,9 @@ export default function BenchmarksPage() {
                 onChange={(e) => handleFilterChange(setFilterFramework, e.target.value)}
                 className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
               >
-                {frameworks.map(framework => (
-                  <option key={framework} value={framework}>
-                    {framework === 'all' ? 'All Frameworks' : framework}
-                  </option>
+                <option value="all">All Frameworks</option>
+                {filters.frameworks.map(framework => (
+                  <option key={framework} value={framework}>{framework}</option>
                 ))}
               </select>
             </div>
@@ -198,10 +179,9 @@ export default function BenchmarksPage() {
                 onChange={(e) => handleFilterChange(setFilterLanguage, e.target.value)}
                 className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
               >
-                {languages.map(language => (
-                  <option key={language} value={language}>
-                    {language === 'all' ? 'All Languages' : language}
-                  </option>
+                <option value="all">All Languages</option>
+                {filters.languages.map(language => (
+                  <option key={language} value={language}>{language}</option>
                 ))}
               </select>
             </div>
@@ -212,10 +192,9 @@ export default function BenchmarksPage() {
                 onChange={(e) => handleFilterChange(setFilterPlatform, e.target.value)}
                 className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
               >
-                {platforms.map(platform => (
-                  <option key={platform} value={platform}>
-                    {platform === 'all' ? 'All Platforms' : platform}
-                  </option>
+                <option value="all">All Platforms</option>
+                {filters.platforms.map(platform => (
+                  <option key={platform} value={platform}>{platform}</option>
                 ))}
               </select>
             </div>

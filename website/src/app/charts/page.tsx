@@ -8,12 +8,8 @@ import {
 import { CircuitTabs } from '@/components/benchmarks/circuit-tabs';
 import { BarCharts } from '@/components/benchmarks/bar-charts';
 import { LineCharts } from '@/components/benchmarks/line-charts';
+import { API_URL, fetchFilters } from '@/lib/api';
 import { cn } from '@/lib/utils';
-
-// Empty = fetch same-origin (/api/...), which the Next rewrite proxies to the
-// backend (see next.config.ts). Set NEXT_PUBLIC_API_URL only to hit a backend
-// directly (e.g. local dev).
-const API_URL = process.env.NEXT_PUBLIC_API_URL || '';
 
 export default function ChartsPage() {
   const [circuits, setCircuits] = useState<string[]>([]);
@@ -111,9 +107,8 @@ export default function ChartsPage() {
   }, []);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/filters`)
-      .then((r) => r.json())
-      .then((data) => setCircuits((data.circuits ?? []).filter((c: string) => c !== 'all')))
+    fetchFilters()
+      .then(({ circuits }) => setCircuits(circuits))
       .catch(console.error);
   }, []);
 
