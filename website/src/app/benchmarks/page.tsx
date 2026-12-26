@@ -27,6 +27,12 @@ function FilterSelect({ name, options, value, onChange }: FilterSelectProps) {
   );
 }
 
+interface Averages {
+  provingTimeMiliSeconds: number;
+  verificationTimeMiliSeconds: number;
+  peakMemoryLoadInPercentage: number;
+}
+
 export default function BenchmarksPage() {
   // ─── Table filters & pagination ─────────────────────────────────────────
   const [filterCircuit, setFilterCircuit] = useState<string>('all');
@@ -41,6 +47,7 @@ export default function BenchmarksPage() {
   const [error, setError] = useState<string | null>(null);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [totalCount, setTotalCount] = useState<number>(0);
+  const [averages, setAverages] = useState<Averages>();
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
 
   const [filters, setFilters] = useState<Filters>({ circuits: [], frameworks: [], languages: [], platforms: [] });
@@ -78,6 +85,7 @@ export default function BenchmarksPage() {
         setBenchmarkData(result.data);
         setTotalPages(result.pagination.totalPages);
         setTotalCount(result.pagination.totalCount);
+        setAverages(result.averages);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred');
         setBenchmarkData([]);
@@ -468,7 +476,7 @@ export default function BenchmarksPage() {
                 <div>
                   <p className="text-xs font-medium text-[#605A57] uppercase tracking-wider mb-2">Avg Proving Time</p>
                   <p className="text-2xl font-bold text-[#37322F]">
-                    {(benchmarkData.reduce((sum, item) => sum + item.provingTimeMiliSeconds, 0) / benchmarkData.length / 1000).toFixed(2)}s
+                    {averages ? `${(averages.provingTimeMiliSeconds / 1000).toFixed(2)}s` : '—'}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-[#F7F5F3]">
@@ -483,7 +491,7 @@ export default function BenchmarksPage() {
                 <div>
                   <p className="text-xs font-medium text-[#605A57] uppercase tracking-wider mb-2">Avg Verification</p>
                   <p className="text-2xl font-bold text-[#37322F]">
-                    {(benchmarkData.reduce((sum, item) => sum + item.verificationTimeMiliSeconds, 0) / benchmarkData.length / 1000).toFixed(2)}s
+                    {averages ? `${(averages.verificationTimeMiliSeconds / 1000).toFixed(2)}s` : '—'}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-[#F7F5F3]">
@@ -498,7 +506,7 @@ export default function BenchmarksPage() {
                 <div>
                   <p className="text-xs font-medium text-[#605A57] uppercase tracking-wider mb-2">Avg Peak Memory</p>
                   <p className="text-2xl font-bold text-[#37322F]">
-                    {(benchmarkData.reduce((sum, item) => sum + (item.deviceInfo?.memory?.peakMemoryLoadInPercentage || 0), 0) / benchmarkData.length).toFixed(1)}%
+                    {averages ? `${averages.peakMemoryLoadInPercentage.toFixed(1)}%` : '—'}
                   </p>
                 </div>
                 <div className="p-2 rounded-lg bg-[#F7F5F3]">
