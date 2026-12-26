@@ -3,6 +3,30 @@ import React, { useState, useEffect } from 'react';
 import type { BenchmarkData } from '../types';
 import { API_URL, fetchFilters, type Filters } from '@/lib/api';
 
+interface FilterSelectProps {
+  name: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+function FilterSelect({ name, options, value, onChange }: FilterSelectProps) {
+  return (
+    <div className="flex-1 min-w-[180px]">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
+      >
+        <option value="all">All {name}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export default function BenchmarksPage() {
   // ─── Table filters & pagination ─────────────────────────────────────────
   const [filterCircuit, setFilterCircuit] = useState<string>('all');
@@ -147,57 +171,10 @@ export default function BenchmarksPage() {
         {/* ── Filters ───────────────────────────────────────────────────── */}
         <div className="mb-4 bg-white rounded-lg shadow-sm p-4 border border-[#E0DEDB]">
           <div className="flex flex-wrap gap-3">
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterCircuit}
-                onChange={(e) => handleFilterChange(setFilterCircuit, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                <option value="all">All Circuits</option>
-                {filters.circuits.map(circuit => (
-                  <option key={circuit} value={circuit}>{circuit}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterFramework}
-                onChange={(e) => handleFilterChange(setFilterFramework, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                <option value="all">All Frameworks</option>
-                {filters.frameworks.map(framework => (
-                  <option key={framework} value={framework}>{framework}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterLanguage}
-                onChange={(e) => handleFilterChange(setFilterLanguage, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                <option value="all">All Languages</option>
-                {filters.languages.map(language => (
-                  <option key={language} value={language}>{language}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex-1 min-w-[180px]">
-              <select
-                value={filterPlatform}
-                onChange={(e) => handleFilterChange(setFilterPlatform, e.target.value)}
-                className="w-full px-4 py-2 text-sm border border-[#E0DEDB] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white transition-all"
-              >
-                <option value="all">All Platforms</option>
-                {filters.platforms.map(platform => (
-                  <option key={platform} value={platform}>{platform}</option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect name="Circuits" options={filters.circuits} value={filterCircuit} onChange={(value) => handleFilterChange(setFilterCircuit, value)} />
+            <FilterSelect name="Frameworks" options={filters.frameworks} value={filterFramework} onChange={(value) => handleFilterChange(setFilterFramework, value)} />
+            <FilterSelect name="Languages" options={filters.languages} value={filterLanguage} onChange={(value) => handleFilterChange(setFilterLanguage, value)} />
+            <FilterSelect name="Platforms" options={filters.platforms} value={filterPlatform} onChange={(value) => handleFilterChange(setFilterPlatform, value)} />
           </div>
         </div>
 
