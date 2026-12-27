@@ -3,16 +3,18 @@ pub mod reference;
 mod report;
 mod zkey;
 
-use mopro_example_app::MoproError;
 use std::{
-    env, fs,
+    collections::HashSet,
+    env,
+    fmt::Debug,
+    fs,
     path::{Path, PathBuf},
     process::{Command, ExitCode},
     time::Instant,
 };
 
 fn flutter() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("flutter")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../mopro-example-app/flutter")
 }
 
 pub fn app_file(path: &str) -> Result<String, String> {
@@ -27,18 +29,16 @@ pub fn input_values(input: &str) -> Result<Vec<String>, String> {
     reference::input_values(&json).map_err(|e| format!("{input}: {e}"))
 }
 
-pub fn check_verification<P>(
+pub fn check_verification<P, E: Debug>(
     proof: P,
-    with_another_hash: P,
-    verify: impl Fn(P) -> Result<bool, MoproError>,
+    changed: P,
+    verify: impl Fn(P) -> Result<bool, E>,
 ) -> Result<(), String> {
     if !verify(proof).map_err(|e| format!("verification failed: {e:?}"))? {
         return Err("the proof does not verify".to_string());
     }
-    if verify(with_another_hash)
-        .map_err(|e| format!("verification of a changed hash failed: {e:?}"))?
-    {
-        return Err("a proof with a changed hash is accepted".to_string());
+    if verify(changed).map_err(|e| format!("verification of a changed proof failed: {e:?}"))? {
+        return Err("a changed proof is accepted".to_string());
     }
     Ok(())
 }
@@ -60,7 +60,7 @@ pub fn main(system: &str, check: fn(&[String]) -> Result<String, String>) -> Exi
         [] => run(system, None),
         [only] => run(system, Some(only)),
         _ => {
-            eprintln!("usage: {system} [name of one case]");
+            eprintln!("usage: {system} [name of one case | smallest]");
             ExitCode::FAILURE
         }
     }
@@ -87,9 +87,20 @@ fn app_cases(system: &str) -> Vec<Vec<String>> {
     cases
 }
 
+/// The name without its last number, which is the size.
+fn without_size(name: &str) -> (String, String) {
+    let is_digit = |c: char| c.is_ascii_digit();
+    let end = name.rfind(is_digit).unwrap() + 1;
+    let start = name[..end].trim_end_matches(is_digit);
+    (start.to_string(), name[end..].to_string())
+}
+
 fn run(system: &str, only: Option<&String>) -> ExitCode {
     let mut cases = app_cases(system);
-    if let Some(only) = only {
+    if only.is_some_and(|only| only == "smallest") {
+        let mut seen = HashSet::new();
+        cases.retain(|case| seen.insert(without_size(&case[0])));
+    } else if let Some(only) = only {
         cases.retain(|case| case[0] == *only || case[0].split('/').next() == Some(only));
         if cases.is_empty() {
             eprintln!("no {system} circuit in the app is called {only}");
@@ -113,7 +124,7 @@ fn run_in_child(case: &[String]) -> String {
         .unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
     let last = stdout.lines().last().unwrap_or_default();
-    let passed = last == "PASS" || last.starts_with("KNOWN FAILURE");
+    let passed = last.starts_with("PASS") || last.starts_with("KNOWN FAILURE");
     if (output.status.success() && passed) || last.starts_with("FAIL ") {
         return last.to_string();
     }
