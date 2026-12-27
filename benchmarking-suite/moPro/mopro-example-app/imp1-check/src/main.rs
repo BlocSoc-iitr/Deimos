@@ -235,9 +235,7 @@ fn check(name: &str, input: &str, outcome: &Outcome) -> Result<String, String> {
         } => (public_signals, *verified, *changed_proof_verified),
     };
     let (family, _) = name.rsplit_once('_').ok_or("unexpected circuit name")?;
-    let json = fs::read_to_string(flutter().join(input))
-        .map_err(|e| format!("cannot read {input}: {e}"))?;
-    let values = reference::input_values(&json).map_err(|e| format!("{input}: {e}"))?;
+    let values = reference::input_values(&flutter(), input)?;
     let line = reference::check("circom", family, &values, public_signals)?;
     if !verified {
         return Err("the proof does not verify".to_string());

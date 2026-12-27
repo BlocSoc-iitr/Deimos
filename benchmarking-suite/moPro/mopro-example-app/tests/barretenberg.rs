@@ -27,7 +27,7 @@ fn check(case: &[String]) -> Result<String, String> {
 
     let circuit = cases::app_file(circuit)?;
     let srs = cases::app_file(srs)?;
-    let values = cases::input_values(input)?;
+    let values = reference::input_values(&cases::flutter(), input)?;
 
     let vk =
         get_barretenberg_verification_key(circuit.clone(), Some(srs.clone()), on_chain, low_memory)

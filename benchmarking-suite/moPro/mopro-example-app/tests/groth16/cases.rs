@@ -5,13 +5,13 @@ mod zkey;
 
 use mopro_example_app::MoproError;
 use std::{
-    env, fs,
+    env,
     path::{Path, PathBuf},
     process::{Command, ExitCode},
     time::Instant,
 };
 
-fn flutter() -> PathBuf {
+pub fn flutter() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("flutter")
 }
 
@@ -19,12 +19,6 @@ pub fn app_file(path: &str) -> Result<String, String> {
     let path = flutter().join(path);
     zkey::check(&path)?;
     Ok(path.to_str().unwrap().to_string())
-}
-
-pub fn input_values(input: &str) -> Result<Vec<String>, String> {
-    let json = fs::read_to_string(flutter().join(input))
-        .map_err(|e| format!("cannot read {input}: {e}"))?;
-    reference::input_values(&json).map_err(|e| format!("{input}: {e}"))
 }
 
 pub fn check_verification<P>(
