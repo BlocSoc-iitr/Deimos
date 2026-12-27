@@ -299,7 +299,7 @@ RustBuffer uniffi_mopro_example_app_fn_func_provekit_verify(RustBuffer verifier_
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOPRO_EXAMPLE_APP_FN_FUNC_RISC0_PROVE
 #define UNIFFI_FFIDEF_UNIFFI_MOPRO_EXAMPLE_APP_FN_FUNC_RISC0_PROVE
-RustBuffer uniffi_mopro_example_app_fn_func_risc0_prove(uint32_t input, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_mopro_example_app_fn_func_risc0_prove(RustBuffer message, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MOPRO_EXAMPLE_APP_FN_FUNC_RISC0_VERIFY
