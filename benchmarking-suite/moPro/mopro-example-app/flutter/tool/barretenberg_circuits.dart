@@ -12,6 +12,7 @@ void main() {
         settings.circuitPath,
         settings.srsPath,
         settings.onChain,
+        settings.lowMemoryMode,
         CircuitRegistry.inputPath(inputName),
       ].join('\t'));
     }

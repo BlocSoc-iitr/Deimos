@@ -706,7 +706,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
       inputData,
       settings.onChain,
       settings.vk,
-      false // lowMemoryMode
+      settings.lowMemoryMode
     );
 
     // Stop timing and store
@@ -923,7 +923,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     // Start timing
     final stopwatch = Stopwatch()..start();
     
-    final result = await plugin.verifyBarretenbergProof(settings.circuitPath, _noirProofResult!, settings.onChain, settings.vk, false);
+    final result = await plugin.verifyBarretenbergProof(settings.circuitPath, _noirProofResult!, settings.onChain, settings.vk, settings.lowMemoryMode);
     
     // Stop timing and store
     stopwatch.stop();

@@ -109,7 +109,7 @@ class BenchmarkService {
         return await _moproFlutter.verifyGroth16Proof(CircuitRegistry.zkeyPath(algorithm, inputName), proofData, proofLib);
       case 'barretenberg':
         final settings = await CircuitUtils.getNoirSettings(_moproFlutter, algorithm, inputName);
-        return await _moproFlutter.verifyBarretenbergProof(settings.circuitPath, proofData, settings.onChain, settings.vk, false);
+        return await _moproFlutter.verifyBarretenbergProof(settings.circuitPath, proofData, settings.onChain, settings.vk, settings.lowMemoryMode);
       case 'risc0':
         final verifyResult = await _moproFlutter.verifyRisc0Proof(proofData.receipt);
         return verifyResult.isValid;
@@ -144,7 +144,7 @@ class BenchmarkService {
   Future<Uint8List> _generateBarretenbergProof(String algorithm, String inputName, InputData inputData) async {
     final settings = await CircuitUtils.getNoirSettings(_moproFlutter, algorithm, inputName);
     return await _moproFlutter.generateBarretenbergProof(
-      settings.circuitPath, settings.srsPath, inputData.values, settings.onChain, settings.vk, false
+      settings.circuitPath, settings.srsPath, inputData.values, settings.onChain, settings.vk, settings.lowMemoryMode
     );
   }
 

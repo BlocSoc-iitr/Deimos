@@ -13,37 +13,32 @@ use noir_rs::{
 use num_bigint::BigUint;
 use std::process::ExitCode;
 
-const LOW_MEMORY_MODE: bool = false;
-
 fn main() -> ExitCode {
     cases::main("barretenberg", check)
 }
 
 fn check(case: &[String]) -> Result<String, String> {
-    let [name, circuit, srs, on_chain, input] = case else {
+    let [name, circuit, srs, on_chain, low_memory, input] = case else {
         panic!("unexpected line from the circuit list: {case:?}");
     };
     let family = name.rsplitn(3, '_').last().unwrap();
     let on_chain: bool = on_chain.parse().unwrap();
+    let low_memory: bool = low_memory.parse().unwrap();
 
     let circuit = cases::app_file(circuit)?;
     let srs = cases::app_file(srs)?;
     let values = cases::input_values(input)?;
 
-    let vk = get_barretenberg_verification_key(
-        circuit.clone(),
-        Some(srs.clone()),
-        on_chain,
-        LOW_MEMORY_MODE,
-    )
-    .map_err(|e| format!("no verification key: {e:?}"))?;
+    let vk =
+        get_barretenberg_verification_key(circuit.clone(), Some(srs.clone()), on_chain, low_memory)
+            .map_err(|e| format!("no verification key: {e:?}"))?;
     let proof = generate_barretenberg_proof(
         circuit.clone(),
         Some(srs),
         values.clone(),
         on_chain,
         vk.clone(),
-        LOW_MEMORY_MODE,
+        low_memory,
     )
     .map_err(|e| format!("no proof: {e:?}"))?;
 
@@ -60,13 +55,7 @@ fn check(case: &[String]) -> Result<String, String> {
     parts.public_inputs[0][31] ^= 1;
     let changed = combine_proof_and_public_inputs(parts.proof, parts.public_inputs);
     cases::check_verification(proof, changed, |proof| {
-        verify_barretenberg_proof(
-            circuit.clone(),
-            proof,
-            on_chain,
-            vk.clone(),
-            LOW_MEMORY_MODE,
-        )
+        verify_barretenberg_proof(circuit.clone(), proof, on_chain, vk.clone(), low_memory)
     })?;
     Ok(line)
 }
