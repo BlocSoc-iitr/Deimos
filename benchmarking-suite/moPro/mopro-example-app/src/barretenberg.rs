@@ -107,7 +107,7 @@ fn load_circuit(circuit_path: String, srs_path: Option<String>) -> Result<String
 }
 
 /// Reads and extracts the bytecode from a Noir circuit JSON manifest.
-fn get_bytecode(circuit_path: String) -> Result<String, String> {
+pub fn get_bytecode(circuit_path: String) -> Result<String, String> {
     let circuit_txt = std::fs::read_to_string(&circuit_path)
         .map_err(|e| format!("Failed to read circuit file '{}': {}", circuit_path, e))?;
     let circuit: serde_json::Value = serde_json::from_str(&circuit_txt)

@@ -219,7 +219,8 @@ set_groth16_circuits! {
 mod barretenberg;
 #[cfg(feature = "barretenberg")]
 pub use barretenberg::{
-    generate_barretenberg_proof, get_barretenberg_verification_key, verify_barretenberg_proof,
+    generate_barretenberg_proof, get_barretenberg_verification_key, get_bytecode,
+    verify_barretenberg_proof,
 };
 
 #[cfg(all(test, feature = "barretenberg"))]

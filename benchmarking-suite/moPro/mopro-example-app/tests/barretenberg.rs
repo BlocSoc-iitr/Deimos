@@ -3,14 +3,15 @@ mod cases;
 
 use cases::reference;
 use mopro_example_app::{
-    generate_barretenberg_proof, get_barretenberg_verification_key, verify_barretenberg_proof,
+    generate_barretenberg_proof, get_barretenberg_verification_key, get_bytecode,
+    verify_barretenberg_proof,
 };
 use noir_rs::{
     circuit::get_program,
     utils::{combine_proof_and_public_inputs, parse_proof_with_public_inputs},
 };
 use num_bigint::BigUint;
-use std::{fs, process::ExitCode};
+use std::process::ExitCode;
 
 const LOW_MEMORY_MODE: bool = false;
 
@@ -46,8 +47,7 @@ fn check(case: &[String]) -> Result<String, String> {
     )
     .map_err(|e| format!("no proof: {e:?}"))?;
 
-    let json: serde_json::Value = serde_json::from_slice(&fs::read(&circuit).unwrap()).unwrap();
-    let program = get_program(json["bytecode"].as_str().unwrap())?;
+    let program = get_program(&get_bytecode(circuit.clone())?)?;
     let public = program.functions[0].public_inputs().0.len();
     let mut parts = parse_proof_with_public_inputs(&proof, public)?;
     let public_signals: Vec<String> = parts
