@@ -140,7 +140,7 @@ cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
 
 ### Barretenberg circuits
 
-Proves and verifies every Barretenberg circuit in the app, with the app's files, inputs and mode, and compares each hash with an independent implementation. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it by hand: GitHub only compiles it.
+Proves and verifies every Barretenberg circuit in the app, with the app's files, inputs and mode, and compares each hash with an independent implementation. It needs `dart` (on `PATH`, or set `$DART`), but no keys. GitHub runs it on every PR that can change its result, and on `dev` after each merge.
 
 ```sh
 cargo test -p mopro-example-app --test barretenberg
