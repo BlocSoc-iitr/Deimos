@@ -13,9 +13,13 @@ on:
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/bytes/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/u32/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/m31_field/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/cairo-m/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/lib/models/benchmark_item.dart'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/lib/utils/circuit_registry.dart'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/tool/**'
+      - 'benchmarking-suite/frameworks/cairo-m/circuits/**'
       - '.github/workflows/rust.yml'
   push:
     branches: [dev]
@@ -73,6 +77,21 @@ jobs:
         with:
           path: *compiled
           key: rust-${{ github.sha }}
+
+  cairo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: dart-lang/setup-dart@v1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro
+          save-if: ${{ github.event_name == 'push' }}
+      - run: cargo test --locked --test cairo
 
   provekit-wrapper:
     runs-on: ubuntu-latest

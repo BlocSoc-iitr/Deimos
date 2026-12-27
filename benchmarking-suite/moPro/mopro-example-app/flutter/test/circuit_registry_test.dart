@@ -20,6 +20,8 @@ List<String> _files(String framework, String algorithm, String input) {
     case 'barretenberg':
       final settings = CircuitRegistry.barretenbergSettings(algorithm, input);
       return [settings.circuitPath, settings.srsPath];
+    case 'cairo':
+      return [CircuitRegistry.cairoSettings(algorithm, []).programPath];
     default:
       return [];
   }

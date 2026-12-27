@@ -4,16 +4,16 @@ include "../circomlib/circuits/bitify.circom";
 include "../circomlib/circuits/mimc.circom";
 
 /**
- * Converts a 256-bit number to N bytes array
- * @input  in  The input 256-bit number
+ * Converts a field element to N bytes array
+ * @input  in  The input field element
  * @output out The N bytes (little-endian)
  */
 template HashToBytes(N) {
-    signal input in;       // 256-bit number
+    signal input in;
     signal output out[N]; // N bytes array
     
-    // Use Num2Bits to convert the entire number to N * 8 bits first
-    component num2bits = Num2Bits(N * 8);
+    // Strict, because 256 bits also have room for the number plus the field's size
+    component num2bits = Num2Bits_strict();
     num2bits.in <== in;    
 
     component bits_to_bytes[N];
@@ -22,7 +22,7 @@ template HashToBytes(N) {
     bits_to_bytes[i] = Bits2Num(8);
 
         for (var j = 0; j < 8; j++) {
-            bits_to_bytes[i].in[j] <== num2bits.out[i*8 + j];
+            bits_to_bytes[i].in[j] <== i*8 + j < 254 ? num2bits.out[i*8 + j] : 0;
         }
         
         out[i] <== bits_to_bytes[i].out;

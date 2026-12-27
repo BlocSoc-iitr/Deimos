@@ -60,6 +60,29 @@ class CircuitRegistry {
     return 'inputs/$folder/input$size.json';
   }
 
+  static ({String programPath, String entrypoint, String inputsJson}) cairoSettings(String algorithm, List<String> values) {
+    final sha256Blocks = [...values];
+    while (sha256Blocks.length % 16 != 0) {
+      sha256Blocks.add('0');
+    }
+    final bytes = values.length * 4;
+    final (program, entrypoint, message, rest) = switch (algorithm) {
+      'SHA256' => ('sha256', 'sha256_hash', sha256Blocks, [sha256Blocks.length ~/ 16]),
+      'Blake2s256' => ('blake2s', 'blake2s_hash', values, [bytes]),
+      'Blake3' => ('blake3', 'blake3_hash', values, [bytes]),
+      'Keccak256' => ('keccak256', 'keccak256_hash', values, [bytes]),
+      'MiMC' => ('mimc', 'multi_mimc7', values, [values.length, 0]),
+      'Poseidon2' => ('poseidon2', 'poseidon2_hash', values, [values.length]),
+      'RescuePrime' => ('rescue_prime', 'rescue_prime_hash', values, [values.length]),
+      _ => throw ArgumentError('no Cairo-M program for $algorithm'),
+    };
+    return (
+      programPath: 'assets/cairo-m/cairo_$program.json',
+      entrypoint: entrypoint,
+      inputsJson: '[[${message.join(', ')}], ${rest.join(', ')}]',
+    );
+  }
+
   static List<String> inputsFor(String framework, String algorithm) {
     final bytes = _bytesAlgorithms.contains(algorithm);
     final sizes = framework == 'cairo'

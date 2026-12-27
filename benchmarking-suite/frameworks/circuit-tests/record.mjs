@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { CIRCOM, LARGEST, NOIR } from "./references.mjs";
+import { CAIRO, CIRCOM, LARGEST, NOIR } from "./references.mjs";
 
 const INPUTS = new URL("../../moPro/mopro-example-app/flutter/inputs/", import.meta.url);
 
@@ -15,12 +15,13 @@ function read(folder, kind) {
 const answers = (references, input) =>
   Object.fromEntries(Object.entries(references).map(([family, hash]) => [family, hash(input.map(BigInt)).map(String)]));
 
-const circom = (kind) =>
+const taking = (kind, references) =>
   Object.fromEntries(
-    Object.entries({ ...CIRCOM, pedersen: CIRCOM.pedersen.PedersenBytes })
+    Object.entries(references)
       .filter(([, reference]) => reference.input === kind)
       .map(([family, reference]) => [family, reference.hash]),
   );
+const circom = (kind) => taking(kind, { ...CIRCOM, pedersen: CIRCOM.pedersen.PedersenBytes });
 const { mimc, poseidon, poseidon2, rescue_prime, anemoi, ...noirBytes } = NOIR;
 
 const recorded = [
@@ -34,6 +35,8 @@ const recorded = [
     circom: answers(circom("field"), input),
     noir: answers({ mimc, poseidon, poseidon2, rescue_prime, anemoi }, input),
   })),
+  ...read("u32/", "u32").map((input) => ({ input, cairo: answers(taking("u32", CAIRO), input) })),
+  ...read("m31_field/", "m31").map((input) => ({ input, cairo: answers(taking("m31", CAIRO), input) })),
 ].sort((a, b) => a.input.length - b.input.length);
 
 const oneLinePerList = (json) => json.replace(/\[\s+("[^\]]*")\s+\]/g, (_, items) => `[${items.replace(/\s+/g, " ")}]`);

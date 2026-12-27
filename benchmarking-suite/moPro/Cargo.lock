@@ -1337,6 +1337,7 @@ dependencies = [
  "anyhow",
  "bincode 1.3.3",
  "cairo-m-common",
+ "cairo-m-compiler",
  "cairo-m-prover 0.1.0-alpha.1",
  "cairo-m-runner",
  "serde",

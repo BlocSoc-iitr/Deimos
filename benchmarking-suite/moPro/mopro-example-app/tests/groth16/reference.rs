@@ -1,14 +1,8 @@
 mod hashes;
 
-use std::{fs, path::Path};
+pub use hashes::input_values;
 
 const KNOWN_FAILURES: [(&str, &str); 1] = [("anemoi", "#172")];
-
-pub fn input_values(flutter: &Path, input: &str) -> Result<Vec<String>, String> {
-    let json =
-        fs::read_to_string(flutter.join(input)).map_err(|e| format!("cannot read {input}: {e}"))?;
-    hashes::input_values(&json).map_err(|e| format!("{input}: {e}"))
-}
 
 pub fn check(
     circuits: &str,

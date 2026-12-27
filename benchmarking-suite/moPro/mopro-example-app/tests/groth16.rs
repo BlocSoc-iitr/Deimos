@@ -18,7 +18,7 @@ fn check(case: &[String]) -> Result<String, String> {
     let (family, _) = circuit.rsplit_once('_').unwrap();
 
     let zkey = cases::app_file(zkey)?;
-    let values = reference::input_values(&cases::flutter(), input)?;
+    let values = cases::input_values(input)?;
     let inputs = serde_json::json!({ "in": values }).to_string();
 
     let proof_lib = || match system {
