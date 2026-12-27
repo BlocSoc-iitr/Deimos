@@ -12,26 +12,17 @@ use stwo_prover::core::{fields::m31::M31, vcs::blake2_merkle::Blake2sMerkleHashe
 
 const HASH_NOT_COMPARED: [&str; 2] = ["mimc", "rescue_prime"];
 
-const UNPADDED: &str = "the hash is SHA-256 without its padding";
 const INCOMPLETE: &str = "the proof leaves out the end of the run";
 const NOT_VERIFIED: &str = "the proof does not verify";
-const NOT_RUN: &str = "Cannot project value at address 0";
 
 /// The first match counts, so one size goes before its whole program.
-const KNOWN_FAILURES: [(&str, &str); 13] = [
-    ("sha256", UNPADDED),
+const KNOWN_FAILURES: [(&str, &str); 6] = [
     ("keccak256/256u", INCOMPLETE),
-    ("keccak256", "wrong hash"),
     ("blake2s/16u", NOT_VERIFIED),
     ("blake2s/32u", NOT_VERIFIED),
     ("blake2s/64u", NOT_VERIFIED),
     ("blake2s/128u", NOT_VERIFIED),
     ("blake2s/256u", NOT_VERIFIED),
-    ("blake3/16u", NOT_RUN),
-    ("blake3/32u", NOT_RUN),
-    ("blake3/64u", NOT_RUN),
-    ("blake3/128u", NOT_RUN),
-    ("blake3/256u", NOT_RUN),
 ];
 
 fn main() -> ExitCode {
@@ -77,6 +68,11 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
     let run = run_cairo_program(&app, entrypoint, &values, RunnerOptions::default())
         .map_err(|e| format!("the program does not run: {e}"))?;
 
+    if !HASH_NOT_COMPARED.contains(&program) {
+        let hash: Vec<String> = run.return_values.iter().flat_map(numbers).collect();
+        reference::check("cairo", program, &cases::input_values(input)?, &hash)?;
+    }
+
     let bytes = prove(&json, args, entrypoint).map_err(|e| format!("no proof: {e:?}"))?;
     let mut proof: Proof<Blake2sMerkleHasher> = bincode::deserialize(&bytes).unwrap();
     let end = proof.public_data.final_registers.clone();
@@ -90,20 +86,7 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
     if end != run.vm.state {
         return Err(INCOMPLETE.to_string());
     }
-
-    if HASH_NOT_COMPARED.contains(&program) {
-        return Ok(());
-    }
-    let message = cases::input_values(input)?;
-    let hash: Vec<String> = run.return_values.iter().flat_map(numbers).collect();
-    let compare = |family| reference::check("cairo", family, &message, &hash).map(drop);
-    compare(program).map_err(|failure| {
-        if program == "sha256" && compare("sha256_unpadded").is_ok() {
-            UNPADDED.to_string()
-        } else {
-            failure
-        }
-    })
+    Ok(())
 }
 
 fn compile(program: &str) -> Result<Arc<Program>, String> {

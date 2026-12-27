@@ -3,7 +3,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { blake3 } from "@noble/hashes/blake3.js";
-import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { poseidon2Hash } from "@zkpassport/poseidon2";
 import * as circomlib from "circomlibjs";
@@ -273,14 +272,6 @@ const wordHash = (hash, endian) => (message) => {
   return Array.from({ length: out.length / 4 }, (_, i) => out[`readUInt32${endian}`](4 * i));
 };
 
-function sha256Unpadded(bytes) {
-  const blocks = Buffer.alloc(64 * Math.ceil(bytes.length / 64));
-  blocks.set(bytes);
-  const state = Buffer.alloc(32);
-  nobleSha256.create().update(blocks).get().forEach((word, i) => state.writeInt32BE(word, 4 * i));
-  return [...state];
-}
-
 // Only the permutation is independent. The sponge around it is Deimos' own, from poseidon2.cm.
 function m31Poseidon2(message) {
   let state = Array(16).fill(0n);
@@ -295,7 +286,6 @@ function m31Poseidon2(message) {
 // implementation gives their hashes.
 export const CAIRO = {
   sha256: { input: "u32", hash: wordHash(sha256, "BE") },
-  sha256_unpadded: { input: "u32", hash: wordHash(sha256Unpadded, "BE") },
   blake2s: { input: "u32", hash: wordHash(blake2s256, "LE") },
   blake3: { input: "u32", hash: wordHash(digest(blake3), "LE") },
   keccak256: { input: "u32", hash: wordHash(keccak256, "LE") },
