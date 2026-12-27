@@ -31,18 +31,30 @@ pub fn prove(program_json: &str, inputs_json: &str, entrypoint: &str) -> Result<
         serde_json::from_str(inputs_json).context("Failed to parse inputs JSON")?;
 
     // Run Cairo Program
-    let runner_output = run_cairo_program(&program, entrypoint, &args, RunnerOptions::default())
+    // The default splits a run after 2^20 - 1 steps, and we prove one part only.
+    let options = RunnerOptions {
+        max_steps: usize::MAX,
+    };
+    let runner_output = run_cairo_program(&program, entrypoint, &args, options)
         .context("Failed to run cairo program")?;
 
-    let first_segment = runner_output
+    // The runner's ranges leave out the message, which it stores between the program and the arguments.
+    // The result ends 2 cells before fp: the caller's fp and the return address are in between.
+    let mut ranges = runner_output.public_address_ranges;
+    let arrays = runner_output.vm.state.fp.0 - 2 - ranges.output.end;
+    for range in [&mut ranges.input, &mut ranges.output] {
+        range.start += arrays;
+        range.end += arrays;
+    }
+
+    let segment = runner_output
         .vm
         .segments
         .into_iter()
         .next()
         .ok_or_else(|| anyhow::anyhow!("Cairo runner produced no memory segments"))?;
     let mut prover_input =
-        import_from_runner_output(first_segment, runner_output.public_address_ranges)
-            .context("Failed to import runner output")?;
+        import_from_runner_output(segment, ranges).context("Failed to import runner output")?;
 
     let proof = prove_cairo_m::<Blake2sMerkleChannel>(&mut prover_input, None)
         .context("Failed to generate proof")?;
