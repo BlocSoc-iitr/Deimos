@@ -179,6 +179,10 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
     // Process the final partial block (if any remaining bytes)
     if remaining != 0u32 {
         let m: [u32; 16] = [0u32; 16];
+        // As in v, the literal's zeros aren't written, so m still holds the block before.
+        for (let i: u32 = 0u32; i < 16u32; i = i + 1u32) {
+            m[i as felt] = 0u32;
+        }
         let offset = num_full_blocks * 16u32;
         let num_full_words = remaining / 4u32;
         let remaining_bytes = remaining - num_full_words * 4u32;
