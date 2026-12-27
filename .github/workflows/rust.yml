@@ -1,0 +1,108 @@
+name: Rust
+
+on:
+  pull_request:
+    paths: &paths
+      - 'benchmarking-suite/moPro/**/*.rs'
+      - 'benchmarking-suite/moPro/**/Cargo.toml'
+      - 'benchmarking-suite/moPro/**/Cargo.lock'
+      - 'benchmarking-suite/moPro/rust-toolchain.toml'
+      - 'benchmarking-suite/frameworks/circuit-tests/app-hashes.json'
+      - 'benchmarking-suite/moPro/**/test-vectors/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/barretenberg/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/bytes/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/u32/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/m31_field/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/cairo-m/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/lib/models/benchmark_item.dart'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/lib/utils/circuit_registry.dart'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/tool/**'
+      - 'benchmarking-suite/frameworks/cairo-m/circuits/**'
+      - '.github/workflows/rust.yml'
+  push:
+    branches: [dev]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  # rzup and the protoc download are rate limited without a token
+  GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      # Not rust-cache, because it leaves out our own crates. dev starts empty, so its copy never holds old builds.
+      - if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@v4
+        with:
+          path: &compiled |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            benchmarking-suite/moPro/target
+          key: rust-${{ github.sha }}
+          restore-keys: rust-
+      # Cargo goes by dates, and the checkout made every file new.
+      - if: hashFiles('benchmarking-suite/moPro/target/compiled')
+        run: git ls-tree -rt HEAD . | grep -Fxf target/compiled | cut -f2 | xargs -rd '\n' touch -cd 2000-01-01
+      - uses: dart-lang/setup-dart@v1
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
+      - run: rustup toolchain install
+      - run: |
+          curl -L https://risczero.com/install | bash
+          ~/.risc0/bin/rzup install rust 1.97.0
+      - run: cargo test --locked
+      - run: cargo test --locked --test groth16 --no-run
+      - run: cargo test --locked --test barretenberg
+      - if: github.event_name == 'push'
+        run: git ls-tree -rt HEAD . > target/compiled
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: *compiled
+          key: rust-${{ github.sha }}
+
+  cairo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: dart-lang/setup-dart@v1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro
+          save-if: ${{ github.event_name == 'push' }}
+      - run: cargo test --locked --test cairo
+
+  provekit-wrapper:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro/provekit-wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro/provekit-wrapper
+          save-if: ${{ github.event_name == 'push' }}
+      - run: cargo test --locked

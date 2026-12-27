@@ -1,102 +1,108 @@
 import '../models/benchmark_item.dart';
 
+/// The one list of circuits. The menu, Run All and the tests all read it.
 class CircuitRegistry {
-  // Algorithms whose inputs are byte arrays (vs. field elements).
+  static const _groth16 = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'MiMC256', 'Pedersen', 'Poseidon', 'Poseidon2', 'RescuePrime'];
+
+  static const circuits = {
+    'arkworks': _groth16,
+    'rapidsnark': _groth16,
+    'barretenberg': ['SHA256', 'Keccak256', 'Poseidon', 'Poseidon2', 'MiMC', 'Blake2', 'Blake3', 'RescuePrime', 'Anemoi'],
+    'risc0': ['SHA256'],
+    'cairo': ['SHA256', 'Blake2s256', 'Blake3', 'Keccak256', 'MiMC', 'Poseidon2', 'RescuePrime'],
+    'imp1': _groth16,
+    'provekit': ['Anemoi', 'MiMC', 'Poseidon', 'RescuePrime'],
+  };
+
+  /// Frameworks where Run All covers less than the menu. RISC Zero proving
+  /// crashes phones with little memory.
+  static const _runAll = {
+    'risc0': <String>[],
+    'cairo': ['SHA256'],
+  };
+
+  static const inputSizes = {
+    'bytes': ['16', '32', '64', '128', '256', '512', '1024'],
+    'field_elements': ['1f', '2f', '3f', '5f', '9f', '17f', '34f'],
+    'm31_field': ['5m', '9m', '17m', '34m', '67m', '133m', '265m'],
+    'u32': ['4u', '8u', '16u', '32u', '64u', '128u', '256u'],
+  };
+
   static const _bytesAlgorithms = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'Pedersen', 'Blake2'];
 
-  // Input-name sets, mirroring the asset sizes loaded in MainSelectionPage.
-  static const _bytesGroth = ['Input 16', 'Input 32', 'Input 64', 'Input 128']; // arkworks/rapidsnark/imp1
-  static const _bytesAll = ['Input 16', 'Input 32', 'Input 64', 'Input 128', 'Input 256', 'Input 512', 'Input 1024'];
-  static const _u32Cairo = ['Input 4u', 'Input 8u', 'Input 16u', 'Input 32u', 'Input 64u', 'Input 128u', 'Input 256u'];
-  static const _fieldAll = ['Input 1f', 'Input 2f', 'Input 3f', 'Input 5f', 'Input 9f', 'Input 17f', 'Input 34f'];
-  static const _m31Cairo = ['Input 5m', 'Input 9m', 'Input 17m', 'Input 34m', 'Input 67m', 'Input 133m', 'Input 265m'];
-
-  /// All valid input names for a framework+algorithm pair. Mirrors
-  /// MainSelectionPage._updateAvailableInputs so the batch sweeps exactly the
-  /// input sizes the app considers valid for that circuit.
-  static List<String> _inputsFor(String framework, String algorithm) {
-    if (_bytesAlgorithms.contains(algorithm)) {
-      if (framework == 'arkworks' || framework == 'rapidsnark' || framework == 'imp1') return _bytesGroth;
-      if (framework == 'cairo') return _u32Cairo;
-      return _bytesAll; // barretenberg, provekit
-    }
-    if (framework == 'cairo') return _m31Cairo; // Cairo-M uses M31 field inputs
-    return _fieldAll; // barretenberg / arkworks / rapidsnark / provekit / imp1
+  static String groth16Name(String algorithm, String inputName) {
+    final family = algorithm == 'RescuePrime' ? 'rescue-prime' : algorithm.toLowerCase();
+    return '${family}_${inputName.split(' ').last}';
   }
 
-  static List<BenchmarkResult> getFullBenchmarkSuite() {
-    final List<BenchmarkResult> suite = [];
+  static String zkeyPath(String algorithm, String inputName) =>
+      'assets/groth16/zkey/${groth16Name(algorithm, inputName)}.zkey';
 
-    // Adds one entry per (framework, algorithm, input size) — sweeping every
-    // valid input size for the pair.
-    void addAll(String framework, List<String> algos) {
-      for (final algo in algos) {
-        for (final inputName in _inputsFor(framework, algo)) {
-          suite.add(BenchmarkResult(
-            framework: framework,
-            algorithm: algo,
-            inputName: inputName,
-            status: BenchmarkStatus.pending,
-          ));
-        }
-      }
-    }
-
-    final groth16Algos = ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'MiMC256', 'Pedersen', 'Poseidon', 'Poseidon2', 'RescuePrime'];
-    final noirAlgos = ['SHA256', 'Keccak256', 'Poseidon', 'Poseidon2', 'MiMC', 'Blake2', 'Blake3', 'RescuePrime', 'Anemoi'];
-    final proveKitAlgos = ['Anemoi', 'MiMC', 'Poseidon', 'RescuePrime'];
-
-    addAll('arkworks', groth16Algos);
-    addAll('rapidsnark', groth16Algos);
-    addAll('barretenberg', noirAlgos);
-    // RISC Zero — disabled in the batch suite: proving is very heavy and crashes
-    // on lower-memory devices. Re-enable below (single-run still supports it).
-    // addAll only handles input-swept circuits; risc0 had a single fixed input.
-    addAll('cairo', ['SHA256']);
-    addAll('imp1', groth16Algos);
-    addAll('provekit', proveKitAlgos);
-
-    return suite;
+  static String noirName(String algorithm, String inputName) {
+    final family = algorithm == 'RescuePrime' ? 'rescue_prime' : algorithm.toLowerCase();
+    final kind = _bytesAlgorithms.contains(algorithm) ? 'bytes' : 'field';
+    return '${family}_${kind}_${inputName.split(' ').last.replaceAll('f', '')}';
   }
 
-  static String getFrameworkDisplayName(String framework) {
-    switch (framework) {
-      case 'arkworks':
-        return 'Arkworks';
-      case 'rapidsnark':
-        return 'Rapidsnark';
-      case 'barretenberg':
-        return 'Barretenberg';
-      case 'risc0':
-        return 'RISC Zero';
-      case 'cairo':
-        return 'Cairo-M';
-      case 'imp1':
-        return 'IMP1';
-      case 'provekit':
-        return 'ProveKit';
-      default:
-        return framework;
-    }
+  static ({String circuitPath, String srsPath, bool onChain, bool lowMemoryMode}) barretenbergSettings(String algorithm, String inputName) {
+    final path = 'assets/barretenberg/${noirName(algorithm, inputName)}';
+    return (
+      circuitPath: '$path.json',
+      srsPath: '$path.srs',
+      onChain: algorithm != 'Poseidon' && algorithm != 'Poseidon2',
+      lowMemoryMode: false,
+    );
   }
 
-  static List<String> getAlgorithmsForFramework(String framework) {
-    switch (framework) {
-      case 'arkworks':
-      case 'rapidsnark':
-        return ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'MiMC256', 'Pedersen', 'Poseidon', 'Poseidon2', 'RescuePrime'];
-      case 'barretenberg':
-        return ['SHA256', 'Keccak256', 'Poseidon', 'Poseidon2', 'MiMC', 'Blake2', 'Blake3', 'RescuePrime', 'Anemoi'];
-      case 'risc0':
-        return ['Factor'];
-      case 'cairo':
-        return ['SHA256', 'Blake2s256', 'Blake3', 'Keccak256', 'MiMC', 'Poseidon2', 'RescuePrime'];
-      case 'imp1':
-        return ['SHA256', 'Keccak256', 'Blake2s256', 'Blake3', 'MiMC256', 'Pedersen', 'Poseidon', 'Poseidon2', 'RescuePrime'];
-      case 'provekit':
-        return ['Anemoi', 'MiMC', 'Poseidon', 'RescuePrime'];
-      default:
-        return [];
-    }
+  static String inputPath(String inputName) {
+    final size = inputName.split(' ').last;
+    final folder = inputSizes.entries.firstWhere((sizes) => sizes.value.contains(size)).key;
+    return 'inputs/$folder/input$size.json';
   }
+
+  static ({String programPath, String entrypoint, String inputsJson}) cairoSettings(String algorithm, List<String> values) {
+    final sha256Blocks = [...values];
+    while (sha256Blocks.length % 16 != 0) {
+      sha256Blocks.add('0');
+    }
+    final bytes = values.length * 4;
+    final (program, entrypoint, message, rest) = switch (algorithm) {
+      'SHA256' => ('sha256', 'sha256_hash', sha256Blocks, [sha256Blocks.length ~/ 16]),
+      'Blake2s256' => ('blake2s', 'blake2s_hash', values, [bytes]),
+      'Blake3' => ('blake3', 'blake3_hash', values, [bytes]),
+      'Keccak256' => ('keccak256', 'keccak256_hash', values, [bytes]),
+      'MiMC' => ('mimc', 'multi_mimc7', values, [values.length, 0]),
+      'Poseidon2' => ('poseidon2', 'poseidon2_hash', values, [values.length]),
+      'RescuePrime' => ('rescue_prime', 'rescue_prime_hash', values, [values.length]),
+      _ => throw ArgumentError('no Cairo-M program for $algorithm'),
+    };
+    return (
+      programPath: 'assets/cairo-m/cairo_$program.json',
+      entrypoint: entrypoint,
+      inputsJson: '[[${message.join(', ')}], ${rest.join(', ')}]',
+    );
+  }
+
+  static List<String> inputsFor(String framework, String algorithm) {
+    final bytes = _bytesAlgorithms.contains(algorithm);
+    final sizes = framework == 'cairo'
+        ? inputSizes[bytes ? 'u32' : 'm31_field']!
+        : inputSizes[bytes ? 'bytes' : 'field_elements']!;
+    final largest = bytes && circuits[framework] == _groth16 ? 4 : sizes.length;
+    return [for (final size in sizes.take(largest)) 'Input $size'];
+  }
+
+  static List<BenchmarkResult> getFullBenchmarkSuite() => [
+        for (final framework in circuits.keys)
+          for (final algorithm in _runAll[framework] ?? circuits[framework]!)
+            for (final inputName in inputsFor(framework, algorithm))
+              BenchmarkResult(
+                framework: framework,
+                algorithm: algorithm,
+                inputName: inputName,
+                status: BenchmarkStatus.pending,
+              ),
+      ];
+
+  static List<String> getAlgorithmsForFramework(String framework) => circuits[framework] ?? [];
 }

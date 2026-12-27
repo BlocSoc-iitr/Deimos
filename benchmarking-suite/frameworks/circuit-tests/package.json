@@ -1,0 +1,14 @@
+{
+  "name": "circuit-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "@zkpassport/poseidon2": "0.6.2",
+    "circomlibjs": "0.2.0",
+    "poseidon-lite": "0.3.0"
+  }
+}

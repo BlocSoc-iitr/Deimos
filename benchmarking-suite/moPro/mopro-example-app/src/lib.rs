@@ -11,11 +11,10 @@
 //! | `provekit`     | ProveKit accelerated Noir             |
 //! | _(always on)_  | RISC0 zkVM                            |
 
-use methods::{RISC0_CIRCUIT_ELF, RISC0_CIRCUIT_ID};
 #[cfg(feature = "cairo_m")]
 use cairo_m_prover::{prove, verify};
-use risc0_zkvm::{default_prover, ExecutorEnv, Receipt};
-
+use methods::{RISC0_CIRCUIT_ELF, RISC0_CIRCUIT_ID};
+use risc0_zkvm::{ExecutorEnv, Receipt, default_prover};
 
 // Initializes the shared UniFFI scaffolding and defines the `MoproError` enum.
 mopro_ffi::app!();
@@ -39,6 +38,8 @@ pub use error::MoproError;
 #[cfg(feature = "groth16")]
 #[macro_use]
 mod groth16;
+#[cfg(feature = "groth16")]
+pub use groth16::{ProofLib, generate_groth16_proof, verify_groth16_proof};
 
 #[cfg(feature = "groth16")]
 mod rapidsnark;
@@ -216,6 +217,11 @@ set_groth16_circuits! {
 
 #[cfg(feature = "barretenberg")]
 mod barretenberg;
+#[cfg(feature = "barretenberg")]
+pub use barretenberg::{
+    generate_barretenberg_proof, get_barretenberg_verification_key, get_bytecode,
+    verify_barretenberg_proof,
+};
 
 #[cfg(all(test, feature = "barretenberg"))]
 mod barretenberg_tests {
@@ -242,7 +248,7 @@ mod barretenberg_tests {
             circuit_path.clone(),
             Some(srs_path.clone()),
             circuit_inputs.clone(),
-            true,  // on_chain
+            true, // on_chain
             vk.clone(),
             false, // low_memory_mode
         )
@@ -273,7 +279,7 @@ mod barretenberg_tests {
             circuit_path.clone(),
             Some(srs_path),
             circuit_inputs,
-            true,  // on_chain
+            true, // on_chain
             vk.clone(),
             false,
         )
@@ -284,7 +290,6 @@ mod barretenberg_tests {
     }
 }
 
-
 #[cfg(test)]
 mod uniffi_tests {
     #[test]
@@ -292,7 +297,6 @@ mod uniffi_tests {
         assert_eq!(super::mopro_uniffi_hello_world(), "Hello, World!");
     }
 }
-
 
 // ==============================================================================
 // RISC0 BACKEND
@@ -310,9 +314,6 @@ pub enum Risc0Error {
     /// Proof verification failed.
     #[error("Failed to verify: {0}")]
     VerifyError(String),
-    /// Journal decoding failed.
-    #[error("Failed to decode journal: {0}")]
-    DecodeError(String),
 }
 
 /// Output of a RISC0 proof generation call.
@@ -327,22 +328,13 @@ pub struct Risc0ProofOutput {
 pub struct Risc0VerifyOutput {
     /// Whether the proof is valid.
     pub is_valid: bool,
-    /// The u32 output value committed in the journal.
-    pub output_value: u32,
+    pub output: Vec<u8>,
 }
 
-/// Generates a RISC0 zkVM proof for a u32 input.
-///
-/// # Arguments
-/// - `input`: a u32 value written to the zkVM executor environment
-///
-/// # Returns
-/// `Ok(Risc0ProofOutput)` with the serialized receipt, or a `Risc0Error`.
 #[uniffi::export]
-pub fn risc0_prove(input: u32) -> Result<Risc0ProofOutput, Risc0Error> {
+pub fn risc0_prove(message: Vec<u8>) -> Result<Risc0ProofOutput, Risc0Error> {
     let env = ExecutorEnv::builder()
-        .write(&input)
-        .map_err(|e| Risc0Error::ProveError(format!("Failed to write input: {}", e)))?
+        .write_slice(&message)
         .build()
         .map_err(|e| {
             Risc0Error::ProveError(format!("Failed to build executor environment: {}", e))
@@ -368,9 +360,6 @@ pub fn risc0_prove(input: u32) -> Result<Risc0ProofOutput, Risc0Error> {
 ///
 /// # Arguments
 /// - `receipt_bytes`: serialized RISC0 receipt produced by `risc0_prove`
-///
-/// # Returns
-/// `Ok(Risc0VerifyOutput)` with validation result and output value, or a `Risc0Error`.
 #[uniffi::export]
 pub fn risc0_verify(receipt_bytes: Vec<u8>) -> Result<Risc0VerifyOutput, Risc0Error> {
     let receipt: Receipt = bincode::deserialize(&receipt_bytes)
@@ -380,62 +369,10 @@ pub fn risc0_verify(receipt_bytes: Vec<u8>) -> Result<Risc0VerifyOutput, Risc0Er
         .verify(RISC0_CIRCUIT_ID)
         .map_err(|e| Risc0Error::VerifyError(format!("Failed to verify receipt: {}", e)))?;
 
-    let output_value: u32 = receipt
-        .journal
-        .decode()
-        .map_err(|e| Risc0Error::DecodeError(format!("Failed to decode journal: {}", e)))?;
-
     Ok(Risc0VerifyOutput {
         is_valid: true,
-        output_value,
+        output: receipt.journal.bytes,
     })
-}
-
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_risc0_prove_success() {
-        let input = 42u32;
-        let result = risc0_prove(input);
-        assert!(result.is_ok(), "Proving should succeed for valid input");
-        let proof_output = result.unwrap();
-        assert!(!proof_output.receipt.is_empty(), "Receipt should not be empty");
-    }
-
-    #[test]
-    fn test_risc0_verify_success() {
-        let input = 123u32;
-        let prove_result = risc0_prove(input);
-        assert!(prove_result.is_ok(), "Proving should succeed");
-        let proof_output = prove_result.unwrap();
-
-        let verify_result = risc0_verify(proof_output.receipt);
-        assert!(verify_result.is_ok(), "Verification should succeed for valid proof");
-
-        let verify_output = verify_result.unwrap();
-        assert!(verify_output.is_valid, "Proof should be valid");
-        assert_eq!(verify_output.output_value, input, "Output value should match input");
-    }
-
-    #[test]
-    fn test_prove_verify_roundtrip() {
-        let test_inputs = [0u32, 42u32, 100u32, 1000u32, u32::MAX];
-        for &input in &test_inputs {
-            let prove_result = risc0_prove(input);
-            assert!(prove_result.is_ok(), "Proving should succeed for input: {}", input);
-
-            let proof_output = prove_result.unwrap();
-            let verify_result = risc0_verify(proof_output.receipt);
-            assert!(verify_result.is_ok(), "Verification should succeed for input: {}", input);
-
-            let verify_output = verify_result.unwrap();
-            assert!(verify_output.is_valid, "Proof should be valid for input: {}", input);
-            assert_eq!(verify_output.output_value, input, "Output should match input: {}", input);
-        }
-    }
 }
 
 // ==============================================================================
@@ -483,7 +420,11 @@ pub struct CairoVerifyOutput {
 /// `Ok(CairoProofOutput)` with serialized proof, or a `CairoError`.
 #[cfg(feature = "cairo_m")]
 #[uniffi::export]
-pub fn cairo_prove(program_json: String, inputs_json: String, entrypoint: String) -> Result<CairoProofOutput, CairoError> {
+pub fn cairo_prove(
+    program_json: String,
+    inputs_json: String,
+    entrypoint: String,
+) -> Result<CairoProofOutput, CairoError> {
     let proof = prove(&program_json, &inputs_json, &entrypoint)
         .map_err(|e| CairoError::ProveError(e.to_string()))?;
     Ok(CairoProofOutput { proof })
@@ -499,8 +440,7 @@ pub fn cairo_prove(program_json: String, inputs_json: String, entrypoint: String
 #[cfg(feature = "cairo_m")]
 #[uniffi::export]
 pub fn cairo_verify(proof: Vec<u8>) -> Result<CairoVerifyOutput, CairoError> {
-    let is_valid = verify(&proof)
-        .map_err(|e| CairoError::VerifyError(e.to_string()))?;
+    let is_valid = verify(&proof).map_err(|e| CairoError::VerifyError(e.to_string()))?;
     Ok(CairoVerifyOutput { is_valid })
 }
 
@@ -514,9 +454,10 @@ mod cairo_tests {
         let inputs_json = r#"[
             [1633837952, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24],
             1
-        ]"#.to_string();
+        ]"#
+        .to_string();
 
-        let program_json = fs::read_to_string("test-vectors/cairo-m/cairo_sha256.json")
+        let program_json = fs::read_to_string("flutter/assets/cairo-m/cairo_sha256.json")
             .expect("Failed to read cairo_sha256.json");
 
         println!("Generating proof...");
@@ -530,7 +471,11 @@ mod cairo_tests {
         println!("Proof generated. Size: {} bytes", proof_output.proof.len());
 
         let verify_result = cairo_verify(proof_output.proof);
-        assert!(verify_result.is_ok(), "Verification should succeed: {:?}", verify_result.err());
+        assert!(
+            verify_result.is_ok(),
+            "Verification should succeed: {:?}",
+            verify_result.err()
+        );
         assert!(verify_result.unwrap().is_valid, "Proof should be valid");
     }
 }
@@ -580,7 +525,10 @@ pub struct ProveKitVerifyOutput {
 /// `Ok(ProveKitProofOutput)` with serialized proof, or a `ProveKitError`.
 #[cfg(feature = "provekit")]
 #[uniffi::export]
-pub fn provekit_prove(prover_path: String, input_toml: String) -> Result<ProveKitProofOutput, ProveKitError> {
+pub fn provekit_prove(
+    prover_path: String,
+    input_toml: String,
+) -> Result<ProveKitProofOutput, ProveKitError> {
     let proof = _provekit_prove(&prover_path, &input_toml)
         .map_err(|e| ProveKitError::ProveError(format!("{:?}", e)))?;
     Ok(ProveKitProofOutput { proof })
@@ -596,7 +544,10 @@ pub fn provekit_prove(prover_path: String, input_toml: String) -> Result<ProveKi
 /// `Ok(ProveKitVerifyOutput)` with validation result, or a `ProveKitError`.
 #[cfg(feature = "provekit")]
 #[uniffi::export]
-pub fn provekit_verify(verifier_path: String, proof: Vec<u8>) -> Result<ProveKitVerifyOutput, ProveKitError> {
+pub fn provekit_verify(
+    verifier_path: String,
+    proof: Vec<u8>,
+) -> Result<ProveKitVerifyOutput, ProveKitError> {
     let is_valid = _provekit_verify(&verifier_path, &proof)
         .map_err(|e| ProveKitError::VerifyError(format!("{:?}", e)))?;
     Ok(ProveKitVerifyOutput { is_valid })
@@ -614,21 +565,35 @@ mod provekit_tests {
         let pkv_path = manifest_dir.join("test-vectors/provekit/mimc_field_1.pkv");
 
         assert!(pkp_path.exists(), "Prover key not found at {:?}", pkp_path);
-        assert!(pkv_path.exists(), "Verifier key not found at {:?}", pkv_path);
+        assert!(
+            pkv_path.exists(),
+            "Verifier key not found at {:?}",
+            pkv_path
+        );
 
         let input_toml = r#"
             input = ["123"]
-        "#.to_string();
+        "#
+        .to_string();
 
         println!("Generating ProveKit proof...");
         let prove_result = provekit_prove(pkp_path.to_string_lossy().to_string(), input_toml);
-        assert!(prove_result.is_ok(), "Proving failed: {:?}", prove_result.err());
+        assert!(
+            prove_result.is_ok(),
+            "Proving failed: {:?}",
+            prove_result.err()
+        );
 
         let proof_output = prove_result.unwrap();
         println!("Proof generated. Size: {} bytes", proof_output.proof.len());
 
-        let verify_result = provekit_verify(pkv_path.to_string_lossy().to_string(), proof_output.proof);
-        assert!(verify_result.is_ok(), "Verification failed: {:?}", verify_result.err());
+        let verify_result =
+            provekit_verify(pkv_path.to_string_lossy().to_string(), proof_output.proof);
+        assert!(
+            verify_result.is_ok(),
+            "Verification failed: {:?}",
+            verify_result.err()
+        );
         assert!(verify_result.unwrap().is_valid, "Proof should be valid");
     }
 }

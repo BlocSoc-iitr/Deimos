@@ -8,6 +8,7 @@ import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/api_service.dart';
 import 'package:Deimos/services/device_stats_service.dart';
+import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/theme/app_theme.dart';
@@ -445,6 +446,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
     } else if (_risc0ProofResult != null) {
       return _buildGenericDetails('RISC0 Proof', [
         'Receipt size: ${(_risc0ProofResult!.receipt.length / 1024).toStringAsFixed(1)} KB',
+        if (_risc0VerifyResult case final result?)
+          'Public output: ${result.output.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join()}',
       ]);
     } else if (_cairoProofResult != null) {
       return _buildGenericDetails('Cairo Proof', [
@@ -660,7 +663,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final inputs = _inputDataToByteArrayJson(inputData);
     
     // Get the appropriate zkey path based on algorithm
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
 
     final stopwatch = Stopwatch()..start();
 
@@ -689,12 +692,10 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Future<String> _generateBarretenbergProof(MoproFlutter plugin) async {
-    // Get input data and convert to Barretenberg format
     final inputData = _getInputDataForAlgorithm();
     
     // Get the appropriate circuit path and settings
     final settings = await CircuitUtils.getNoirSettings(plugin, widget.algorithm, widget.selectedInputName);
-    final List<String> noirInputs = CircuitUtils.inputDataToNoirInput(inputData, settings.targetInputSize);
     
     final stopwatch = Stopwatch()..start();
 
@@ -702,10 +703,10 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final proof = await plugin.generateBarretenbergProof(
       settings.circuitPath,
       settings.srsPath,
-      noirInputs,
+      inputData,
       settings.onChain,
       settings.vk,
-      false // lowMemoryMode
+      settings.lowMemoryMode
     );
 
     // Stop timing and store
@@ -722,15 +723,12 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Future<String> _generateRisc0Proof(MoproFlutter plugin) async {
-    // Get input data and convert to numeric value for risc0
-    final inputData = _getInputDataForAlgorithm();
-    // For risc0, we expect a numeric input - use first value or parse from joined string
-    int numericInput = int.tryParse(inputData.first) ?? 17; // Default to 17 if parsing fails
-    
+    final message = widget.selectedInputData.bytes;
+
     final stopwatch = Stopwatch()..start();
 
     // Generate proof using actual MoPro
-    final proofResult = await plugin.generateRisc0Proof(numericInput);
+    final proofResult = await plugin.generateRisc0Proof(message);
 
     // Stop timing and store
     stopwatch.stop();
@@ -747,7 +745,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
 
   Future<String> _generateIMP1Proof() async {
     // Get circuit name (lowercase)
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     final stopwatch = Stopwatch()..start();
 
@@ -896,7 +894,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final zkeyAssetPath = CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();
@@ -925,7 +923,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     // Start timing
     final stopwatch = Stopwatch()..start();
     
-    final result = await plugin.verifyBarretenbergProof(settings.circuitPath, _noirProofResult!, settings.onChain, settings.vk, false);
+    final result = await plugin.verifyBarretenbergProof(settings.circuitPath, _noirProofResult!, settings.onChain, settings.vk, settings.lowMemoryMode);
     
     // Stop timing and store
     stopwatch.stop();
@@ -961,7 +959,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
       throw Exception('No proof available for verification');
     }
     
-    final circuitName = CircuitUtils.getImp1CircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     
     // Start timing
     final stopwatch = Stopwatch()..start();
@@ -987,29 +985,27 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
   // Collect device information and send to backend
   Future<void> _sendDataToBackend() async {
     try {
-      final systemInfo = await _collectSystemInfo();
-      final deviceInfo = await DeviceStatsService.collectDeviceInfo(systemInfo);
-      final benchmarkData = _prepareBenchmarkData(deviceInfo);
-      
-      await ApiService.sendBenchmarkData(benchmarkData);
+      final deviceInfo = await DeviceStatsService.collectDeviceInfo();
+      final result = BenchmarkResult(
+        framework: widget.framework,
+        algorithm: widget.algorithm,
+        inputName: widget.selectedInputName,
+        status: BenchmarkStatus.completed,
+        provingTime: _proofGenerationTime,
+        verificationTime: _proofVerificationTime,
+        proofSize: _getProofSize(),
+        preprocessingSize: _preprocessingSize > 0 ? _preprocessingSize : null,
+        temperatureC: _temperatureC,
+        memoryInfo: _resources?['memory'],
+        cpuInfo: _resources?['cpu'],
+      );
+
+      await ApiService.sendBenchmarkData(result.toUpload(widget.selectedInputData, deviceInfo));
     } catch (e) {
       debugPrint('Error in sending data: $e');
     }
   }
   
-  // Process-level memory + CPU captured around proof generation by the
-  // ResourceMonitor (see _beginResourceCapture / _endResourceCapture).
-  Future<Map<String, dynamic>> _collectSystemInfo() async {
-    final resources = _resources;
-    if (resources == null) {
-      return {'memory': {'error': 'Resource capture did not run'}};
-    }
-    return {
-      'memory': resources['memory'],
-      'cpu': resources['cpu'],
-    };
-  }
-
   // Begin process memory + CPU capture before setup + proof generation, so
   // `consumed` reflects the full memory cost (circuit/SRS load + proving).
   Future<void> _beginResourceCapture() async {
@@ -1029,37 +1025,6 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     _cpuPercent = (cpu?['cpuPercent'] as num?)?.toDouble() ?? 0;
   }
 
-  Map<String, dynamic> _prepareBenchmarkData(Map<String, dynamic> deviceInfo) {
-    // Prepare custom inputs
-    final Map<String, String> customInputs = {
-      widget.selectedInputName: '[${widget.selectedInputData.values.join(', ')}]'
-    };
-
-    return {
-      // Circuit and framework info
-      'circuit': widget.algorithm,
-      'framework': 'MoPro',
-      'language': widget.framework,
-      
-      // Timing data
-      'provingTimeMiliSeconds': (_proofGenerationTime?.inMilliseconds ?? 0),
-      'verificationTimeMiliSeconds': (_proofVerificationTime?.inMilliseconds ?? 0),
-      
-      // Device details
-      'deviceInfo': deviceInfo,
-      
-      // Additional metadata
-      'proofSize': _getProofSize(),
-      'preprocessingSize': _preprocessingSize > 0 ? _preprocessingSize : null,
-      'temperatureC': _temperatureC,
-      'inputSize': CircuitUtils.computeInputSize(widget.selectedInputName, widget.selectedInputData.values.length),
-      'customInputs': customInputs, // Add custom inputs here
-      'proofBackend': (widget.framework == 'arkworks' || widget.framework == 'rapidsnark') ? widget.framework : 'N/A',
-
-      'timestamp': DateTime.now().toIso8601String(),
-    };
-  }
-  
   int _getProofSize() {
     if (_circomProofResult != null) {
       return _proofData?.length ?? 0;
@@ -1077,61 +1042,14 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
   }
 
   Future<String> _generateCairoProof(MoproFlutter plugin) async {
-    // Generate inputs dynamically based on the algorithm
-    String inputsJson;
-    String entrypoint = "main";
-    String programPath = "assets/cairo-m/cairo_sha256.json"; // default
+    final settings = CircuitRegistry.cairoSettings(widget.algorithm, _getInputDataForAlgorithm());
 
-    final inputData = _getInputDataForAlgorithm();
-    final algorithmLower = widget.algorithm.toLowerCase();
-
-    if (algorithmLower == "sha256") {
-      entrypoint = "sha256_hash";
-      programPath = "assets/cairo-m/cairo_sha256.json";
-      List<String> words = List.from(inputData);
-      while (words.length % 16 != 0 || words.isEmpty) {
-        words.add("0");
-      }
-      int numChunks = words.length ~/ 16;
-      inputsJson = '[[${words.join(', ')}], $numChunks]';
-    } else if (algorithmLower == "blake2s256" || algorithmLower == "blake2s") {
-      entrypoint = "blake2s_hash";
-      programPath = "assets/cairo-m/cairo_blake2s.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "blake3") {
-      entrypoint = "blake3_hash";
-      programPath = "assets/cairo-m/cairo_blake3.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "keccak256") {
-      entrypoint = "keccak256_hash";
-      programPath = "assets/cairo-m/cairo_keccak256.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "mimc") {
-      entrypoint = "multi_mimc7";
-      programPath = "assets/cairo-m/cairo_mimc.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}, 0]';
-    } else if (algorithmLower == "poseidon2" || algorithmLower == "poseidon") {
-      entrypoint = "poseidon2_hash";
-      programPath = "assets/cairo-m/cairo_poseidon2.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}]';
-    } else if (algorithmLower == "rescueprime") {
-      entrypoint = "rescue_prime_hash";
-      programPath = "assets/cairo-m/cairo_rescue_prime.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}]';
-    } else {
-      // Fallback
-      inputsJson = '[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], 1]'; 
-    }
-    
     final stopwatch = Stopwatch()..start();
 
     final proofResult = await plugin.generateCairoProof(
-      programPath,
-      inputsJson,
-      entrypoint
+      settings.programPath,
+      settings.inputsJson,
+      settings.entrypoint
     );
 
     stopwatch.stop();
@@ -1179,7 +1097,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
 
   Future<String> _generateProveKitProof(MoproFlutter plugin) async {
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkpPath = 'assets/provekit/$circuitName.pkp';
     
     // Prepare input as TOML
@@ -1202,7 +1120,7 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 
   Future<bool> _verifyProveKitProof(MoproFlutter plugin) async {
     if (_provekitProofResult == null) throw Exception('No proof available');
-    final circuitName = CircuitUtils.getProveKitCircuitName(widget.algorithm, widget.selectedInputName);
+    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
     final pkvPath = 'assets/provekit/$circuitName.pkv';
     
     final stopwatch = Stopwatch()..start();

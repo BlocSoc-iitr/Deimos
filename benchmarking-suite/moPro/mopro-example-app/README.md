@@ -127,6 +127,52 @@ Run tests before building bindings
 cargo test
 ```
 
+### Groth16 circuits
+
+Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the keys (`git lfs pull`) and `dart` (on `PATH`, or set `$DART`). Run it by hand: GitHub only compiles it, because it doesn't download the keys.
+
+```sh
+cargo test -p mopro-example-app --test groth16
+# one circuit, or one circuit in one system
+cargo test -p mopro-example-app --test groth16 -- sha256_16
+cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
+```
+
+### Barretenberg circuits
+
+Proves and verifies every Barretenberg circuit in the app, with the app's files, inputs and mode, and compares each hash with an independent implementation. It needs `dart` (on `PATH`, or set `$DART`), but no keys. GitHub runs it on every PR that can change its result, and on `dev` after each merge.
+
+```sh
+cargo test -p mopro-example-app --test barretenberg
+# one circuit
+cargo test -p mopro-example-app --test barretenberg -- sha256_bytes_16
+```
+
+### Expected hashes
+
+The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input, record them again:
+
+```sh
+cd ../../frameworks/circuit-tests
+npm ci
+node record.mjs
+```
+
+### Cairo-M programs
+
+Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
+
+```sh
+cargo test --test cairo
+# the smallest size of every program
+cargo test --test cairo -- smallest
+# one program, or one size of it
+cargo test --test cairo -- blake2s
+cargo test --test cairo -- blake2s/16u
+```
+
+`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation. `KNOWN_FAILURES` names those that don't work yet, with the failure each must show. They don't fail the run until they fail in another way or start to work.
+
 Run wasm tests with `wasm-pack`
 
 ```sh
@@ -143,6 +189,18 @@ wasm-pack test --chrome  # For Chrome
 # or
 wasm-pack test --firefox # For Firefox
 ```
+
+### IMP1 circuits
+
+IMP1 only runs on Android, so this check needs an arm64 phone, or an emulator that can run arm64 apps. It also needs `adb`, `flutter`, Rust and the real zkeys (`git lfs pull`). From this folder:
+
+```sh
+cargo run --release --manifest-path imp1-check/Cargo.toml
+```
+
+It installs a build of the app that proves and verifies every IMP1 circuit, **replacing the Deimos app on that device** until you install the app again. A circuit passes when its proof verifies, a changed proof is rejected, and the proof's public signals are today's input and the hash that another implementation gives for it. With more than one device connected, choose one with `ANDROID_SERIAL`.
+
+IMP1 proves the witness files in `flutter/assets/groth16/wtns`. After changing an input or a circuit, make them again. The expected hashes, Pedersen included, are the ones the [Groth16 test](#groth16-circuits) uses.
 
 ## Community
 

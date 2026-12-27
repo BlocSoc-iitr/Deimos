@@ -91,6 +91,24 @@ function extractRowValues(data, nowIso) {
   ];
 }
 
+async function insertBenchmarks(benchmarks, nowIso) {
+  const params = [];
+  const rowsSql = benchmarks.map((data) => {
+    const values = extractRowValues(data, nowIso);
+    const base = params.length;
+    params.push(...values);
+    return `(${values.map((_, i) => `$${base + i + 1}`).join(', ')})`;
+  });
+  const result = await query(
+    `INSERT INTO benchmarks (${INSERT_COLUMNS.join(', ')})
+     VALUES ${rowsSql.join(', ')}
+     ${ON_CONFLICT}
+     RETURNING id, sample_count`,
+    params
+  );
+  return result.rows;
+}
+
 /**
  * Receive a single benchmark result from the mobile app (single-run flow).
  */
@@ -105,20 +123,7 @@ export const receiveBenchmarkResult = async (req, res) => {
     }
 
     const nowIso = new Date().toISOString();
-    const values = extractRowValues(data, nowIso);
-    const placeholders = values.map((_, i) => `$${i + 1}`).join(', ');
-
-    // ON CONFLICT folds a re-upload into the existing row's running mean and
-    // returns it (sample_count > 1 ⇒ this was an aggregation, not a fresh row).
-    const result = await query(
-      `INSERT INTO benchmarks (${INSERT_COLUMNS.join(', ')})
-       VALUES (${placeholders})
-       ${ON_CONFLICT}
-       RETURNING id, sample_count`,
-      values
-    );
-
-    const row = result.rows[0];
+    const [row] = await insertBenchmarks([data], nowIso);
     const aggregated = row.sample_count > 1;
     if (aggregated) {
       logger.info(`Benchmark aggregated into ID ${row.id} (now mean of ${row.sample_count} runs) - ${data.circuit}/${data.framework}/${data.language}/${data.inputSize ?? null}`);
@@ -191,22 +196,7 @@ export const receiveBenchmarkResults = async (req, res) => {
 
     for (let start = 0; start < deduped.length; start += MAX_ROWS_PER_INSERT) {
       const chunk = deduped.slice(start, start + MAX_ROWS_PER_INSERT);
-      const params = [];
-      const rowsSql = chunk.map((data) => {
-        const values = extractRowValues(data, nowIso);
-        const base = params.length;
-        params.push(...values);
-        return `(${values.map((_, i) => `$${base + i + 1}`).join(', ')})`;
-      });
-
-      const result = await query(
-        `INSERT INTO benchmarks (${INSERT_COLUMNS.join(', ')})
-         VALUES ${rowsSql.join(', ')}
-         ${ON_CONFLICT}
-         RETURNING id, sample_count`,
-        params
-      );
-      for (const r of result.rows) {
+      for (const r of await insertBenchmarks(chunk, nowIso)) {
         if (r.sample_count > 1) aggregated++;
         else insertedNew++;
       }

@@ -21,6 +21,8 @@ To run the full pipeline (Compile → Run → Prove → Verify):
 cargo run
 ```
 
+This also writes the programs into the app, in `moPro/mopro-example-app/flutter/assets/cairo-m`. Run it after every change to a source, and then the [test of the app's programs](../../moPro/mopro-example-app/README.md#cairo-m-programs), which fails when a program in the app is older than its source.
+
 ### What happens under the hood?
 
 1.  **Compilation**:
@@ -45,5 +47,4 @@ cargo run
 
 To benchmark your own circuits:
 1.  Place your `.cm` file in `circuits/`.
-2.  Update `source_path` in `src/main.rs`.
-3.  Adjust the `args` (inputs) in `main.rs` to match your program's expected memory layout.
+2.  Add an entry to `PROGRAMS` in `src/main.rs`: the file's name, its entry point and the arguments it expects, the message first.

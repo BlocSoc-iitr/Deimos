@@ -1,0 +1,12 @@
+[package]
+name = "circuit-refs"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+ark-bn254 = "0.6"
+taceo-poseidon2 = "=0.3.2"
+zkhash = { git = "https://github.com/AntoineFONDEUR/poseidon2.git", rev = "5f715d0c9b34f427f8b6b05ddbafc82379e73b20" }
+
+[workspace]
