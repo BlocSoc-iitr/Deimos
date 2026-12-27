@@ -37,8 +37,7 @@ fn main() {
         ("bn254", 12) => permute!(t12),
         ("bn254", 16) => permute!(t16),
         ("m31", 16) => {
-            let state: Vec<u64> = parse(elements);
-            let state: Vec<FpM31> = state.into_iter().map(FpM31::from).collect();
+            let state: Vec<FpM31> = parse(elements);
             print(&Poseidon2::new(&POSEIDON2_M31_16_PARAMS).permutation(&state))
         }
         (field, t) => panic!("no Poseidon2 permutation of width {t} over {field}"),

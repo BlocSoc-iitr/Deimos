@@ -7,7 +7,7 @@ use cairo_m_prover::{prove, verify};
 use cairo_m_prover_core::Proof;
 use cairo_m_runner::{RunnerOptions, run_cairo_program};
 use cases::reference;
-use std::{fs, path::Path, process::ExitCode};
+use std::{fs, path::Path, process::ExitCode, sync::Arc};
 use stwo_prover::core::{fields::m31::M31, vcs::blake2_merkle::Blake2sMerkleHasher};
 
 /// Their constants are their own, so no other implementation gives the same hash.
@@ -65,7 +65,7 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
         panic!("unexpected line from the circuit list: {case:?}");
     };
     let path = cases::app_file(path)?;
-    let json = fs::read_to_string(&path).map_err(|e| format!("cannot read {path}: {e}"))?;
+    let json = fs::read_to_string(&path).unwrap();
     let app: Program = serde_json::from_str(&json).map_err(|e| format!("{path}: {e}"))?;
     let today = compile(program)?;
     if app.data != today.data || app.entrypoints != today.entrypoints {
@@ -107,7 +107,7 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
     })
 }
 
-fn compile(program: &str) -> Result<Program, String> {
+fn compile(program: &str) -> Result<Arc<Program>, String> {
     let file = format!("{program}.cm");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../frameworks/cairo-m/circuits")
@@ -116,7 +116,7 @@ fn compile(program: &str) -> Result<Program, String> {
         fs::read_to_string(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let compiled = compile_cairo(source, file.clone(), CompilerOptions::default())
         .map_err(|e| format!("{file} does not compile: {e:?}"))?;
-    Ok((*compiled.program).clone())
+    Ok(compiled.program)
 }
 
 fn numbers(value: &CairoMValue) -> Vec<String> {
