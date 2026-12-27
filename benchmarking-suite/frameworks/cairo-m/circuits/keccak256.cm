@@ -18,13 +18,13 @@ const KECCAK_RC = [
     32898u32,      0,
     32906u32,      2147483648u32,
     2147516416u32, 2147483648u32,
-    32898u32,      0,
-    1u32,          0,
+    32907u32,      0,
+    2147483649u32, 0,
     2147516545u32, 2147483648u32,
-    32769u32,      2147483648u32,
+    32777u32,      2147483648u32,
     138u32,        0,
     136u32,        0,
-    32777u32,      2147483648u32,
+    2147516425u32, 0,
     2147483658u32, 0,
     2147516555u32, 0,
     139u32,        2147483648u32,
@@ -37,7 +37,7 @@ const KECCAK_RC = [
     2147516545u32, 2147483648u32,
     32896u32,      2147483648u32,
     2147483649u32, 0,
-    2147516546u32, 2147483648u32
+    2147516424u32, 2147483648u32
 ];
 
 // Rotation offsets for rho step (per lane index 0..24)
@@ -167,11 +167,10 @@ fn keccak_f(state: [u32; 50]) {
 
         // === RHO + PI (combined) ===
         for (let i: felt = 0; i != 25; i = i + 1) {
-            let src = PI_MAP[i];
-            let rot_n = RHO_OFFSETS[src];
-            rotl64(state[src * 2], state[src * 2 + 1], rot_n, rot_tmp);
-            b_state[i * 2] = rot_tmp[0];
-            b_state[i * 2 + 1] = rot_tmp[1];
+            let dst = PI_MAP[i];
+            rotl64(state[i * 2], state[i * 2 + 1], RHO_OFFSETS[i], rot_tmp);
+            b_state[dst * 2] = rot_tmp[0];
+            b_state[dst * 2 + 1] = rot_tmp[1];
         }
 
         // === CHI ===
