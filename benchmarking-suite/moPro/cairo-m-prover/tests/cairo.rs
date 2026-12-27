@@ -17,7 +17,6 @@ const HASH_NOT_COMPARED: [&str; 2] = ["mimc", "rescue_prime"];
 const INCOMPLETE: &str = "the proof leaves out the end of the run";
 const NOT_VERIFIED: &str = "the proof does not verify";
 
-/// The first match counts, so one size goes before its whole program.
 const KNOWN_FAILURES: [(&str, &str); 6] = [
     ("keccak256/256u", INCOMPLETE),
     ("blake2s/16u", NOT_VERIFIED),
@@ -34,9 +33,7 @@ fn main() -> ExitCode {
 fn check(case: &[String]) -> Result<String, String> {
     let name = &case[0];
     let (program, _) = name.split_once('/').unwrap();
-    let known = KNOWN_FAILURES
-        .iter()
-        .find(|(listed, _)| listed == name || *listed == program);
+    let known = KNOWN_FAILURES.iter().find(|(listed, _)| listed == name);
     let result = check_program(program, case).map(|()| {
         if HASH_NOT_COMPARED.contains(&program) {
             "PASS, hash not compared: no independent implementation".to_string()
