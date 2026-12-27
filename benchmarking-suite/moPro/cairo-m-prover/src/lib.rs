@@ -4,14 +4,14 @@
 //! STARK proof generation and verification for programs compiled with Cairo-M.
 //! Enabled in the main crate via the `cairo_m` feature flag.
 
+use anyhow::{Context, Result};
 use cairo_m_common::{InputValue, Program};
+use cairo_m_prover_core::Proof;
 use cairo_m_prover_core::adapter::import_from_runner_output;
 use cairo_m_prover_core::prover::prove_cairo_m;
 use cairo_m_prover_core::verifier::verify_cairo_m;
-use cairo_m_prover_core::Proof;
-use cairo_m_runner::{run_cairo_program, RunnerOptions};
+use cairo_m_runner::{RunnerOptions, run_cairo_program};
 use stwo_prover::core::vcs::blake2_merkle::{Blake2sMerkleChannel, Blake2sMerkleHasher};
-use anyhow::{Context, Result};
 
 /// Generates a Cairo-M STARK proof.
 ///
@@ -23,20 +23,16 @@ use anyhow::{Context, Result};
 /// `Ok(Vec<u8>)` containing the serialized proof, or an `anyhow::Error`.
 pub fn prove(program_json: &str, inputs_json: &str, entrypoint: &str) -> Result<Vec<u8>> {
     // Deserialize Program
-    let program: Program = serde_json::from_str(program_json)
-        .context("Failed to parse program JSON")?;
+    let program: Program =
+        serde_json::from_str(program_json).context("Failed to parse program JSON")?;
 
     // Deserialize Inputs
-    let args: Vec<InputValue> = serde_json::from_str(inputs_json)
-        .context("Failed to parse inputs JSON")?;
+    let args: Vec<InputValue> =
+        serde_json::from_str(inputs_json).context("Failed to parse inputs JSON")?;
 
     // Run Cairo Program
-    let runner_output = run_cairo_program(
-        &program,
-        entrypoint, 
-        &args,
-        RunnerOptions::default(),
-    ).context("Failed to run cairo program")?;
+    let runner_output = run_cairo_program(&program, entrypoint, &args, RunnerOptions::default())
+        .context("Failed to run cairo program")?;
 
     let first_segment = runner_output
         .vm
@@ -44,8 +40,9 @@ pub fn prove(program_json: &str, inputs_json: &str, entrypoint: &str) -> Result<
         .into_iter()
         .next()
         .ok_or_else(|| anyhow::anyhow!("Cairo runner produced no memory segments"))?;
-    let mut prover_input = import_from_runner_output(first_segment, runner_output.public_address_ranges)
-        .context("Failed to import runner output")?;
+    let mut prover_input =
+        import_from_runner_output(first_segment, runner_output.public_address_ranges)
+            .context("Failed to import runner output")?;
 
     let proof = prove_cairo_m::<Blake2sMerkleChannel>(&mut prover_input, None)
         .context("Failed to generate proof")?;
@@ -62,12 +59,10 @@ pub fn prove(program_json: &str, inputs_json: &str, entrypoint: &str) -> Result<
 /// # Returns
 /// `Ok(true)` if the proof is valid, or an `anyhow::Error` on failure.
 pub fn verify(proof_bytes: &[u8]) -> Result<bool> {
-    let proof: Proof<Blake2sMerkleHasher> = bincode::deserialize(proof_bytes)
-        .context("Failed to deserialize proof")?;
+    let proof: Proof<Blake2sMerkleHasher> =
+        bincode::deserialize(proof_bytes).context("Failed to deserialize proof")?;
 
-    verify_cairo_m::<Blake2sMerkleChannel>(proof, None)
-        .context("Failed to verify proof")?;
+    verify_cairo_m::<Blake2sMerkleChannel>(proof, None).context("Failed to verify proof")?;
 
     Ok(true)
 }
-
