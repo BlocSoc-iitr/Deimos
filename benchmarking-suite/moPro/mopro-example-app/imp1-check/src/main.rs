@@ -1,0 +1,250 @@
+#[path = "../../tests/groth16/reference.rs"]
+mod reference;
+#[path = "../../tests/groth16/report.rs"]
+mod report;
+#[path = "../../tests/groth16/zkey.rs"]
+mod zkey;
+
+use serde::Deserialize;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::{Command, ExitCode},
+    thread::sleep,
+    time::{Duration, Instant},
+};
+
+const APP: &str = "in.ac.iitr.blocsoc.deimos";
+const ACTIVITY: &str = "com.example.mopro_flutter_example.MainActivity";
+const RESULTS: &str = "files/imp1_check.jsonl";
+/// Far longer than any proof takes: only a hang reaches it.
+const HANG: Duration = Duration::from_secs(15 * 60);
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Line {
+    List {
+        circuits: Vec<String>,
+    },
+    Started {
+        started: String,
+    },
+    Finished {
+        name: String,
+        input: String,
+        outcome: Outcome,
+    },
+    Done {
+        done: bool,
+    },
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Outcome {
+    #[serde(rename_all = "camelCase")]
+    Proved {
+        public_signals: Vec<String>,
+        verified: bool,
+        changed_proof_verified: bool,
+    },
+    Error {
+        error: String,
+    },
+}
+
+fn main() -> ExitCode {
+    run().unwrap_or_else(|reason| {
+        eprintln!("{reason}");
+        ExitCode::FAILURE
+    })
+}
+
+fn flutter() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../flutter")
+}
+
+fn command(program: &str, args: &[&str]) -> Result<String, String> {
+    let output = Command::new(program)
+        .args(args)
+        .current_dir(flutter())
+        .output()
+        .map_err(|e| format!("cannot run `{program}` (is it on PATH?): {e}"))?;
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "`{program} {}` failed:\n{stdout}{stderr}",
+            args.join(" ")
+        ));
+    }
+    Ok(stdout)
+}
+
+fn adb(args: &[&str]) -> Result<String, String> {
+    command("adb", args)
+}
+
+fn check_zkeys() -> Result<(), String> {
+    let folder = flutter().join("assets/groth16/zkey");
+    let missing = || "no zkeys in the app: run `git lfs pull`".to_string();
+    let mut zkeys = fs::read_dir(folder).map_err(|_| missing())?.peekable();
+    zkeys.peek().ok_or_else(missing)?;
+    for zkey in zkeys {
+        zkey::check(&zkey.map_err(|e| e.to_string())?.path())?;
+    }
+    Ok(())
+}
+
+fn install() -> Result<(), String> {
+    println!("building the app...");
+    command(
+        "flutter",
+        &[
+            "build",
+            "apk",
+            "--debug",
+            "--target-platform",
+            "android-arm64",
+            "--target",
+            "tool/imp1_check.dart",
+        ],
+    )?;
+    println!("installing it...");
+    // IMP1 is arm64 only; an x86_64 emulator would otherwise not load it.
+    adb(&[
+        "install",
+        "-r",
+        "--abi",
+        "arm64-v8a",
+        "--no-incremental",
+        "build/app/outputs/flutter-apk/app-debug.apk",
+    ])?;
+    Ok(())
+}
+
+fn stop() -> Result<(), String> {
+    adb(&["shell", "am", "force-stop", APP]).map(drop)
+}
+
+fn start() -> Result<(), String> {
+    let activity = format!("{APP}/{ACTIVITY}");
+    adb(&["shell", "am", "start", "-W", "-n", &activity]).map(drop)
+}
+
+fn running() -> bool {
+    adb(&["shell", "pidof", APP]).is_ok()
+}
+
+fn read_results() -> Result<Vec<Line>, String> {
+    let script = format!("run-as {APP} sh -c 'test ! -f {RESULTS} || cat {RESULTS}'");
+    let text = adb(&["exec-out", &script])?;
+    text.split_inclusive('\n')
+        // The app can be halfway through writing the last line.
+        .filter(|line| line.ends_with('\n'))
+        .map(|line| serde_json::from_str(line).map_err(|e| format!("{e} in {line}")))
+        .collect()
+}
+
+fn run() -> Result<ExitCode, String> {
+    let run_start = Instant::now();
+    check_zkeys()?;
+    install()?;
+    stop()?;
+    adb(&["shell", "run-as", APP, "rm", "-f", RESULTS])?;
+    start()?;
+
+    let mut circuits = Vec::new();
+    let mut judged: Vec<(String, String)> = Vec::new();
+    let mut seen = 0;
+    let mut seen_at_start = 0;
+    let mut progress = Instant::now();
+    loop {
+        sleep(Duration::from_secs(2));
+        // Asked first, so that a dead app's results are read complete.
+        let alive = running();
+        let lines = read_results()?;
+        if lines.len() > seen {
+            progress = Instant::now();
+        }
+        let mut current = None;
+        let mut done = false;
+        for (index, line) in lines.iter().enumerate() {
+            match line {
+                Line::List { circuits: list } => circuits.clone_from(list),
+                Line::Started { started } => current = Some(started),
+                Line::Finished {
+                    name,
+                    input,
+                    outcome,
+                } => {
+                    current = None;
+                    if index >= seen {
+                        let line = check(name, input, outcome)
+                            .unwrap_or_else(|reason| format!("FAIL {reason}"));
+                        report::add(&mut judged, name, line);
+                    }
+                }
+                Line::Done { done: finished } => done = *finished,
+            }
+        }
+        seen = lines.len();
+        if done {
+            break;
+        }
+
+        let hung = progress.elapsed() > HANG;
+        if alive && !hung {
+            continue;
+        }
+        stop()?;
+        let why = if hung { "hung" } else { "crashed the app" };
+        if let Some(name) = current
+            && !judged.iter().any(|(judged, _)| judged == name)
+        {
+            report::add(&mut judged, name, format!("FAIL {why}"));
+        } else if seen == seen_at_start {
+            return Err(format!(
+                "the app {why} outside a proof: see `adb logcat -d`"
+            ));
+        }
+        seen_at_start = seen;
+        progress = Instant::now();
+        start()?;
+    }
+    stop()?;
+
+    if circuits.is_empty() {
+        return Err("the app lists no IMP1 circuits".to_string());
+    }
+    for name in &circuits {
+        if !judged.iter().any(|(judged, _)| judged == name) {
+            report::add(&mut judged, name, "FAIL no result".to_string());
+        }
+    }
+    Ok(report::finish(&judged, run_start))
+}
+
+fn check(name: &str, input: &str, outcome: &Outcome) -> Result<String, String> {
+    let (public_signals, verified, changed_proof_verified) = match outcome {
+        Outcome::Error { error } => return Err(error.clone()),
+        Outcome::Proved {
+            public_signals,
+            verified,
+            changed_proof_verified,
+        } => (public_signals, *verified, *changed_proof_verified),
+    };
+    let (family, _) = name.rsplit_once('_').ok_or("unexpected circuit name")?;
+    let json = fs::read_to_string(flutter().join(input))
+        .map_err(|e| format!("cannot read {input}: {e}"))?;
+    let values = reference::input_values(&json).map_err(|e| format!("{input}: {e}"))?;
+    let line = reference::check(family, &values, public_signals)?;
+    if !verified {
+        return Err("the proof does not verify".to_string());
+    }
+    if changed_proof_verified {
+        return Err("a changed proof is accepted".to_string());
+    }
+
+    Ok(line)
+}

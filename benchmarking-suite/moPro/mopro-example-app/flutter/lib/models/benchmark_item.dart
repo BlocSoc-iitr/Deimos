@@ -44,6 +44,39 @@ class BenchmarkResult {
     this.cpuInfo,
   });
 
+  // `u` inputs are 32-bit words. `m` inputs are 31-bit field elements, counted as BN254's 254-bit ones.
+  static int _inputSize(String inputName, int rawCount) {
+    final suffix = inputName.trim().split(' ').last;
+    if (suffix.endsWith('u')) {
+      return rawCount * 4;
+    } else if (suffix.endsWith('m')) {
+      return (rawCount * 31 / 254).ceil();
+    }
+    return rawCount;
+  }
+
+  int get totalMs => (provingTime?.inMilliseconds ?? 0) + (verificationTime?.inMilliseconds ?? 0);
+
+  Map<String, dynamic> toUpload(InputData input, Map<String, dynamic> deviceInfo) => {
+        'circuit': algorithm,
+        'framework': 'MoPro',
+        'language': framework,
+        'provingTimeMiliSeconds': provingTime?.inMilliseconds ?? 0,
+        'verificationTimeMiliSeconds': verificationTime?.inMilliseconds ?? 0,
+        'deviceInfo': {
+          ...deviceInfo,
+          'memory': memoryInfo,
+          'cpu': cpuInfo,
+        },
+        'proofSize': proofSize,
+        'preprocessingSize': preprocessingSize,
+        'temperatureC': temperatureC,
+        'inputSize': _inputSize(inputName, input.values.length),
+        'customInputs': {inputName: '[${input.values.join(', ')}]'},
+        'proofBackend': (framework == 'arkworks' || framework == 'rapidsnark') ? framework : 'N/A',
+        'timestamp': DateTime.now().toIso8601String(),
+      };
+
   BenchmarkResult copyWith({
     BenchmarkStatus? status,
     Duration? provingTime,

@@ -1,0 +1,6 @@
+[package]
+name = "rescue_prime"
+type = "lib"
+authors = [""]
+
+[dependencies]

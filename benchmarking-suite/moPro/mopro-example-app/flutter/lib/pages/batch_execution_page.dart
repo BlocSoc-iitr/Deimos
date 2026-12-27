@@ -3,7 +3,6 @@ import 'dart:async';
 import '../models/benchmark_item.dart';
 import '../services/benchmark_service.dart';
 import '../utils/circuit_registry.dart';
-import '../utils/circuit_utils.dart';
 import '../utils/benchmark_references.dart';
 import '../services/api_service.dart';
 import '../services/device_stats_service.dart';
@@ -55,7 +54,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       _failedCount = 0;
     });
     _uploads.resetCounts();
-    _deviceInfo ??= await DeviceStatsService.collectDeviceInfo({});
+    _deviceInfo ??= await DeviceStatsService.collectDeviceInfo();
     _totalStopwatch.start();
 
     for (int i = 0; i < _results.length; i++) {
@@ -93,7 +92,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       });
 
       if (result.status == BenchmarkStatus.completed) {
-        _uploads.add(_buildPayload(result, _deviceInfo!));
+        _uploads.add(result.toUpload(inputData, _deviceInfo!));
         if (_completedCount % _flushEvery == 0) {
           await _uploads.flush();
         }
@@ -108,31 +107,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
         _isExecuting = false;
       });
     }
-  }
-
-  /// Builds the upload payload for one completed result (memory + cpu nested
-  /// under deviceInfo so the backend persists them).
-  Map<String, dynamic> _buildPayload(BenchmarkResult result, Map<String, dynamic> deviceInfo) {
-    final inputData = _findInputForitem(result)!;
-    return {
-      'circuit': result.algorithm,
-      'framework': 'MoPro',
-      'language': result.framework,
-      'provingTimeMiliSeconds': result.provingTime?.inMilliseconds ?? 0,
-      'verificationTimeMiliSeconds': result.verificationTime?.inMilliseconds ?? 0,
-      'deviceInfo': {
-        ...deviceInfo,
-        'memory': result.memoryInfo,
-        'cpu': result.cpuInfo,
-      },
-      'proofSize': result.proofSize,
-      'preprocessingSize': result.preprocessingSize,
-      'temperatureC': result.temperatureC,
-      'inputSize': CircuitUtils.computeInputSize(result.inputName, inputData.values.length),
-      'customInputs': {result.inputName: '[${inputData.values.join(', ')}]'},
-      'proofBackend': (result.framework == 'arkworks' || result.framework == 'rapidsnark') ? result.framework : 'N/A',
-      'timestamp': DateTime.now().toIso8601String(),
-    };
   }
 
   // Runs 1 warmup (discarded) + N measured proofs and returns the
@@ -180,7 +154,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     for (int i = 0; i < _results.length; i++) {
       final r = _results[i];
       if (r.status != BenchmarkStatus.completed) continue;
-      final ms = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+      final ms = r.totalMs;
       if (bestMs == -1 || ms < bestMs) {
         bestMs = ms;
         best = i;
@@ -194,7 +168,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     int maxTime = 1;
     for (var r in _results) {
       if (r.status == BenchmarkStatus.completed) {
-        final t = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+        final t = r.totalMs;
         if (t > maxTime) maxTime = t;
       }
     }
@@ -260,8 +234,8 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
                 itemCount: _results.length,
                 itemBuilder: (context, index) {
                   final r = _results[index];
-                  final fwName = CircuitRegistry.getFrameworkDisplayName(r.framework);
-                  final totalMs = (r.provingTime?.inMilliseconds ?? 0) + (r.verificationTime?.inMilliseconds ?? 0);
+                  final fwName = BenchmarkReferences.getMeta(r.framework)!.name;
+                  final totalMs = r.totalMs;
 
                   final isWinner = !_isExecuting && index == winnerIdx;
                   final isActive = r.status == BenchmarkStatus.proving || r.status == BenchmarkStatus.verifying;

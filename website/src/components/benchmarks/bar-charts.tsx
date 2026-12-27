@@ -7,7 +7,7 @@ import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer } from '@/components/ui/chart'
 import type { BenchmarkData } from '@/app/types'
 
-import { METRICS, type MetricConfig } from './metrics'
+import { median, METRICS, type MetricConfig } from './metrics'
 import { ChartCard, ChartTooltipBody, EmptyState } from './shared'
 
 const BAR_HEIGHT = 48
@@ -172,8 +172,7 @@ export function BarCharts({ data, hiddenProvers, colorMap, seriesKeyFn }: BarCha
         const entries: BarEntry[] = Array.from(byProver.entries())
           .map(([prover, values]) => ({
             prover,
-            // Use median for robustness
-            value: values.sort((a, b) => a - b)[Math.floor(values.length / 2)],
+            value: median(values),
             color: colorMap[prover] ?? '#999',
             isBest: false,
           }))

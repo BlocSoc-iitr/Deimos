@@ -4,3 +4,4 @@ type = "bin"
 authors = [""]
 
 [dependencies]
+rescue_prime = { path = "../rescue_prime" }
