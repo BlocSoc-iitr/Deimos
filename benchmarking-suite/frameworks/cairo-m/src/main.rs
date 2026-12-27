@@ -18,7 +18,6 @@ struct Program {
 }
 
 const PROGRAMS: [Program; 7] = [
-    // "abcd" in a big-endian word.
     Program {
         title: "SHA-256",
         file: "sha256",
