@@ -3,13 +3,15 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { blake3 } from "@noble/hashes/blake3.js";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { poseidon2Hash } from "@zkpassport/poseidon2";
 import * as circomlib from "circomlibjs";
 import * as poseidonLite from "poseidon-lite";
 
 export const P = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
-export const LARGEST = { bit: 1n, byte: 255n, field: P - 1n };
+const M31 = 2n ** 31n - 1n;
+export const LARGEST = { bit: 1n, byte: 255n, field: P - 1n, u32: 2n ** 32n - 1n, m31: M31 - 1n };
 
 const mimc7 = await circomlib.buildMimc7("bn128");
 const pedersen = await circomlib.buildPedersenHash("bn128");
@@ -190,7 +192,7 @@ function poseidonSponge(message) {
 
 const RUST_DIR = new URL("./references-rs/", import.meta.url).pathname;
 let binary;
-function rust(elements) {
+function permutePoseidon2(field, state) {
   binary ??= execFileSync("cargo", ["build", "--release", "--locked", "--message-format=json"], {
     cwd: RUST_DIR,
     stdio: ["ignore", "pipe", "inherit"],
@@ -201,7 +203,7 @@ function rust(elements) {
     .filter(Boolean)
     .map((line) => JSON.parse(line))
     .find((m) => m.executable).executable;
-  return BigInt(execFileSync(binary, elements.map(String)).toString().trim());
+  return execFileSync(binary, [field, ...state.map(String)]).toString().trim().split(" ").map(BigInt);
 }
 
 // How the Circom benchmarks build a hash of more than 16 elements out of smaller ones.
@@ -217,7 +219,7 @@ function circomPoseidon(m) {
 
 function circomPoseidon2(m) {
   const width = { 1: 2, 2: 2, 3: 3, 5: 8, 9: 12 }[m.length];
-  const hash = rust;
+  const hash = (state) => permutePoseidon2("bn254", state)[0];
   return width ? hash([...m, ...Array(width - m.length).fill(0n)]) : tree(hash, m);
 }
 
@@ -262,4 +264,41 @@ export const NOIR = {
   poseidon2: one((m) => poseidon2Hash(m)),
   rescue_prime: one(rescue),
   anemoi: one(anemoi(P, 5n)),
+};
+
+const wordHash = (hash, endian) => (message) => {
+  const bytes = Buffer.alloc(4 * message.length);
+  message.forEach((word, i) => bytes[`writeUInt32${endian}`](Number(word), 4 * i));
+  const out = Buffer.from(hash([...bytes]).map(Number));
+  return Array.from({ length: out.length / 4 }, (_, i) => out[`readUInt32${endian}`](4 * i));
+};
+
+function sha256Unpadded(bytes) {
+  const blocks = Buffer.alloc(64 * Math.ceil(bytes.length / 64));
+  blocks.set(bytes);
+  const state = Buffer.alloc(32);
+  nobleSha256.create().update(blocks).get().forEach((word, i) => state.writeInt32BE(word, 4 * i));
+  return [...state];
+}
+
+// Only the permutation is independent. The sponge around it is Deimos' own, from poseidon2.cm.
+function m31Poseidon2(message) {
+  let state = Array(16).fill(0n);
+  message.forEach((x, i) => {
+    state[i % 8] = (state[i % 8] + x) % M31;
+    if (i % 8 === 7) state = permutePoseidon2("m31", state);
+  });
+  return permutePoseidon2("m31", state)[0];
+}
+
+// Keyed by the name of the .cm file. MiMC and Rescue Prime have constants of their own there, so
+// no other implementation gives their hashes.
+export const CAIRO = {
+  sha256: { input: "u32", hash: wordHash(sha256, "BE") },
+  // What sha256.cm answers without the padding that it expects from its caller.
+  sha256_unpadded: { input: "u32", hash: wordHash(sha256Unpadded, "BE") },
+  blake2s: { input: "u32", hash: wordHash(blake2s256, "LE") },
+  blake3: { input: "u32", hash: wordHash(digest(blake3), "LE") },
+  keccak256: { input: "u32", hash: wordHash(keccak256, "LE") },
+  poseidon2: { input: "m31", hash: one(m31Poseidon2) },
 };
