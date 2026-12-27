@@ -1,5 +1,7 @@
 #[path = "../../mopro-example-app/tests/groth16/cases.rs"]
 mod cases;
+#[path = "../../mopro-example-app/tests/groth16/known_failures.rs"]
+mod known_failures;
 
 use cairo_m_common::{InputValue, Program, abi_codec::CairoMValue};
 use cairo_m_compiler::{CompilerOptions, compile_cairo};
@@ -35,19 +37,14 @@ fn check(case: &[String]) -> Result<String, String> {
     let known = KNOWN_FAILURES
         .iter()
         .find(|(listed, _)| listed == name || *listed == program);
-    match (check_program(program, case), known) {
-        (Ok(()), Some((listed, _))) => {
-            Err(format!("it works now: delete {listed} from KNOWN_FAILURES"))
+    let result = check_program(program, case).map(|()| {
+        if HASH_NOT_COMPARED.contains(&program) {
+            "PASS, hash not compared: no independent implementation".to_string()
+        } else {
+            "PASS".to_string()
         }
-        (Ok(()), None) if HASH_NOT_COMPARED.contains(&program) => {
-            Ok("PASS, hash not compared: no independent implementation".to_string())
-        }
-        (Ok(()), None) => Ok("PASS".to_string()),
-        (Err(failure), Some((_, expected))) if failure.contains(expected) => {
-            Ok(format!("KNOWN FAILURE {failure}"))
-        }
-        (Err(failure), _) => Err(failure),
-    }
+    });
+    known_failures::allow(result, known)
 }
 
 fn check_program(program: &str, case: &[String]) -> Result<(), String> {

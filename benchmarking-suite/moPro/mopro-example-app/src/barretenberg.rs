@@ -26,7 +26,7 @@ const DISABLE_ZK: bool = false;
 /// - `on_chain = true`: Uses Keccak hash for Solidity verifier compatibility
 /// - `on_chain = false`: Uses Poseidon hash for better performance
 #[uniffi::export]
-pub(crate) fn generate_barretenberg_proof(
+pub fn generate_barretenberg_proof(
     circuit_path: String,
     srs_path: Option<String>,
     inputs: Vec<String>,
@@ -54,7 +54,7 @@ pub(crate) fn generate_barretenberg_proof(
 /// - `on_chain = true`: Verifies Keccak-based proof (Solidity compatible)
 /// - `on_chain = false`: Verifies Poseidon-based proof (performance optimized)
 #[uniffi::export]
-pub(crate) fn verify_barretenberg_proof(
+pub fn verify_barretenberg_proof(
     circuit_path: String,
     proof: Vec<u8>,
     on_chain: bool,
@@ -80,7 +80,7 @@ pub(crate) fn verify_barretenberg_proof(
 /// - `on_chain = true`: Uses Keccak hash for Solidity verifier compatibility
 /// - `on_chain = false`: Uses Poseidon hash for better performance
 #[uniffi::export]
-pub(crate) fn get_barretenberg_verification_key(
+pub fn get_barretenberg_verification_key(
     circuit_path: String,
     srs_path: Option<String>,
     on_chain: bool,
@@ -107,7 +107,7 @@ fn load_circuit(circuit_path: String, srs_path: Option<String>) -> Result<String
 }
 
 /// Reads and extracts the bytecode from a Noir circuit JSON manifest.
-fn get_bytecode(circuit_path: String) -> Result<String, String> {
+pub fn get_bytecode(circuit_path: String) -> Result<String, String> {
     let circuit_txt = std::fs::read_to_string(&circuit_path)
         .map_err(|e| format!("Failed to read circuit file '{}': {}", circuit_path, e))?;
     let circuit: serde_json::Value = serde_json::from_str(&circuit_txt)
