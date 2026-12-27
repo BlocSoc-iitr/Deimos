@@ -8921,23 +8921,8 @@
     }
   ],
   "entrypoints": {
-    "not32": {
-      "pc": 98,
-      "params": [
-        {
-          "name": "arg0",
-          "ty": "U32"
-        }
-      ],
-      "returns": [
-        {
-          "name": "ret0",
-          "ty": "U32"
-        }
-      ]
-    },
-    "shl32": {
-      "pc": 15,
+    "shr32": {
+      "pc": 0,
       "params": [
         {
           "name": "arg0",
@@ -8966,6 +8951,21 @@
               "size": 50
             }
           }
+        }
+      ]
+    },
+    "not32": {
+      "pc": 98,
+      "params": [
+        {
+          "name": "arg0",
+          "ty": "U32"
+        }
+      ],
+      "returns": [
+        {
+          "name": "ret0",
+          "ty": "U32"
         }
       ]
     },
@@ -9021,8 +9021,8 @@
         }
       ]
     },
-    "shr32": {
-      "pc": 0,
+    "shl32": {
+      "pc": 15,
       "params": [
         {
           "name": "arg0",
@@ -9068,7 +9068,7 @@
     }
   },
   "metadata": {
-    "compiled_at": "2026-12-27T19:28:34.586258912+00:00",
+    "compiled_at": "2026-12-27T21:39:49.273294270+00:00",
     "compiler_version": "0.1.0-alpha.1"
   }
 }

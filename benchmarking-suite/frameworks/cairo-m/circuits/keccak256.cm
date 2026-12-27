@@ -250,10 +250,6 @@ fn keccak256_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u3
     keccak_f(state);
 
     // Squeeze: return first 256 bits = first 8 u32 words (4 lanes)
-    let out: [u32; 8] = [
-        state[0], state[1], state[2], state[3],
-        state[4], state[5], state[6], state[7]
-    ];
-    return (out[0], out[1], out[2], out[3], out[4], out[5], out[6], out[7]);
+    return (state[0], state[1], state[2], state[3], state[4], state[5], state[6], state[7]);
 }
 

@@ -47,14 +47,14 @@ pub fn prove(program_json: &str, inputs_json: &str, entrypoint: &str) -> Result<
         range.end += arrays;
     }
 
-    let segment = runner_output
+    let first_segment = runner_output
         .vm
         .segments
         .into_iter()
         .next()
         .ok_or_else(|| anyhow::anyhow!("Cairo runner produced no memory segments"))?;
-    let mut prover_input =
-        import_from_runner_output(segment, ranges).context("Failed to import runner output")?;
+    let mut prover_input = import_from_runner_output(first_segment, ranges)
+        .context("Failed to import runner output")?;
 
     let proof = prove_cairo_m::<Blake2sMerkleChannel>(&mut prover_input, None)
         .context("Failed to generate proof")?;
