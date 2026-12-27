@@ -138,6 +138,18 @@ cargo test -p mopro-example-app --test groth16 -- sha256_16
 cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
 ```
 
+### Barretenberg circuits
+
+Proves and verifies every Barretenberg circuit in the app, with the app's files, inputs and mode, and compares each hash with an independent implementation. It needs `dart` (on `PATH`, or set `$DART`), but no keys. GitHub runs it on every PR that can change its result, and on `dev` after each merge.
+
+```sh
+cargo test -p mopro-example-app --test barretenberg
+# one circuit
+cargo test -p mopro-example-app --test barretenberg -- sha256_bytes_16
+```
+
+### Expected hashes
+
 The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input, record them again:
 
 ```sh
@@ -145,6 +157,21 @@ cd ../../frameworks/circuit-tests
 npm ci
 node record.mjs
 ```
+
+### Cairo-M programs
+
+Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
+
+```sh
+cargo test --test cairo
+# the smallest size of every program
+cargo test --test cairo -- smallest
+# one program, or one size of it
+cargo test --test cairo -- blake2s
+cargo test --test cairo -- blake2s/16u
+```
+
+`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation. `KNOWN_FAILURES` names those that don't work yet, with the failure each must show. They don't fail the run until they fail in another way or start to work.
 
 Run wasm tests with `wasm-pack`
 

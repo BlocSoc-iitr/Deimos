@@ -109,8 +109,8 @@ component main {public[in]} = HashBench(32);`}
           <li><strong>Library:</strong> hash-circuits</li>
           <li><strong>Constraints:</strong>
             <ul className="list-disc ml-6 mt-2">
-              <li>Non-linear: 11,904</li>
-              <li>Linear: 65</li>
+              <li>Non-linear: 12,163</li>
+              <li>Linear: 67</li>
             </ul>
           </li>
           <li><strong>Note:</strong> Minimal multiplicative complexity hash function for ZK applications.</li>

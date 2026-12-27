@@ -77,7 +77,6 @@ flutter:
     - inputs/u32/
     - inputs/cairo_input.json
     - assets/cairo-m/
-    - assets/cairo_input.json
     - assets/provekit/
 
   # An image asset can refer to one or more resolution-specific "variants", see

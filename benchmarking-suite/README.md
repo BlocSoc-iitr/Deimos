@@ -22,7 +22,7 @@ benchmarking-suite/
     │       └── stubs.rs          # Feature-gated FFI stubs
     ├── cairo-m-prover/       # Cairo-M STARK prover library
     ├── provekit-wrapper/     # ProveKit prover wrapper
-    └── risc0-circuit/        # RISC0 zkVM guest + host
+    └── risc0-circuit/        # RISC0 zkVM guest program
 ```
 
 ## Backends
@@ -84,7 +84,7 @@ node record.mjs                  # after changing references.mjs or an input of 
 
 New circuits are found by themselves: a `.circom` file with `component main`, or a `Nargo.toml` of type `bin`. A new size of an existing hash usually needs nothing. A new hash needs an entry in `references.mjs`, keyed by its folder, taken from a library or the hash's specification and never from the circuit; without one the run fails with "no reference".
 
-`record.mjs` writes the hashes of the app's input files to `app-hashes.json`. The Rust tests of Groth16, IMP1 and ProveKit compare with those.
+`record.mjs` writes the hashes of the app's input files to `app-hashes.json`. The Rust tests of Groth16, Barretenberg, IMP1, ProveKit, RISC Zero and Cairo-M compare with those.
 
 A hint is tested by changing what it returns and checking that the circuit then refuses or still gives the right answer. This works for:
 
