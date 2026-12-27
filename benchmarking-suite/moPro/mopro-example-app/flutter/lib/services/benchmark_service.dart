@@ -143,9 +143,8 @@ class BenchmarkService {
 
   Future<Uint8List> _generateBarretenbergProof(String algorithm, String inputName, InputData inputData) async {
     final settings = await CircuitUtils.getNoirSettings(_moproFlutter, algorithm, inputName);
-    final noirInputs = CircuitUtils.inputDataToNoirInput(inputData.values, settings.targetInputSize);
     return await _moproFlutter.generateBarretenbergProof(
-      settings.circuitPath, settings.srsPath, noirInputs, settings.onChain, settings.vk, false
+      settings.circuitPath, settings.srsPath, inputData.values, settings.onChain, settings.vk, false
     );
   }
 

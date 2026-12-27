@@ -690,12 +690,10 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Future<String> _generateBarretenbergProof(MoproFlutter plugin) async {
-    // Get input data and convert to Barretenberg format
     final inputData = _getInputDataForAlgorithm();
     
     // Get the appropriate circuit path and settings
     final settings = await CircuitUtils.getNoirSettings(plugin, widget.algorithm, widget.selectedInputName);
-    final List<String> noirInputs = CircuitUtils.inputDataToNoirInput(inputData, settings.targetInputSize);
     
     final stopwatch = Stopwatch()..start();
 
@@ -703,7 +701,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final proof = await plugin.generateBarretenbergProof(
       settings.circuitPath,
       settings.srsPath,
-      noirInputs,
+      inputData,
       settings.onChain,
       settings.vk,
       false // lowMemoryMode
