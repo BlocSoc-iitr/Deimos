@@ -129,7 +129,6 @@ fn number(value: &CairoMValue) -> String {
     }
 }
 
-/// Cairo-M stores a u32 as two cells, the low 16 bits first.
 fn cells(value: &CairoMValue) -> Vec<Option<QM31>> {
     let cells = match value {
         CairoMValue::Felt(number) => vec![*number],
