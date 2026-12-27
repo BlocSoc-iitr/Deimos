@@ -446,11 +446,7 @@ mod cairo_tests {
 
     #[test]
     fn test_cairo_prove_verify_sha256() {
-        let inputs_json = r#"[
-            [1633837952, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24],
-            1
-        ]"#
-        .to_string();
+        let inputs_json = "[[1633837924], 1]".to_string();
 
         let program_json = fs::read_to_string("flutter/assets/cairo-m/cairo_sha256.json")
             .expect("Failed to read cairo_sha256.json");

@@ -18,12 +18,12 @@ struct Program {
 }
 
 const PROGRAMS: [Program; 7] = [
-    // The padded block of "abc".
+    // "abcd" in a big-endian word.
     Program {
         title: "SHA-256",
         file: "sha256",
         entrypoint: "sha256_hash",
-        message: &[0x61626380, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x18],
+        message: &[0x61626364],
         rest: &[1],
     },
     // "abc" in a big-endian word.
