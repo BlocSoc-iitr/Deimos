@@ -1,4 +1,4 @@
-use std::{process::ExitCode, time::Instant};
+use std::{env, process::ExitCode, time::Instant};
 
 pub fn add(results: &mut Vec<(String, String)>, name: &str, line: String) {
     println!("{name:<32} {line}");
@@ -23,7 +23,14 @@ pub fn finish(results: &[(String, String)], start: Instant) -> ExitCode {
         failed.len(),
         start.elapsed().as_secs_f64()
     );
-    for (title, names) in [("known failures", &known), ("failed", &failed)] {
+    // GitHub shows such a line on the check itself.
+    let on_github = env::var_os("GITHUB_ACTIONS").is_some();
+    let failed_title = if on_github {
+        "::error::failed"
+    } else {
+        "failed"
+    };
+    for (title, names) in [("known failures", &known), (failed_title, &failed)] {
         if !names.is_empty() {
             println!("{title}: {}", names.join(", "));
         }
