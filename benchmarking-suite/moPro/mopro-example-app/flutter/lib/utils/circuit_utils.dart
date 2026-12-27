@@ -1,54 +1,18 @@
 import 'dart:typed_data';
-import 'package:flutter/services.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
 import 'circuit_registry.dart';
 
 class CircuitUtils {
   static final Map<String, Uint8List> _noirVerificationKeys = {};
 
-  static List<String> inputDataToNoirInput(List<String> inputData, int targetSize) {
-    final paddedData = List<String>.from(inputData);
-    while (paddedData.length < targetSize) paddedData.add('0');
-    return paddedData.take(targetSize).toList();
-  }
-
-  static Future<({String circuitPath, String srsPath, bool onChain, Uint8List vk, int targetInputSize})> getNoirSettings(
+  static Future<({String circuitPath, String srsPath, bool onChain, bool lowMemoryMode, Uint8List vk})> getNoirSettings(
     MoproFlutter plugin,
     String algorithm, 
     String inputName,
   ) async {
-    final circuitName = CircuitRegistry.noirName(algorithm, inputName);
-    final suffix = inputName.split(' ').last.replaceAll('f', '');
-    final rawInputSize = int.tryParse(suffix) ?? 0;
-    
-    int targetInputSize;
-    String assetPath = 'assets/barretenberg/$circuitName.json';
-    String srsPath = 'assets/barretenberg/$circuitName.srs';
-    bool onChain = true;
-    String? vkAssetPath;
-
-    if (['SHA256', 'Keccak256', 'Blake2', 'Blake3', 'Pedersen'].contains(algorithm)) {
-      targetInputSize = rawInputSize <= 16 ? 16 : (rawInputSize <= 32 ? 32 : (rawInputSize <= 64 ? 64 : (rawInputSize <= 128 ? 128 : (rawInputSize <= 256 ? 256 : (rawInputSize <= 512 ? 512 : 1024)))));
-      if (algorithm == 'Pedersen') {
-        assetPath = 'assets/pedersen.json'; srsPath = 'assets/pedersen.srs'; vkAssetPath = 'assets/pedersen.vk';
-      }
-    } else {
-      targetInputSize = rawInputSize <= 1 ? 1 : (rawInputSize <= 2 ? 2 : (rawInputSize <= 3 ? 3 : (rawInputSize <= 5 ? 5 : (rawInputSize <= 9 ? 9 : (rawInputSize <= 17 ? 17 : 34)))));
-      onChain = algorithm != 'Poseidon' && algorithm != 'Poseidon2';
-    }
-
-    final cacheKey = '$assetPath|$srsPath|$onChain';
-    if (_noirVerificationKeys.containsKey(cacheKey)) {
-      return (circuitPath: assetPath, srsPath: srsPath, onChain: onChain, vk: _noirVerificationKeys[cacheKey]!, targetInputSize: targetInputSize);
-    }
-
-    Uint8List? vk;
-    if (vkAssetPath != null) {
-      try { vk = (await rootBundle.load(vkAssetPath)).buffer.asUint8List(); } catch (_) {}
-    }
-    vk ??= await plugin.getBarretenbergVerificationKey(assetPath, srsPath, onChain, false);
-    _noirVerificationKeys[cacheKey] = vk;
-
-    return (circuitPath: assetPath, srsPath: srsPath, onChain: onChain, vk: vk, targetInputSize: targetInputSize);
+    final (:circuitPath, :srsPath, :onChain, :lowMemoryMode) = CircuitRegistry.barretenbergSettings(algorithm, inputName);
+    final vk = _noirVerificationKeys[circuitPath] ??=
+        await plugin.getBarretenbergVerificationKey(circuitPath, srsPath, onChain, lowMemoryMode);
+    return (circuitPath: circuitPath, srsPath: srsPath, onChain: onChain, lowMemoryMode: lowMemoryMode, vk: vk);
   }
 }

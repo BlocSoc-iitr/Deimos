@@ -13,6 +13,12 @@ harness = false
 test = false
 required-features = ["groth16"]
 
+[[test]]
+name = "barretenberg"
+harness = false
+test = false
+required-features = ["barretenberg"]
+
 # Adapters for different proof systems
 [features]
 default = ["groth16", "cairo_m", "barretenberg", "provekit"]
@@ -71,8 +77,6 @@ rust-rapidsnark = { version = "0.1", optional = true }
 
 
 [dev-dependencies]
-mopro-ffi = { version = "0.3.1", features = ["uniffi-tests"] }
-
 # ==============================================================================
 # GROTH16 (CIRCOM) DEV DEPENDENCIES
 # ==============================================================================
@@ -83,3 +87,4 @@ serde_json = "1.0.94"
 # BARRETENBERG (NOIR) DEV DEPENDENCIES
 # ==============================================================================
 serial_test = "3.0.0"
+num-bigint = "0.4.0"
