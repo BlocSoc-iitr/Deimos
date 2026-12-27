@@ -597,18 +597,27 @@ Verify:
 
 Structurally different from all other proof systems — it proves **arbitrary program execution**, not a fixed circuit.
 
-**Guest program** (`risc0-circuit/src/main.rs`):
+**Guest program** (`risc0-circuit/methods/guest/src/main.rs`): hashes the message with SHA256 and makes only the hash public:
 ```rust
 fn main() {
-    let input: u32 = env::read();
-    let output = input * input;   // (or any computation)
-    env::commit(&output);
+    let mut message = Vec::new();
+    env::stdin().read_to_end(&mut message).unwrap();
+    env::commit_slice(Impl::hash_bytes(&message).as_bytes());
 }
 ```
 
-**Build**: `risc0-build` (in `risc0-circuit/build.rs`) compiles the guest to RISC-V ELF and embeds it at compile time:
+**The built-in SHA256 speed-up is used**: `risc0_zkvm::sha::Impl` runs on the zkVM's SHA256 circuit instead of plain RISC-V instructions. On a 16-core server, compared with the `sha2` crate in the guest:
+
+| Message | Built-in SHA256 | `sha2` crate |
+|---|---|---|
+| 16 bytes | 4.7 s, 309 MB | 9.9 s, 602 MB |
+| 512 bytes | 4.8 s, 309 MB | 19.4 s, 1183 MB |
+
+RISC Zero rounds the work up to a power of two, so 16 to 512 bytes take the same time and memory, and 1024 bytes take about twice as much (602 MB).
+
+**Build**: `risc0-build` (in `risc0-circuit/methods/build.rs`) compiles the guest to RISC-V ELF and embeds it at compile time:
 ```rust
-// risc0-circuit/build.rs
+// risc0-circuit/methods/build.rs
 risc0_build::embed_methods();
 // → generates: methods/src/lib.rs with:
 //   pub const RISC0_CIRCUIT_ELF: &[u8] = include_bytes!("...");
@@ -617,8 +626,8 @@ risc0_build::embed_methods();
 
 **Runtime**:
 ```rust
-pub fn risc0_prove(input: u32) -> Result<Risc0ProofOutput, Risc0Error> {
-    let env = ExecutorEnv::builder().write(&input)?.build()?;
+pub fn risc0_prove(message: Vec<u8>) -> Result<Risc0ProofOutput, Risc0Error> {
+    let env = ExecutorEnv::builder().write_slice(&message).build()?;
     let prover = default_prover();   // RISC0 STARK prover
     let receipt = prover.prove(env, RISC0_CIRCUIT_ELF)?;
     let receipt_bytes = bincode::serialize(&receipt)?;
@@ -628,12 +637,11 @@ pub fn risc0_prove(input: u32) -> Result<Risc0ProofOutput, Risc0Error> {
 pub fn risc0_verify(receipt_bytes: Vec<u8>) -> Result<Risc0VerifyOutput, Risc0Error> {
     let receipt: Receipt = bincode::deserialize(&receipt_bytes)?;
     receipt.verify(RISC0_CIRCUIT_ID)?;
-    let output_value: u32 = receipt.journal.decode()?;
-    Ok(Risc0VerifyOutput { is_valid: true, output_value })
+    Ok(Risc0VerifyOutput { is_valid: true, output: receipt.journal.bytes })
 }
 ```
 
-**FFI types**: `input: u32` (passed as `Int` in Kotlin/Swift), `receipt: Vec<u8>` (bincode-serialized STARK receipt, several KB).
+**FFI types**: `message: Vec<u8>`, `output: Vec<u8>` (the hash), `receipt: Vec<u8>` (bincode-serialized STARK receipt, several KB).
 
 ### 5.5 Cairo-M
 
@@ -751,7 +759,7 @@ class CircomProofResult {
 
 class Halo2ProofResult { final Uint8List proof, inputs; }
 class Risc0ProofOutput  { final Uint8List receipt; }
-class Risc0VerifyOutput { final bool isValid; final int outputValue; }
+class Risc0VerifyOutput { final bool isValid; final Uint8List output; }
 class CairoProofOutput  { final Uint8List proof; }
 class ProveKitProofOutput { final Uint8List proof; }
 ```
@@ -838,7 +846,7 @@ All backends in this workspace are named after their **proving system**, not the
 | `barretenberg` | UltraHonk (Barretenberg) | Noir | `src/barretenberg.rs` |
 | `cairo_m` | STARKs / Stwo | Cairo-M | `cairo-m-prover/src/lib.rs` |
 | `provekit` | ProveKit | Noir (accelerated) | `provekit-wrapper/src/lib.rs` |
-| `risc0` | RISC0 zkVM | RISC-V assembly | `risc0-circuit/src/main.rs` |
+| `risc0` | RISC0 zkVM | Rust (RISC-V) | `risc0-circuit/methods/guest/src/main.rs` |
 
 **Rationale**: a circuit language can target multiple proving systems (e.g. Noir compiles to both Barretenberg UltraHonk and ProveKit). Naming by proving system makes the backend identity unambiguous.
 

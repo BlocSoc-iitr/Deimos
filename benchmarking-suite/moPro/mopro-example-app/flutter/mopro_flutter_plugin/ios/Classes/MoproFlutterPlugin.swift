@@ -91,10 +91,10 @@ public class MoproFlutterPlugin: NSObject, FlutterPlugin {
       return try verifyBarretenbergProof(
         circuitPath: arg("circuitPath"), proof: bytes("proof"), onChain: arg("onChain"), vk: bytes("vk"), lowMemoryMode: arg("lowMemoryMode"))
     case "generateRisc0Proof":
-      return ["receipt": FlutterStandardTypedData(bytes: try risc0Prove(input: UInt32(arg("input") as Int)).receipt)]
+      return ["receipt": FlutterStandardTypedData(bytes: try risc0Prove(message: bytes("message")).receipt)]
     case "verifyRisc0Proof":
       let r = try risc0Verify(receiptBytes: bytes("receiptBytes"))
-      return ["isValid": r.isValid, "outputValue": Int(r.outputValue)]
+      return ["isValid": r.isValid, "output": FlutterStandardTypedData(bytes: r.output)]
     case "generateCairoProof":
       return ["proof": FlutterStandardTypedData(bytes: try cairoProve(
         programJson: arg("programJson"), inputsJson: arg("inputsJson"), entrypoint: arg("entrypoint")).proof)]

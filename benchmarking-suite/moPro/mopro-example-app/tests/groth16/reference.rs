@@ -1,7 +1,7 @@
 mod hashes;
 pub use hashes::input_values;
 
-const KNOWN_FAILURES: [(&str, &str); 2] = [("rescue-prime", "#171"), ("anemoi", "#172")];
+const KNOWN_FAILURES: [(&str, &str); 1] = [("anemoi", "#172")];
 
 pub fn check(
     circuits: &str,

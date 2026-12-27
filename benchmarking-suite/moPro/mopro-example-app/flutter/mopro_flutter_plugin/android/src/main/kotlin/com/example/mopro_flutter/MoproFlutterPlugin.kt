@@ -188,10 +188,10 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
             result.success(res)
 
         } else if (call.method== "generateRisc0Proof") {
-            val input = call.arg<Int>("input")
+            val message = call.arg<ByteArray>("message")
 
             try {
-                val res = risc0Prove(input.toUInt())
+                val res = risc0Prove(message)
                 val resultMap = mapOf(
                     "receipt" to res.receipt
                 )
@@ -207,7 +207,7 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
                 val res = risc0Verify(receiptBytes)
                 val resultMap = mapOf(
                     "isValid" to res.isValid,
-                    "outputValue" to res.outputValue.toInt()
+                    "output" to res.output
                 )
                 result.success(resultMap)
             } catch (e: Exception) {
