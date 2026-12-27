@@ -8,7 +8,7 @@ void main() {
     for (final algorithm in CircuitRegistry.circuits[system]!) {
       for (final inputName in CircuitRegistry.inputsFor(system, algorithm)) {
         stdout.writeln([
-          system,
+          '${CircuitRegistry.groth16Name(algorithm, inputName)}/$system',
           CircuitRegistry.zkeyPath(algorithm, inputName),
           CircuitRegistry.inputPath(inputName),
         ].join('\t'));

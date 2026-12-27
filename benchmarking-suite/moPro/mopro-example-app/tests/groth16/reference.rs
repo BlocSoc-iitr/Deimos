@@ -3,15 +3,18 @@ pub use hashes::input_values;
 
 const KNOWN_FAILURES: [(&str, &str); 1] = [("rescue-prime", "#171")];
 
-pub fn check(family: &str, values: &[String], public_signals: &[String]) -> Result<String, String> {
-    let hash = hashes::hash("circom", family, values)?;
-    if public_signals.len() != hash.len() + values.len()
-        || public_signals[hash.len()..] != values[..]
+pub fn check(
+    circuits: &str,
+    family: &str,
+    values: &[String],
+    public_signals: &[String],
+) -> Result<String, String> {
+    let hash = hashes::hash(circuits, family, values)?;
+    let public_input = if circuits == "circom" { values } else { &[] };
+    if public_signals.len() != hash.len() + public_input.len()
+        || public_signals[hash.len()..] != *public_input
     {
-        return Err(
-            "the public signals are not the hash followed by the values in the input file"
-                .to_string(),
-        );
+        return Err("the public signals are not the hash followed by the public input".to_string());
     }
     let matches = public_signals[..hash.len()] == hash[..];
     let known = KNOWN_FAILURES.iter().find(|(known, _)| *known == family);
