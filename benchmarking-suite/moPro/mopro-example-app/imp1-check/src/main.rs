@@ -238,7 +238,7 @@ fn check(name: &str, input: &str, outcome: &Outcome) -> Result<String, String> {
     let json = fs::read_to_string(flutter().join(input))
         .map_err(|e| format!("cannot read {input}: {e}"))?;
     let values = reference::input_values(&json).map_err(|e| format!("{input}: {e}"))?;
-    let line = reference::check(family, &values, public_signals)?;
+    let line = reference::check("circom", family, &values, public_signals)?;
     if !verified {
         return Err("the proof does not verify".to_string());
     }

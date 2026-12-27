@@ -20,6 +20,8 @@ List<String> _files(String framework, String algorithm, String input) {
     case 'barretenberg':
       final name = CircuitRegistry.noirName(algorithm, input);
       return ['assets/barretenberg/$name.json', 'assets/barretenberg/$name.srs'];
+    case 'cairo':
+      return [CircuitRegistry.cairoSettings(algorithm, []).programPath];
     default:
       return [];
   }

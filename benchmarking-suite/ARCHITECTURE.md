@@ -80,7 +80,7 @@ A deep-dive into how ZK proving on mobile works: from circuit compilation throug
      test-vectors/circom/*.zkey  *.wasm   (groth16 circuits)
      test-vectors/noir/*.json  *.srs  *.vk  (barretenberg circuits)
      test-vectors/provekit/*.pkp  *.pkv     (provekit keys)
-     test-vectors/cairo-m/*.json            (cairo_m programs)
+     flutter/assets/cairo-m/*.json          (cairo_m programs)
 ```
 
 ---
@@ -652,7 +652,7 @@ pub fn cairo_prove(program_json: String, inputs_json: String)
     -> Result<CairoProofOutput, CairoError>
 ```
 
-**Circuit format**: `test-vectors/cairo-m/cairo_sha256.json` — Cairo program in JSON.
+**Circuit format**: `flutter/assets/cairo-m/cairo_sha256.json` — Cairo program in JSON.
 **FFI type**: `proof: Vec<u8>` raw STARK proof bytes.
 
 ### 5.6 ProveKit
@@ -783,11 +783,12 @@ test-vectors/
 │   ├── noir_multiplier2.json      Circuit (ACIR bytecode embedded as "bytecode" field)
 │   ├── noir_multiplier2.srs       KZG SRS for Barretenberg
 │   └── noir_multiplier2.vk        Verification key bytes
-├── cairo-m/
-│   └── cairo_sha256.json          Cairo program JSON
 └── provekit/
     ├── mimc_field_1.pkp           Prover key
     └── mimc_field_1.pkv           Verifier key
+
+flutter/assets/cairo-m/
+└── cairo_{program}.json           Cairo program JSON
 
 inputs/
 ├── bytes/input{16,32,...,1028}.json      {"name":..., "in": ["0","1",...]}
