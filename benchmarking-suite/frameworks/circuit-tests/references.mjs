@@ -291,11 +291,10 @@ function m31Poseidon2(message) {
   return permutePoseidon2("m31", state)[0];
 }
 
-// Keyed by the name of the .cm file. MiMC and Rescue Prime have constants of their own there, so
-// no other implementation gives their hashes.
+// MiMC and Rescue Prime are missing: their .cm files have constants of their own, so no other
+// implementation gives their hashes.
 export const CAIRO = {
   sha256: { input: "u32", hash: wordHash(sha256, "BE") },
-  // What sha256.cm answers without the padding that it expects from its caller.
   sha256_unpadded: { input: "u32", hash: wordHash(sha256Unpadded, "BE") },
   blake2s: { input: "u32", hash: wordHash(blake2s256, "LE") },
   blake3: { input: "u32", hash: wordHash(digest(blake3), "LE") },

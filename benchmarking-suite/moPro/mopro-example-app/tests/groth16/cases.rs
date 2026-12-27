@@ -87,7 +87,6 @@ fn app_cases(system: &str) -> Vec<Vec<String>> {
     cases
 }
 
-/// The name without its last number, which is the size.
 fn without_size(name: &str) -> (String, String) {
     let is_digit = |c: char| c.is_ascii_digit();
     let end = name.rfind(is_digit).unwrap() + 1;

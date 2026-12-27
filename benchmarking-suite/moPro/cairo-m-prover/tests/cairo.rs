@@ -10,7 +10,6 @@ use cases::reference;
 use std::{fs, path::Path, process::ExitCode, sync::Arc};
 use stwo_prover::core::{fields::m31::M31, vcs::blake2_merkle::Blake2sMerkleHasher};
 
-/// Their constants are their own, so no other implementation gives the same hash.
 const HASH_NOT_COMPARED: [&str; 2] = ["mimc", "rescue_prime"];
 
 const UNPADDED: &str = "the hash is SHA-256 without its padding";
@@ -18,7 +17,7 @@ const INCOMPLETE: &str = "the proof leaves out the end of the run";
 const NOT_VERIFIED: &str = "the proof does not verify";
 const NOT_RUN: &str = "Cannot project value at address 0";
 
-/// A program or one of its sizes, and the failure it must show. One size goes before its program.
+/// The first match counts, so one size goes before its whole program.
 const KNOWN_FAILURES: [(&str, &str); 13] = [
     ("sha256", UNPADDED),
     ("keccak256/256u", INCOMPLETE),
