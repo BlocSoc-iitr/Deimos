@@ -452,7 +452,7 @@ mod cairo_tests {
         ]"#
         .to_string();
 
-        let program_json = fs::read_to_string("test-vectors/cairo-m/cairo_sha256.json")
+        let program_json = fs::read_to_string("flutter/assets/cairo-m/cairo_sha256.json")
             .expect("Failed to read cairo_sha256.json");
 
         println!("Generating proof...");

@@ -21,6 +21,8 @@ To run the full pipeline (Compile → Run → Prove → Verify):
 cargo run
 ```
 
+This also writes the programs into the app, in `moPro/mopro-example-app/flutter/assets/cairo-m`. Run it after every change to a source, and then the [test of the app's programs](../../moPro/mopro-example-app/README.md#cairo-m-programs), which fails when a program in the app is older than its source.
+
 ### What happens under the hood?
 
 1.  **Compilation**:

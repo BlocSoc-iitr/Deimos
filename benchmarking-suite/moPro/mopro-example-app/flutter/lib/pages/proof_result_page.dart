@@ -1044,61 +1044,14 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
   }
 
   Future<String> _generateCairoProof(MoproFlutter plugin) async {
-    // Generate inputs dynamically based on the algorithm
-    String inputsJson;
-    String entrypoint = "main";
-    String programPath = "assets/cairo-m/cairo_sha256.json"; // default
+    final settings = CircuitRegistry.cairoSettings(widget.algorithm, _getInputDataForAlgorithm());
 
-    final inputData = _getInputDataForAlgorithm();
-    final algorithmLower = widget.algorithm.toLowerCase();
-
-    if (algorithmLower == "sha256") {
-      entrypoint = "sha256_hash";
-      programPath = "assets/cairo-m/cairo_sha256.json";
-      List<String> words = List.from(inputData);
-      while (words.length % 16 != 0 || words.isEmpty) {
-        words.add("0");
-      }
-      int numChunks = words.length ~/ 16;
-      inputsJson = '[[${words.join(', ')}], $numChunks]';
-    } else if (algorithmLower == "blake2s256" || algorithmLower == "blake2s") {
-      entrypoint = "blake2s_hash";
-      programPath = "assets/cairo-m/cairo_blake2s.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "blake3") {
-      entrypoint = "blake3_hash";
-      programPath = "assets/cairo-m/cairo_blake3.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "keccak256") {
-      entrypoint = "keccak256_hash";
-      programPath = "assets/cairo-m/cairo_keccak256.json";
-      int numBytes = inputData.length * 4;
-      inputsJson = '[[${inputData.join(', ')}], $numBytes]';
-    } else if (algorithmLower == "mimc") {
-      entrypoint = "multi_mimc7";
-      programPath = "assets/cairo-m/cairo_mimc.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}, 0]';
-    } else if (algorithmLower == "poseidon2" || algorithmLower == "poseidon") {
-      entrypoint = "poseidon2_hash";
-      programPath = "assets/cairo-m/cairo_poseidon2.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}]';
-    } else if (algorithmLower == "rescueprime") {
-      entrypoint = "rescue_prime_hash";
-      programPath = "assets/cairo-m/cairo_rescue_prime.json";
-      inputsJson = '[[${inputData.join(', ')}], ${inputData.length}]';
-    } else {
-      // Fallback
-      inputsJson = '[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], 1]'; 
-    }
-    
     final stopwatch = Stopwatch()..start();
 
     final proofResult = await plugin.generateCairoProof(
-      programPath,
-      inputsJson,
-      entrypoint
+      settings.programPath,
+      settings.inputsJson,
+      settings.entrypoint
     );
 
     stopwatch.stop();

@@ -12,6 +12,12 @@ on:
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/bytes/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/u32/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/m31_field/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/cairo-m/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/lib/utils/circuit_registry.dart'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/tool/cairo_circuits.dart'
+      - 'benchmarking-suite/frameworks/cairo-m/circuits/**'
       - '.github/workflows/rust.yml'
 
 permissions:
@@ -46,6 +52,23 @@ jobs:
           workspaces: benchmarking-suite/moPro
       - run: cargo test --locked
       - run: cargo test --locked --test groth16 --no-run
+
+  cairo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.35.7
+          cache: true
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: benchmarking-suite/moPro
+      - run: cargo test --locked --test cairo
 
   provekit-wrapper:
     runs-on: ubuntu-latest
