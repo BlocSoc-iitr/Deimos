@@ -1,6 +1,5 @@
-#[allow(dead_code)]
-#[path = "groth16/reference.rs"]
-mod reference;
+#[path = "groth16/hashes.rs"]
+mod hashes;
 
 use mopro_example_app::{risc0_prove, risc0_verify};
 use std::{fs, path::Path};
@@ -11,15 +10,15 @@ fn proves_the_sha256_of_every_message_and_rejects_changed_proofs() {
     let mut tested = 0;
     for file in fs::read_dir(inputs).unwrap() {
         let file = file.unwrap().path();
-        let values = reference::input_values(&fs::read_to_string(&file).unwrap()).unwrap();
-        let message = reference::to_bytes(&values).unwrap();
+        let values = hashes::input_values(&fs::read_to_string(&file).unwrap()).unwrap();
+        let message = values.iter().map(|v| v.parse().unwrap()).collect();
         let receipt = risc0_prove(message).unwrap().receipt;
 
         let result = risc0_verify(receipt.clone()).unwrap();
         assert!(result.is_valid);
         assert_eq!(
-            reference::bytes(&result.output),
-            reference::hash("sha256", &values).unwrap(),
+            result.output.iter().map(u8::to_string).collect::<Vec<_>>(),
+            hashes::hash("circom", "sha256", &values).unwrap(),
             "{}",
             file.display()
         );

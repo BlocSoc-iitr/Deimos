@@ -7,7 +7,7 @@ import type { ChartConfig } from '@/components/ui/chart'
 import { ChartContainer } from '@/components/ui/chart'
 import type { BenchmarkData } from '@/app/types'
 
-import { METRICS, type MetricConfig } from './metrics'
+import { median, METRICS, type MetricConfig } from './metrics'
 import { ChartCard, ChartTooltipBody, EmptyState, SeriesToggleLegend } from './shared'
 
 const LINE_MARGIN = { top: 20, right: 20, left: 20, bottom: 20 }
@@ -210,13 +210,7 @@ export function LineCharts({ data, hiddenProvers, colorMap, onToggle, unit, seri
           const point: LineDataPoint = { inputSize }
           for (const key of seriesKeys) {
             const vals = proverMap.get(key)
-            if (vals && vals.length > 0) {
-              const sorted = [...vals].sort((a, b) => a - b)
-              // median
-              point[key] = sorted[Math.floor(sorted.length / 2)]
-            } else {
-              point[key] = null
-            }
+            point[key] = vals ? median(vals) : null
           }
           return point
         })

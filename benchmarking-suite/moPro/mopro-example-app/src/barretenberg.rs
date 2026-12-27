@@ -18,6 +18,8 @@ use noir_rs::{
 
 use crate::MoproError;
 
+const DISABLE_ZK: bool = false;
+
 /// Generates a Barretenberg (UltraHonk) proof with automatic hash function selection.
 ///
 /// Automatically chooses the appropriate hash function based on the intended use case:
@@ -32,13 +34,18 @@ pub(crate) fn generate_barretenberg_proof(
     vk: Vec<u8>,
     low_memory_mode: bool,
 ) -> Result<Vec<u8>, MoproError> {
-    let res = if on_chain {
-        generate_barretenberg_proof_with_keccak(circuit_path, srs_path, inputs, false, vk, low_memory_mode)
-    } else {
-        generate_barretenberg_proof_with_poseidon(circuit_path, srs_path, inputs, vk, low_memory_mode)
+    let prove = || {
+        let bytecode = load_circuit(circuit_path, srs_path)?;
+        let witness = from_vec_str_to_witness_map(inputs.iter().map(|s| s.as_str()).collect())
+            .map_err(|e| format!("Witness map failed: {}", e))?;
+        if on_chain {
+            prove_ultra_honk_keccak(&bytecode, witness, vk, DISABLE_ZK, low_memory_mode)
+        } else {
+            prove_ultra_honk(&bytecode, witness, vk, low_memory_mode)
+        }
     };
-
-    res.map_err(|e| MoproError::BarretenbergError(format!("Generate Proof error: {}", e)))
+    prove()
+        .map_err(|e: String| MoproError::BarretenbergError(format!("Generate Proof error: {}", e)))
 }
 
 /// Verifies a Barretenberg (UltraHonk) proof with automatic hash function selection.
@@ -54,13 +61,18 @@ pub(crate) fn verify_barretenberg_proof(
     vk: Vec<u8>,
     low_memory_mode: bool,
 ) -> Result<bool, MoproError> {
-    if on_chain {
-        verify_barretenberg_proof_with_keccak(circuit_path, proof, false, vk, low_memory_mode)
-            .map_err(|e| MoproError::BarretenbergError(format!("Verify error: {}", e)))
-    } else {
-        verify_barretenberg_proof_with_poseidon(circuit_path, proof, vk, low_memory_mode)
-            .map_err(|e| MoproError::BarretenbergError(format!("Verify error: {}", e)))
-    }
+    // noir_rs has no low memory mode for verifying.
+    let _ = low_memory_mode;
+    let verify = || {
+        get_bytecode(circuit_path)?;
+        if on_chain {
+            verify_ultra_honk_keccak(proof, vk, DISABLE_ZK)
+        } else {
+            verify_ultra_honk(proof, vk)
+        }
+        .map_err(|e| format!("Verification failed: {}", e))
+    };
+    verify().map_err(|e| MoproError::BarretenbergError(format!("Verify error: {}", e)))
 }
 
 /// Generates a verification key with automatic hash function selection.
@@ -74,139 +86,24 @@ pub(crate) fn get_barretenberg_verification_key(
     on_chain: bool,
     low_memory_mode: bool,
 ) -> Result<Vec<u8>, MoproError> {
-    let res = if on_chain {
-        get_barretenberg_verification_keccak_key(circuit_path, srs_path, false, low_memory_mode)
-    } else {
-        get_barretenberg_verification_poseidon_key(circuit_path, srs_path, low_memory_mode)
-    };
-
-    res.map_err(|e| MoproError::BarretenbergError(format!("Get Verification Key error: {}", e)))
-}
-
-/// Generates a Barretenberg proof using Poseidon as oracle hash.
-///
-/// Uses the Poseidon hash function for better performance.
-/// Proofs generated with Poseidon cannot be verified on-chain with Solidity verifiers.
-///
-/// Use this for off-chain verification or when maximum performance is needed.
-fn generate_barretenberg_proof_with_poseidon(
-    circuit_path: String,
-    srs_path: Option<String>,
-    inputs: Vec<String>,
-    vk: Vec<u8>,
-    low_memory_mode: bool,
-) -> Result<Vec<u8>, String> {
-    let circuit_bytecode = get_bytecode(circuit_path)?;
-
-    setup_srs_from_bytecode(circuit_bytecode.as_str(), srs_path.as_deref(), false)
-        .map_err(|e| format!("SRS setup failed: {}", e))?;
-
-    let witness = from_vec_str_to_witness_map(inputs.iter().map(|s| s.as_str()).collect())
-        .map_err(|e| format!("Witness map failed: {}", e))?;
-
-    prove_ultra_honk(circuit_bytecode.as_str(), witness, vk, low_memory_mode)
-}
-
-/// Verifies a Barretenberg proof generated with Poseidon as oracle hash.
-///
-/// Cannot verify proofs intended for on-chain verification with Solidity verifiers.
-pub fn verify_barretenberg_proof_with_poseidon(
-    circuit_path: String,
-    proof: Vec<u8>,
-    vk: Vec<u8>,
-    _low_memory_mode: bool,
-) -> Result<bool, String> {
-    let _circuit_bytecode = get_bytecode(circuit_path)?;
-    verify_ultra_honk(proof, vk).map_err(|e| format!("Verification failed: {}", e))
-}
-
-/// Generates a verification key for Poseidon-based Barretenberg proofs.
-///
-/// This verification key can only be used to verify proofs generated
-/// with the Poseidon hash function (off-chain proofs).
-fn get_barretenberg_verification_poseidon_key(
-    circuit_path: String,
-    srs_path: Option<String>,
-    low_memory_mode: bool,
-) -> Result<Vec<u8>, String> {
-    let circuit_bytecode = get_bytecode(circuit_path)?;
-
-    setup_srs_from_bytecode(circuit_bytecode.as_str(), srs_path.as_deref(), false)
-        .map_err(|e| format!("SRS setup failed: {}", e))?;
-
-    get_ultra_honk_verification_key(circuit_bytecode.as_str(), low_memory_mode)
+    let get_key = || {
+        let bytecode = load_circuit(circuit_path, srs_path)?;
+        if on_chain {
+            get_ultra_honk_keccak_verification_key(&bytecode, DISABLE_ZK, low_memory_mode)
+        } else {
+            get_ultra_honk_verification_key(&bytecode, low_memory_mode)
+        }
         .map_err(|e| format!("VK generation failed: {}", e))
+    };
+    get_key()
+        .map_err(|e| MoproError::BarretenbergError(format!("Get Verification Key error: {}", e)))
 }
 
-/// Generates a Barretenberg proof using Keccak as oracle hash.
-///
-/// Uses the Keccak hash function which is required for generating proofs
-/// that can be verified on-chain with Solidity verifiers.
-///
-/// Use this when you need to verify proofs on Ethereum or other EVM chains.
-fn generate_barretenberg_proof_with_keccak(
-    circuit_path: String,
-    srs_path: Option<String>,
-    inputs: Vec<String>,
-    disable_zk: bool,
-    vk: Vec<u8>,
-    low_memory_mode: bool,
-) -> Result<Vec<u8>, String> {
-    let circuit_bytecode = get_bytecode(circuit_path)?;
-
-    setup_srs_from_bytecode(circuit_bytecode.as_str(), srs_path.as_deref(), false)
+fn load_circuit(circuit_path: String, srs_path: Option<String>) -> Result<String, String> {
+    let bytecode = get_bytecode(circuit_path)?;
+    setup_srs_from_bytecode(&bytecode, srs_path.as_deref(), false)
         .map_err(|e| format!("SRS setup failed: {}", e))?;
-
-    let witness = from_vec_str_to_witness_map(inputs.iter().map(|s| s.as_str()).collect())
-        .map_err(|e| format!("Witness map failed: {}", e))?;
-
-    prove_ultra_honk_keccak(
-        circuit_bytecode.as_str(),
-        witness,
-        vk,
-        disable_zk,
-        low_memory_mode,
-    )
-}
-
-/// Verifies a Barretenberg proof generated with Keccak as oracle hash.
-///
-/// Verifies proofs that were generated using the Keccak hash,
-/// which are compatible with Solidity verifiers for on-chain verification.
-fn verify_barretenberg_proof_with_keccak(
-    circuit_path: String,
-    proof: Vec<u8>,
-    disable_zk: bool,
-    vk: Vec<u8>,
-    _low_memory_mode: bool,
-) -> Result<bool, String> {
-    let _circuit_bytecode = get_bytecode(circuit_path)?;
-    verify_ultra_honk_keccak(proof, vk, disable_zk)
-        .map_err(|e| format!("Verification failed: {}", e))
-}
-
-/// Generates a verification key for Keccak-based Barretenberg proofs.
-///
-/// This verification key can be used to verify proofs generated with
-/// the Keccak hash function, and is compatible with Solidity verifiers
-/// for on-chain verification.
-fn get_barretenberg_verification_keccak_key(
-    circuit_path: String,
-    srs_path: Option<String>,
-    disable_zk: bool,
-    low_memory_mode: bool,
-) -> Result<Vec<u8>, String> {
-    let circuit_bytecode = get_bytecode(circuit_path)?;
-
-    setup_srs_from_bytecode(circuit_bytecode.as_str(), srs_path.as_deref(), false)
-        .map_err(|e| format!("SRS setup failed: {}", e))?;
-
-    get_ultra_honk_keccak_verification_key(
-        circuit_bytecode.as_str(),
-        disable_zk,
-        low_memory_mode,
-    )
-    .map_err(|e| format!("VK generation failed: {}", e))
+    Ok(bytecode)
 }
 
 /// Reads and extracts the bytecode from a Noir circuit JSON manifest.
@@ -223,423 +120,82 @@ fn get_bytecode(circuit_path: String) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    const MULTIPLIER2_CIRCUIT_FILE: &str = "./test-vectors/noir/noir_multiplier2.json";
-    const SRS_FILE: &str = "./test-vectors/noir/noir_multiplier2.srs";
-    const VK_FILE: &str = "./test-vectors/noir/noir_multiplier2.vk";
-
     use super::*;
+    use serial_test::serial;
 
-    #[test]
-    #[serial_test::serial]
-    fn test_proof_multiplier2() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_poseidon_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            vk,
-            false,
-        )
-        .unwrap());
+    const CIRCUIT: &str = "./test-vectors/noir/noir_multiplier2.json";
+    const SRS: &str = "./test-vectors/noir/noir_multiplier2.srs";
+    const VK: &str = "./test-vectors/noir/noir_multiplier2.vk";
+
+    fn key(srs: Option<&str>, on_chain: bool, low_memory: bool) -> Vec<u8> {
+        let srs = srs.map(String::from);
+        get_barretenberg_verification_key(CIRCUIT.into(), srs, on_chain, low_memory).unwrap()
+    }
+
+    fn prove(srs: Option<&str>, on_chain: bool, vk: Vec<u8>, low_memory: bool) -> Vec<u8> {
+        let srs = srs.map(String::from);
+        let inputs = vec!["3".to_string(), "5".to_string()];
+        generate_barretenberg_proof(CIRCUIT.into(), srs, inputs, on_chain, vk, low_memory).unwrap()
+    }
+
+    fn verify(proof: Vec<u8>, on_chain: bool, vk: Vec<u8>, low_memory: bool) -> bool {
+        verify_barretenberg_proof(CIRCUIT.into(), proof, on_chain, vk, low_memory).unwrap()
+    }
+
+    fn check_round_trip(srs: Option<&str>, on_chain: bool, low_memory: bool) {
+        let vk = key(srs, on_chain, low_memory);
+        let proof = prove(srs, on_chain, vk.clone(), low_memory);
+        assert!(verify(proof, on_chain, vk, low_memory));
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_proof_multiplier2_low_memory() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_poseidon_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            true,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            vk.clone(),
-            true,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            vk,
-            true,
-        )
-        .unwrap());
+    #[serial]
+    fn poseidon_proof_verifies() {
+        check_round_trip(Some(SRS), false, false);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_proof_multiplier2_without_srs_path() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk =
-            get_barretenberg_verification_poseidon_key(MULTIPLIER2_CIRCUIT_FILE.to_string(), None, false)
-                .unwrap();
-        let proof = generate_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            None,
-            witness,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            vk,
-            false,
-        )
-        .unwrap());
+    #[serial]
+    fn poseidon_proof_verifies_with_low_memory() {
+        check_round_trip(Some(SRS), false, true);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_keccak_proof_multiplier2() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_keccak_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-            false,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            false,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            false,
-            vk,
-            false,
-        )
-        .unwrap());
+    #[serial]
+    fn poseidon_proof_verifies_without_srs_path() {
+        check_round_trip(None, false, false);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_keccak_proof_multiplier2_disable_zk() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_keccak_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            true,
-            false,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            true,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            true,
-            vk,
-            false,
-        )
-        .unwrap());
+    #[serial]
+    fn keccak_proof_verifies() {
+        check_round_trip(Some(SRS), true, false);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_keccak_proof_multiplier2_low_memory() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_keccak_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-            true,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            false,
-            vk.clone(),
-            true,
-        )
-        .unwrap();
-        assert!(verify_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            false,
-            vk,
-            true,
-        )
-        .unwrap());
+    #[serial]
+    fn keccak_proof_verifies_with_low_memory() {
+        check_round_trip(Some(SRS), true, true);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_keccak_proof_multiplier2_with_vk() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = std::fs::read(VK_FILE).unwrap();
-        let proof = generate_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            false,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid = verify_barretenberg_proof_with_keccak(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof.clone(),
-            false,
-            vk.clone(),
-            false,
-        );
-        assert!(is_valid.unwrap());
+    #[serial]
+    fn both_keys_are_the_stored_one() {
+        let stored = std::fs::read(VK).unwrap();
+        assert!(key(Some(SRS), false, false) == stored);
+        assert!(key(Some(SRS), true, false) == stored);
     }
 
     #[test]
-    #[serial_test::serial]
-    fn test_get_barretenberg_verification_poseidon_key() {
-        let vk = get_barretenberg_verification_poseidon_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-        );
-        assert!(vk.is_ok());
-        assert!(!vk.unwrap().is_empty());
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_barretenberg_proof_with_poseidon_and_vk() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = std::fs::read(VK_FILE).unwrap();
-        let proof = generate_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid = verify_barretenberg_proof_with_poseidon(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof.clone(),
-            vk.clone(),
-            false,
-        );
-        assert!(is_valid.unwrap());
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_high_level_barretenberg_proof_poseidon() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_poseidon_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            false,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid = verify_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            false,
-            vk,
-            false,
-        )
-        .unwrap();
-        assert!(is_valid);
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_high_level_barretenberg_proof_keccak() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = get_barretenberg_verification_keccak_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-            false,
-        )
-        .unwrap();
-        let proof = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            true,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid =
-            verify_barretenberg_proof(MULTIPLIER2_CIRCUIT_FILE.to_string(), proof, true, vk, false)
-                .unwrap();
-        assert!(is_valid);
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_high_level_barretenberg_proof_poseidon_with_vk() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = std::fs::read(VK_FILE).unwrap();
-        let proof = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            false,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid = verify_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof,
-            false,
-            vk,
-            false,
-        )
-        .unwrap();
-        assert!(is_valid);
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_high_level_barretenberg_proof_keccak_with_vk() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk = std::fs::read(VK_FILE).unwrap();
-        let proof = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness,
-            true,
-            vk.clone(),
-            false,
-        )
-        .unwrap();
-        let is_valid =
-            verify_barretenberg_proof(MULTIPLIER2_CIRCUIT_FILE.to_string(), proof, true, vk, false)
-                .unwrap();
-        assert!(is_valid);
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_get_barretenberg_verification_key_poseidon() {
-        let vk = get_barretenberg_verification_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false, // off-chain, uses Poseidon
-            false,
-        );
-        assert!(vk.is_ok());
-        assert!(!vk.unwrap().is_empty());
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_get_barretenberg_verification_key_keccak() {
-        let vk = get_barretenberg_verification_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            true, // on-chain, uses Keccak
-            false,
-        );
-        assert!(vk.is_ok());
-        assert!(!vk.unwrap().is_empty());
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn test_barretenberg_app_macro() {
-        let witness = vec!["3".to_string(), "5".to_string()];
-        let vk_offchain = get_barretenberg_verification_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            false,
-            false,
-        )
-        .unwrap();
-        let vk_onchain = get_barretenberg_verification_key(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            true,
-            false,
-        )
-        .unwrap();
-        let proof_offchain = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness.clone(),
-            false,
-            vk_offchain.clone(),
-            false,
-        );
-        let proof_onchain = generate_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            Some(SRS_FILE.to_string()),
-            witness.clone(),
-            true,
-            vk_onchain.clone(),
-            false,
-        );
-
-        assert!(proof_offchain.is_ok());
-        assert!(proof_onchain.is_ok());
-        let proof_offchain = proof_offchain.unwrap();
-        let proof_onchain = proof_onchain.unwrap();
-
-        let verify_result_offchain = verify_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof_offchain.clone(),
-            false,
-            vk_offchain,
-            false,
-        );
-        let verify_result_onchain = verify_barretenberg_proof(
-            MULTIPLIER2_CIRCUIT_FILE.to_string(),
-            proof_onchain.clone(),
-            true,
-            vk_onchain,
-            false,
-        );
-
-        assert!(verify_result_offchain.is_ok());
-        assert!(verify_result_offchain.unwrap());
-        assert!(verify_result_onchain.is_ok());
-        assert!(verify_result_onchain.unwrap());
+    #[serial]
+    fn on_chain_proofs_use_keccak_and_the_others_poseidon() {
+        let vk = std::fs::read(VK).unwrap();
+        for on_chain in [true, false] {
+            let proof = prove(Some(SRS), on_chain, vk.clone(), false);
+            let keccak = verify_ultra_honk_keccak(proof.clone(), vk.clone(), DISABLE_ZK);
+            assert_eq!(keccak, Ok(on_chain));
+            assert_eq!(verify_ultra_honk(proof.clone(), vk.clone()), Ok(!on_chain));
+            assert!(!verify(proof, !on_chain, vk.clone(), false));
+        }
     }
 }

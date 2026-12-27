@@ -1,0 +1,4 @@
+[package]
+name = "anemoi"
+type = "lib"
+authors = [""]

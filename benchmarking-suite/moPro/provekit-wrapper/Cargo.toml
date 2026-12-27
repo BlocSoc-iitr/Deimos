@@ -15,14 +15,6 @@ provekit-common = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c
 provekit-core-prover = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c5ea3e780afc1d4f0838e55adcd1e5b8cbfbf3", package = "provekit-prover" }
 provekit-verifier = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c5ea3e780afc1d4f0838e55adcd1e5b8cbfbf3" }
 
-[dev-dependencies]
-ark-bn254 = "0.5"
-ark-crypto-primitives = { version = "0.5", features = ["sponge"] }
-ark-ff = "0.5"
-mimc-rs = "0.0.2"
-num-bigint = "0.4"
-sha3 = "0.10"
-
 [workspace]
 resolver = "2"
 members = ["."]
