@@ -138,6 +138,18 @@ cargo test -p mopro-example-app --test groth16 -- sha256_16
 cargo test -p mopro-example-app --test groth16 -- sha256_16/rapidsnark
 ```
 
+### Barretenberg circuits
+
+Proves and verifies every Barretenberg circuit in the app, with the app's files, inputs and mode, and compares each hash with an independent implementation. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it by hand: GitHub only compiles it.
+
+```sh
+cargo test -p mopro-example-app --test barretenberg
+# one circuit
+cargo test -p mopro-example-app --test barretenberg -- sha256_bytes_16
+```
+
+### Expected hashes
+
 The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input, record them again:
 
 ```sh
