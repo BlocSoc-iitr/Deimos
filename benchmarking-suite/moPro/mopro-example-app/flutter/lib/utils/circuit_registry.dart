@@ -44,6 +44,15 @@ class CircuitRegistry {
     return '${family}_${kind}_${inputName.split(' ').last.replaceAll('f', '')}';
   }
 
+  static ({String circuitPath, String srsPath, bool onChain}) barretenbergSettings(String algorithm, String inputName) {
+    final path = 'assets/barretenberg/${noirName(algorithm, inputName)}';
+    return (
+      circuitPath: '$path.json',
+      srsPath: '$path.srs',
+      onChain: algorithm != 'Poseidon' && algorithm != 'Poseidon2',
+    );
+  }
+
   static String inputPath(String inputName) {
     final size = inputName.split(' ').last;
     final folder = inputSizes.entries.firstWhere((sizes) => sizes.value.contains(size)).key;

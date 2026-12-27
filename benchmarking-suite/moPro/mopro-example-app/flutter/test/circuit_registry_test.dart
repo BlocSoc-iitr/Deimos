@@ -18,8 +18,8 @@ List<String> _files(String framework, String algorithm, String input) {
       final name = CircuitRegistry.noirName(algorithm, input);
       return ['assets/provekit/$name.pkp', 'assets/provekit/$name.pkv'];
     case 'barretenberg':
-      final name = CircuitRegistry.noirName(algorithm, input);
-      return ['assets/barretenberg/$name.json', 'assets/barretenberg/$name.srs'];
+      final settings = CircuitRegistry.barretenbergSettings(algorithm, input);
+      return [settings.circuitPath, settings.srsPath];
     default:
       return [];
   }
