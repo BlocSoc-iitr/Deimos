@@ -23,7 +23,6 @@ pub fn finish(results: &[(String, String)], start: Instant) -> ExitCode {
         failed.len(),
         start.elapsed().as_secs_f64()
     );
-    // GitHub shows such a line on the check itself.
     let on_github = env::var_os("GITHUB_ACTIONS").is_some();
     let failed_title = if on_github {
         "::error::failed"

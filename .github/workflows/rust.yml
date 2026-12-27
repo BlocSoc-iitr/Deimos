@@ -54,7 +54,7 @@ jobs:
             benchmarking-suite/moPro/target
           key: rust-${{ github.sha }}
           restore-keys: rust-
-      # Cargo goes by dates, and the checkout made every file new. This gives an old date to what is the same as on dev.
+      # Cargo goes by dates, and the checkout made every file new.
       - if: hashFiles('benchmarking-suite/moPro/target/compiled')
         run: git ls-tree -rt HEAD . | grep -Fxf target/compiled | cut -f2 | xargs -rd '\n' touch -cd 2000-01-01
       - uses: dart-lang/setup-dart@v1
