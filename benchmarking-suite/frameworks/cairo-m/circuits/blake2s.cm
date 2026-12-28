@@ -145,8 +145,8 @@ fn compress(h: [u32; 8], m: [u32; 16], t: u32, f: u32) {
 /// * `num_bytes` - Actual message length in bytes
 ///
 /// ## Returns
-/// The BLAKE2s-256 hash as an array of 8 u32 words
-fn blake2s_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
+/// The BLAKE2s-256 hash as 8 u32 words
+fn blake2s_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
     // Initialize hash state with IV, XOR'd with parameter block (RFC 7693 §2.6)
     // P[0] = digest_length | (key_length << 8) | (fanout << 16) | (depth << 24)
     //      = 32 | (0 << 8) | (1 << 16) | (1 << 24)
@@ -176,16 +176,10 @@ fn blake2s_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
         }
         bytes_compressed = bytes_compressed + 64u32;
 
-        // Check if this is the final block (no remainder follows)
-        if remaining == 0u32 {
-            if block == num_full_blocks - 1u32 {
-                // This full block is the final block
-                compress(h, m, bytes_compressed, 4294967295u32);
-            } else {
-                compress(h, m, bytes_compressed, 0u32);
-            }
+        // `==` between two u32 variables would give a proof that doesn't verify: a fault in Cairo-M's prover.
+        if num_bytes - bytes_compressed == 0u32 {
+            compress(h, m, bytes_compressed, 4294967295u32);
         } else {
-            // More data follows, not final
             compress(h, m, bytes_compressed, 0u32);
         }
     }
@@ -216,6 +210,6 @@ fn blake2s_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
         compress(h, m, 0u32, 4294967295u32);
     }
 
-    return h;
+    return (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
 }
 
