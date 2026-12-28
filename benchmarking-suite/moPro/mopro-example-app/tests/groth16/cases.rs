@@ -18,9 +18,12 @@ fn flutter() -> PathBuf {
 }
 
 pub fn app_file(path: &str) -> Result<String, String> {
-    let path = flutter().join(path);
-    zkey::check(&path)?;
-    Ok(path.to_str().unwrap().to_string())
+    let file = flutter().join(path);
+    if path.ends_with(".zkey") {
+        zkey::check(&file)?;
+    }
+    fs::metadata(&file).map_err(|e| format!("cannot read {path}: {e}"))?;
+    Ok(file.to_str().unwrap().to_string())
 }
 
 pub fn input_values(input: &str) -> Result<Vec<String>, String> {
