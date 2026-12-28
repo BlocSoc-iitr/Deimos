@@ -87,9 +87,6 @@ base class _Files extends IOOverrides {
   }
 }
 
-/// A phone where an earlier proof used 1314 MB. Its provers use 900 MB, and give it back before they answer.
-/// The first measured proof still finds 1059 MB from the one before it.
-/// Returns the circuits' provers that were called.
 List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies}) {
   final proofs = <String>[];
   var used = 300 * _mb;
@@ -99,6 +96,7 @@ List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies
     // The stopwatch runs in real time. This makes the first measured proof the middle one.
     sleep(Duration(milliseconds: const [0, 20, 0, 40][(proofs.length - 1) % 4]));
     await Future<void>.delayed(const Duration(milliseconds: 250));
+    // After the warm-up, the phone still holds the memory of its key.
     used = (proofs.length % 4 == 1 ? 1059 : 300) * _mb;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return proof;
@@ -107,6 +105,7 @@ List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies
   bool valid() => verifies?.call(proofs.length) ?? true;
   final coordinate = '1' * 77;
 
+  // Android's own peak still holds an earlier, larger proof. The app must not report it.
   IOOverrides.global = _Files(() => ['VmHWM: ${1314 * 1024} kB', 'VmRSS: ${used ~/ 1024} kB']);
   final messenger = tester.binding.defaultBinaryMessenger;
   void answer(String channel, Future<Object?>? Function(MethodCall) handler) =>

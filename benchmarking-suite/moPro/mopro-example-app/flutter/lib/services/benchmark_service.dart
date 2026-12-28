@@ -10,8 +10,6 @@ import 'device_stats_service.dart';
 class BenchmarkRun {
   final BenchmarkResult result;
   final Object proof;
-
-  /// The hash that RISC Zero's check gives back. The other systems have none.
   final Uint8List? publicOutput;
 
   BenchmarkRun(this.result, this.proof, this.publicOutput);
@@ -28,7 +26,6 @@ class BenchmarkService {
 
   final MoproFlutter _moproFlutter = MoproFlutter();
 
-  /// [onRun] hears the number of each run before it starts, and ends the benchmark by returning false.
   Future<BenchmarkRun?> run(BenchmarkResult item, InputData input, bool Function(int run) onRun) async {
     if (!CircuitRegistry.getAlgorithmsForFramework(item.framework).contains(item.algorithm)) {
       throw Exception('${item.framework} has no circuit ${item.algorithm}');
