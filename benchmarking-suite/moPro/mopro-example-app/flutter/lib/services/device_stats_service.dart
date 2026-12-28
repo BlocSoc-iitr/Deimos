@@ -23,7 +23,7 @@ class DeviceStatsService {
         final iosInfo = await deviceInfoPlugin.iosInfo;
         deviceData = {
           'platform': 'iOS',
-          'device': _mapIOSDeviceName(iosInfo.utsname.machine),
+          'device': iosDeviceName(iosInfo),
           'manufacturer': 'Apple',
           'deviceId': iosInfo.identifierForVendor,
           'systemVersion': iosInfo.systemVersion,
@@ -133,21 +133,9 @@ class DeviceStatsService {
     }
   }
 
-  static String _mapIOSDeviceName(String machineId) {
-    switch (machineId) {
-      case 'iPhone14,5': return 'iPhone 13';
-      case 'iPhone14,4': return 'iPhone 13 Mini';
-      case 'iPhone14,2': return 'iPhone 13 Pro';
-      case 'iPhone14,3': return 'iPhone 13 Pro Max';
-      case 'iPhone14,7': return 'iPhone 14';
-      case 'iPhone14,8': return 'iPhone 14 Plus';
-      case 'iPhone15,2': return 'iPhone 14 Pro';
-      case 'iPhone15,3': return 'iPhone 14 Pro Max';
-      case 'iPhone16,1': return 'iPhone 15 Pro';
-      case 'iPhone16,2': return 'iPhone 15 Pro Max';
-      default: return machineId;
-    }
-  }
+  // device_info_plus answers 'Unknown device' for a phone newer than its list.
+  static String iosDeviceName(IosDeviceInfo info) =>
+      info.modelName == 'Unknown device' ? info.utsname.machine : info.modelName;
 }
 
 /// Captures process-level peak memory and CPU time across one measured operation.

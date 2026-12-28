@@ -33,7 +33,7 @@ dependencies:
   path_provider: ^2.0.0
   
   # Device info and HTTP client
-  device_info_plus: ^10.1.0
+  device_info_plus: ^12.4.0
   http: ^1.2.0
   system_info2: ^4.0.0
   battery_plus: ^6.0.3
