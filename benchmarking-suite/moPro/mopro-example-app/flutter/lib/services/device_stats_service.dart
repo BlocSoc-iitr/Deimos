@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:system_info2/system_info2.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
 
@@ -10,7 +11,7 @@ class DeviceStatsService {
     Map<String, dynamic> deviceData = {};
 
     try {
-      if (Platform.isAndroid) {
+      if (defaultTargetPlatform == TargetPlatform.android) {
         final androidInfo = await deviceInfoPlugin.androidInfo;
         deviceData = {
           'platform': 'Android',
@@ -19,7 +20,7 @@ class DeviceStatsService {
           'deviceId': androidInfo.id,                   // one Android device -> one proof
           'systemVersion': androidInfo.version.release, // OS version, e.g. 14
         };
-      } else if (Platform.isIOS) {
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
         final iosInfo = await deviceInfoPlugin.iosInfo;
         deviceData = {
           'platform': 'iOS',
