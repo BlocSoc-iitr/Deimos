@@ -121,25 +121,14 @@ macro_rules! test_circuit {
     };
 }
 
-/// A circuit whose hash is known to be wrong. Once it's right this fails: use `test_circuit!` then.
-macro_rules! test_wrong_circuit {
-    ($name:ident, $algo:expr, $size:expr) => {
-        #[test]
-        #[should_panic(expected = "wrong hash")]
-        fn $name() {
-            run_test_case($algo, $size);
-        }
-    };
-}
-
-// anemoi: wrong until #172. The circuits use the constants of BN254's base field.
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_1, "anemoi", 1);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_2, "anemoi", 2);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_3, "anemoi", 3);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_5, "anemoi", 5);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_9, "anemoi", 9);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_17, "anemoi", 17);
-test_wrong_circuit!(test_prove_and_verify_anemoi_field_34, "anemoi", 34);
+// anemoi
+test_circuit!(test_prove_and_verify_anemoi_field_1, "anemoi", 1);
+test_circuit!(test_prove_and_verify_anemoi_field_2, "anemoi", 2);
+test_circuit!(test_prove_and_verify_anemoi_field_3, "anemoi", 3);
+test_circuit!(test_prove_and_verify_anemoi_field_5, "anemoi", 5);
+test_circuit!(test_prove_and_verify_anemoi_field_9, "anemoi", 9);
+test_circuit!(test_prove_and_verify_anemoi_field_17, "anemoi", 17);
+test_circuit!(test_prove_and_verify_anemoi_field_34, "anemoi", 34);
 
 // mimc
 test_circuit!(test_prove_and_verify_mimc_field_1, "mimc", 1);
