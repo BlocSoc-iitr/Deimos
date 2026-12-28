@@ -31,7 +31,6 @@ Future<void> _waitFor(WidgetTester tester, Finder finder) async {
   }
 }
 
-/// Like an app that was built without the keys, also when they are on this computer.
 void _removeKeys(WidgetTester tester) {
   final messenger = tester.binding.defaultBinaryMessenger;
   messenger.allMessagesHandler = (channel, handler, message) {
