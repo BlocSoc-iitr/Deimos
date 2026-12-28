@@ -1,7 +1,10 @@
 fn main() {
-    // ==============================================================================
-    // CIRCOM
-    // ==============================================================================
+    #[cfg(feature = "groth16")]
+    build_witness_programs();
+}
+
+#[cfg(feature = "groth16")]
+fn build_witness_programs() {
     let dir = "./test-vectors/circom";
     let cflags = std::env::var("CFLAGS").unwrap_or_default();
     unsafe { std::env::set_var("CFLAGS", format!("-std=gnu17 {cflags}")) };
@@ -31,20 +34,5 @@ fn main() {
             build.compile("witnesses");
             println!("cargo:rustc-link-lib=static=witnesses");
         }
-    }
-
-    // ==============================================================================
-    // RISC0
-    // ==============================================================================
-    // Embed methods from the risc0-circuit crate
-    // This requires "methods" dependency in Cargo.toml
-    // methods = { path = "../risc0-circuit/methods" }
-    // Check if methods crate exists before trying to build
-    if std::path::Path::new("../risc0-circuit/methods").exists() {
-        println!("cargo:warning=Building Risc0 methods...");
-        // Note: In some Mopro setups, this might be handled by the dependency itself.
-        // But if we are embedding them, we usually don't need explicit build.rs code
-        // unless we are compiling guests here.
-        // The `methods` crate build.rs usually handles guest compilation.
     }
 }
