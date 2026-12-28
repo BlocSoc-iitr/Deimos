@@ -112,6 +112,8 @@ class MoproFlutterPlugin : FlutterPlugin, MethodCallHandler {
                 handleMethodCall(call, mainThreadResult)
             } catch (e: MissingArgument) {
                 mainThreadResult.error("ARGUMENT_ERROR", e.message, null)
+            } catch (e: Exception) {
+                mainThreadResult.error("PROOF_ERROR", "${call.method} failed: ${e.message}", null)
             }
         }
     }

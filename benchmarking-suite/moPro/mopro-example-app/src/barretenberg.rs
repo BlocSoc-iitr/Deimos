@@ -3,7 +3,9 @@
 //! This module wraps the `noir_rs` crate to provide UltraHonk proof generation
 //! and verification for circuits compiled with the Noir language via the
 //! Barretenberg proving library. Enabled via the `barretenberg` feature flag.
+#![cfg_attr(not(feature = "barretenberg"), allow(unused_variables))]
 
+#[cfg(feature = "barretenberg")]
 use noir_rs::{
     barretenberg::{
         prove::{prove_ultra_honk, prove_ultra_honk_keccak},
@@ -17,7 +19,10 @@ use noir_rs::{
 };
 
 use crate::MoproError;
+#[cfg(not(feature = "barretenberg"))]
+use crate::error::switched_off;
 
+#[cfg(feature = "barretenberg")]
 const DISABLE_ZK: bool = false;
 
 /// Generates a Barretenberg (UltraHonk) proof with automatic hash function selection.
@@ -34,6 +39,9 @@ pub fn generate_barretenberg_proof(
     vk: Vec<u8>,
     low_memory_mode: bool,
 ) -> Result<Vec<u8>, MoproError> {
+    #[cfg(not(feature = "barretenberg"))]
+    let prove = || switched_off("Barretenberg");
+    #[cfg(feature = "barretenberg")]
     let prove = || {
         let bytecode = load_circuit(circuit_path, srs_path)?;
         let witness = from_vec_str_to_witness_map(inputs.iter().map(|s| s.as_str()).collect())
@@ -63,6 +71,9 @@ pub fn verify_barretenberg_proof(
 ) -> Result<bool, MoproError> {
     // noir_rs has no low memory mode for verifying.
     let _ = low_memory_mode;
+    #[cfg(not(feature = "barretenberg"))]
+    let verify = || switched_off("Barretenberg");
+    #[cfg(feature = "barretenberg")]
     let verify = || {
         get_bytecode(circuit_path)?;
         if on_chain {
@@ -86,6 +97,9 @@ pub fn get_barretenberg_verification_key(
     on_chain: bool,
     low_memory_mode: bool,
 ) -> Result<Vec<u8>, MoproError> {
+    #[cfg(not(feature = "barretenberg"))]
+    let get_key = || switched_off("Barretenberg");
+    #[cfg(feature = "barretenberg")]
     let get_key = || {
         let bytecode = load_circuit(circuit_path, srs_path)?;
         if on_chain {
@@ -99,6 +113,7 @@ pub fn get_barretenberg_verification_key(
         .map_err(|e| MoproError::BarretenbergError(format!("Get Verification Key error: {}", e)))
 }
 
+#[cfg(feature = "barretenberg")]
 fn load_circuit(circuit_path: String, srs_path: Option<String>) -> Result<String, String> {
     let bytecode = get_bytecode(circuit_path)?;
     setup_srs_from_bytecode(&bytecode, srs_path.as_deref(), false)
@@ -118,7 +133,7 @@ pub fn get_bytecode(circuit_path: String) -> Result<String, String> {
         .ok_or_else(|| "Circuit JSON missing 'bytecode' field".to_string())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "barretenberg"))]
 mod tests {
     use super::*;
     use serial_test::serial;
