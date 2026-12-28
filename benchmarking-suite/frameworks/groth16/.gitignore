@@ -1,7 +1,5 @@
 *.r1cs
 *.sym
-*.zkey
-!*.zkey
 *.ptau
 !*.wasm
 !*.wtns

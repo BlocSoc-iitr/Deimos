@@ -129,7 +129,7 @@ cargo test
 
 ### Groth16 circuits
 
-Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the keys (`git lfs pull`) and `dart` (on `PATH`, or set `$DART`). Run it by hand: GitHub only compiles it, because it doesn't download the keys.
+Proves and verifies every Groth16 circuit in the app, in Arkworks and Rapidsnark, and compares each hash with an independent implementation. It needs the [keys](flutter/README.md#proving-keys) (`flutter/tool/fetch_keys.sh`) and `dart` (on `PATH`, or set `$DART`). GitHub runs it on every PR that can change its result, and on `dev` after each merge.
 
 ```sh
 cargo test -p mopro-example-app --test groth16
@@ -160,7 +160,7 @@ node record.mjs
 
 ### Cairo-M programs
 
-Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
+Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, that the proof covers the whole run and states the hash that the program returned, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
 
 ```sh
 cargo test --test cairo
@@ -192,7 +192,7 @@ wasm-pack test --firefox # For Firefox
 
 ### IMP1 circuits
 
-IMP1 only runs on Android, so this check needs an arm64 phone, or an emulator that can run arm64 apps. It also needs `adb`, `flutter`, Rust and the real zkeys (`git lfs pull`). From this folder:
+IMP1 only runs on Android, so this check needs an arm64 phone, or an emulator that can run arm64 apps. It also needs `adb`, `flutter`, Rust and the [keys](flutter/README.md#proving-keys) (`flutter/tool/fetch_keys.sh`). From this folder:
 
 ```sh
 cargo run --release --manifest-path imp1-check/Cargo.toml
