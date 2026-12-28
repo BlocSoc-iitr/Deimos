@@ -8,4 +8,4 @@ The Groth16 proving keys (`*.zkey`) belong in the GitHub release [`proving-keys`
 - Never replace or delete a file in the release, so that every version of the code finds its own keys.
 - Uploading needs write access: `gh release upload proving-keys <file> -R BlocSoc-iitr/Deimos`. Without it, say in the PR which keys a maintainer has to upload.
 - Don't let a script or a GitHub check download keys from Git LFS.
-- For now the app still reads its keys from Git LFS, in `benchmarking-suite/moPro/mopro-example-app/flutter/assets/groth16/zkey`. Until that changes, a new key has to be in both places.
+- `SHA256SUMS` in `benchmarking-suite/moPro/mopro-example-app/flutter/assets/groth16/zkey` lists the keys, and `tool/fetch_keys.sh` gets them. [How to add or change one](benchmarking-suite/moPro/mopro-example-app/flutter/README.md#proving-keys).

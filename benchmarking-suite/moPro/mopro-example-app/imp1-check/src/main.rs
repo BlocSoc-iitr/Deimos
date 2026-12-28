@@ -87,13 +87,11 @@ fn adb(args: &[&str]) -> Result<String, String> {
 
 fn check_zkeys() -> Result<(), String> {
     let folder = flutter().join("assets/groth16/zkey");
-    let missing = || "no zkeys in the app: run `git lfs pull`".to_string();
-    let mut zkeys = fs::read_dir(folder).map_err(|_| missing())?.peekable();
-    zkeys.peek().ok_or_else(missing)?;
-    for zkey in zkeys {
-        zkey::check(&zkey.map_err(|e| e.to_string())?.path())?;
-    }
-    Ok(())
+    let list = fs::read_to_string(folder.join("SHA256SUMS"))
+        .map_err(|e| format!("cannot read SHA256SUMS: {e}"))?;
+    list.lines()
+        .filter_map(|line| line.split_whitespace().last())
+        .try_for_each(|name| zkey::check(&folder.join(name)))
 }
 
 fn install() -> Result<(), String> {
