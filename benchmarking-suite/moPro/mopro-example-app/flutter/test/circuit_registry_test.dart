@@ -41,14 +41,15 @@ void main() {
   });
 
   test('every circuit has its files in the app', () {
+    final keys = {for (final line in File('assets/groth16/zkey/SHA256SUMS').readAsLinesSync()) 'assets/groth16/zkey/${line.split(' ').last}'};
     final missing = <String>{
       for (final MapEntry(key: framework, value: algorithms) in CircuitRegistry.circuits.entries)
         for (final algorithm in algorithms)
           for (final input in CircuitRegistry.inputsFor(framework, algorithm))
             for (final file in _files(framework, algorithm, input))
-              if (!File(file).existsSync()) file,
+              if (!(file.endsWith('.zkey') ? keys.contains(file) : File(file).existsSync())) file,
     };
-    expect(missing, isEmpty, reason: 'add these files, or remove the circuit from circuit_registry.dart');
+    expect(missing, isEmpty, reason: 'add these files (a key to SHA256SUMS), or remove the circuit from circuit_registry.dart');
   });
 
   test('every input size has a file', () {

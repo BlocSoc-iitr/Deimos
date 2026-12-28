@@ -10,6 +10,7 @@ on:
       - 'benchmarking-suite/frameworks/circuit-tests/app-hashes.json'
       - 'benchmarking-suite/moPro/**/test-vectors/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/barretenberg/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/groth16/zkey/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/provekit/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/field_elements/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/bytes/**'
@@ -64,11 +65,15 @@ jobs:
       - uses: dart-lang/setup-dart@v1
       - run: sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
       - run: rustup toolchain install
+      # When a witness program changed, rust-witness also compiles what is left of its old version.
+      - if: hashFiles('benchmarking-suite/moPro/target/compiled')
+        run: git ls-tree HEAD mopro-example-app/test-vectors/circom | grep -qFxf target/compiled || cargo clean -p mopro-example-app
       - run: |
           curl -L https://risczero.com/install | bash
           ~/.risc0/bin/rzup install rust 1.97.0
       - run: cargo test --locked
-      - run: cargo test --locked --test groth16 --no-run
+      - run: mopro-example-app/flutter/tool/fetch_keys.sh
+      - run: cargo test --locked --test groth16
       - run: cargo test --locked --test barretenberg
       - if: github.event_name == 'push'
         run: git ls-tree -rt HEAD . > target/compiled
