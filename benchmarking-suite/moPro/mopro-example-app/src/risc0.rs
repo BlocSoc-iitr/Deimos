@@ -1,4 +1,3 @@
-//! RISC Zero zkVM proving backend. Enabled via the `risc0` feature flag.
 #![cfg_attr(not(feature = "risc0"), allow(unused_variables))]
 
 #[cfg(not(feature = "risc0"))]

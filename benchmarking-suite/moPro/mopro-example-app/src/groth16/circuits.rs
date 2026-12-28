@@ -1,10 +1,7 @@
-//! The circuits that Groth16 can prove: a witness program for each key.
-
 use circom_prover::witness::WitnessFn::{self, RustWitness};
 use rust_witness::witness;
 
 // Witness macro expects the file name without special characters.
-// Each call generates a `<name>_witness` function used in the table below.
 witness!(blake2s25616);
 witness!(blake2s25632);
 witness!(blake2s25664);

@@ -1,4 +1,3 @@
-//! Cairo-M (Stwo STARKs) proving backend. Enabled via the `cairo_m` feature flag.
 #![cfg_attr(not(feature = "cairo_m"), allow(unused_variables))]
 
 #[cfg(not(feature = "cairo_m"))]

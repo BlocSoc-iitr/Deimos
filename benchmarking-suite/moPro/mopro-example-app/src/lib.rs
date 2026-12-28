@@ -10,9 +10,6 @@
 //! | `cairo_m`      | STARKs via Stwo (Cairo-M)             |
 //! | `provekit`     | ProveKit accelerated Noir             |
 //! | `risc0`        | RISC0 zkVM                            |
-//!
-//! A backend whose feature is off keeps its functions, because the app's bindings look all of them up.
-//! They return an error then.
 
 mod barretenberg;
 mod cairo_m;

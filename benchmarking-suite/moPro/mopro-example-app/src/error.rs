@@ -16,7 +16,7 @@ pub enum MoproError {
 }
 
 /// The app's bindings look up every function as soon as the library is loaded, so a system whose feature is
-/// off keeps its functions. They return this error.
+/// off keeps its functions.
 #[allow(dead_code)]
 pub fn switched_off<T>(system: &str) -> Result<T, String> {
     Err(format!("{system} is switched off in this build"))

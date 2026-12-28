@@ -1,4 +1,3 @@
-//! ProveKit proving backend. Enabled via the `provekit` feature flag.
 #![cfg_attr(not(feature = "provekit"), allow(unused_variables))]
 
 #[cfg(not(feature = "provekit"))]

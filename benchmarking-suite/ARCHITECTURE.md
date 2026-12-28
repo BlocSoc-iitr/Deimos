@@ -64,7 +64,7 @@ A deep-dive into how ZK proving on mobile works: from circuit compilation throug
      src/cairo_m.rs       — Cairo-M (Stwo) prove/verify
      src/provekit.rs      — ProveKit prove/verify
      src/risc0.rs         — RISC0 zkVM prove/verify
-     (each has a feature flag; without it, its functions return an error)
+     (each has a feature flag)
                      │
                      ▼
    Proving Backends (Rust crates)
