@@ -64,12 +64,12 @@ class DeviceStatsService {
     return (free: 0, total: 0);
   }
 
-  /// Reads a `/proc/self/status` size field (e.g. `VmRSS:`), reported
+  /// Reads `VmRSS` from `/proc/self/status`, reported
   /// in kB, and returns it in bytes. Android-only (Linux procfs).
-  static int _readProcStatusBytes(String key) {
+  static int _readResidentBytes() {
     try {
       for (final line in File('/proc/self/status').readAsLinesSync()) {
-        if (line.startsWith(key)) {
+        if (line.startsWith('VmRSS:')) {
           final parts = line.trim().split(RegExp(r'\s+'));
           return (int.tryParse(parts[1]) ?? 0) * 1024;
         }
@@ -153,7 +153,7 @@ class ResourceMonitor {
   /// Current process resident memory in bytes (Android: VmRSS; iOS: footprint).
   Future<int> _currentUsedBytes() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
-      return DeviceStatsService._readProcStatusBytes('VmRSS:');
+      return DeviceStatsService._readResidentBytes();
     } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       final s = await DeviceStatsService.getMemorySnapshot();
       return s.total - s.free;

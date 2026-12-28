@@ -36,17 +36,24 @@ Future<void> _waitFor(WidgetTester tester, Finder finder) async {
   }
 }
 
-void _removeKeys(WidgetTester tester) {
+void _bundleKeys(WidgetTester tester, List<String> keys) {
   final messenger = tester.binding.defaultBinaryMessenger;
   messenger.allMessagesHandler = (channel, handler, message) {
-    final isManifest = channel == 'flutter/assets' && utf8.decode(message!.buffer.asUint8List()) == 'AssetManifest.bin';
-    return isManifest ? Future.value(const StandardMessageCodec().encodeMessage({})) : handler?.call(message);
+    final asset = channel == 'flutter/assets' ? utf8.decode(message!.buffer.asUint8List()) : '';
+    if (keys.contains(asset)) return Future.value(ByteData(8));
+    if (asset != 'AssetManifest.bin') return handler?.call(message);
+    return Future.value(const StandardMessageCodec().encodeMessage({for (final key in keys) key: [{'asset': key}]}));
   };
   rootBundle.clear();
   addTearDown(() {
     messenger.allMessagesHandler = null;
     rootBundle.clear();
   });
+}
+
+Future<void> _goBack(WidgetTester tester) async {
+  tester.state<NavigatorState>(find.byType(Navigator)).pop();
+  await tester.pumpAndSettle();
 }
 
 const _mb = 1024 * 1024;
@@ -131,23 +138,12 @@ List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies
         _ => null,
       });
 
-  const key = 'assets/groth16/zkey/sha256_16.zkey';
-  messenger.allMessagesHandler = (channel, handler, message) {
-    final asset = channel == 'flutter/assets' ? utf8.decode(message!.buffer.asUint8List()) : '';
-    if (asset == key) return Future.value(ByteData(8));
-    final reply = handler?.call(message);
-    if (asset != 'AssetManifest.bin') return reply;
-    const codec = StandardMessageCodec();
-    return reply!.then((manifest) => codec.encodeMessage({...codec.decodeMessage(manifest) as Map, key: [{'asset': key}]}));
-  };
-  rootBundle.clear();
+  _bundleKeys(tester, ['assets/groth16/zkey/sha256_16.zkey']);
   addTearDown(() {
     IOOverrides.global = null;
-    messenger.allMessagesHandler = null;
     for (final channel in ['plugins.flutter.io/path_provider', 'com.deimos.imp1/prover', 'mopro_flutter']) {
       messenger.setMockMethodCallHandler(MethodChannel(channel), null);
     }
-    rootBundle.clear();
   });
   return proofs;
 }
@@ -173,8 +169,7 @@ void main() {
       await _waitFor(tester, _saved);
       final single = [for (final text in ['900.00 MB', '0.25 KB']) find.text(text).evaluate().length];
 
-      tester.state<NavigatorState>(find.byType(Navigator)).pop();
-      await tester.pumpAndSettle();
+      await _goBack(tester);
       await tester.tap(find.text('RUN ALL'));
       await _waitFor(tester, find.textContaining('PROOF '));
       final all = [for (final text in ['MEM 900.0MB', 'PROOF 0.25KB']) find.text(text).evaluate().length];
@@ -202,8 +197,7 @@ void main() {
       await tester.tap(find.textContaining('EXECUTE'));
       await _waitFor(tester, _saved);
       shown[system] = [for (final text in tester.widgetList<Text>(find.textContaining(RegExp(r'\d KB|bytes')))) text.data];
-      tester.state<NavigatorState>(find.byType(Navigator)).pop();
-      await tester.pumpAndSettle();
+      await _goBack(tester);
     }
     expect(shown, {
       'Arkworks': ['0.25 KB'],
@@ -227,8 +221,7 @@ void main() {
     expect(find.textContaining('failed verification'), findsOneWidget);
     expect(_saved, findsNothing);
 
-    tester.state<NavigatorState>(find.byType(Navigator)).pop();
-    await tester.pumpAndSettle();
+    await _goBack(tester);
     proofs.clear();
     await tester.tap(find.text('RUN ALL'));
     await _waitFor(tester, find.text('FAILED'));
@@ -254,8 +247,7 @@ void main() {
       expect(find.textContaining(RegExp('Error.*$named')), findsOneWidget, reason: '$framework $circuit $values');
       expect(find.text('● COMPLETE'), findsNothing);
       expect(_saved, findsNothing);
-      navigator.pop();
-      await tester.pumpAndSettle();
+      await _goBack(tester);
     }
 
     navigator.push(MaterialPageRoute<void>(
@@ -305,7 +297,7 @@ void main() {
     await _openMenu(tester);
     await _pick(tester, 'Select backend', 'Arkworks');
     await _pick(tester, 'Select algorithm', 'SHA256');
-    _removeKeys(tester);
+    _bundleKeys(tester, []);
     await tester.tap(find.textContaining('EXECUTE'));
     await _waitFor(tester, find.textContaining('fetch_keys.sh'));
     expect(find.textContaining('sha256_16.zkey is missing: run tool/fetch_keys.sh'), findsOneWidget);
@@ -313,7 +305,7 @@ void main() {
 
   testWidgets('Run All without the keys names the command that gets them', (tester) async {
     await _openMenu(tester);
-    _removeKeys(tester);
+    _bundleKeys(tester, []);
     await tester.tap(find.text('RUN ALL'));
     await _waitFor(tester, find.textContaining('fetch_keys.sh'));
     expect(find.textContaining('is missing: run tool/fetch_keys.sh'), findsWidgets);
