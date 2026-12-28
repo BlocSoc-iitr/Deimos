@@ -15,11 +15,14 @@ benchmarking-suite/
     ├── Cargo.toml            # Workspace root
     ├── mopro-example-app/    # Main FFI library (UniFFI → Flutter)
     │   └── src/
-    │       ├── lib.rs            # Crate entry, all backend exports
-    │       ├── groth16.rs        # Groth16 (Arkworks/Circom) backend
+    │       ├── lib.rs            # Crate entry, puts the backends together
+    │       ├── groth16.rs        # Groth16 (Arkworks/Circom) backend, its circuits in groth16/
+    │       ├── rapidsnark.rs     # Groth16 with Rapidsnark
     │       ├── barretenberg.rs   # Barretenberg (Noir/UltraHonk) backend
-    │       ├── error.rs          # Shared MoproError type
-    │       └── stubs.rs          # Feature-gated FFI stubs
+    │       ├── cairo_m.rs        # Cairo-M (Stwo) backend
+    │       ├── provekit.rs       # ProveKit backend
+    │       ├── risc0.rs          # RISC0 zkVM backend
+    │       └── error.rs          # Shared MoproError type, error of a switched-off backend
     ├── cairo-m-prover/       # Cairo-M STARK prover library
     ├── provekit-wrapper/     # ProveKit prover wrapper
     └── risc0-circuit/        # RISC0 zkVM guest program
@@ -33,7 +36,9 @@ benchmarking-suite/
 | barretenberg | UltraHonk via Barretenberg | `barretenberg` (default) |
 | cairo_m | STARKs via Stwo (M31 field) | `cairo_m` (default) |
 | provekit | ProveKit accelerated Noir | `provekit` (default) |
-| risc0 | RISC0 zkVM | always enabled |
+| risc0 | RISC0 zkVM | `risc0` (default) |
+
+To leave a backend out of the app, take it out of `default` in `moPro/mopro-example-app/Cargo.toml`. Its functions then return an error.
 
 ## Building
 
@@ -56,8 +61,8 @@ rustup toolchain install
 # Build for the host (dev/test)
 cargo build
 
-# Build with only specific backends
-cargo build --no-default-features --features groth16,cairo_m
+# Build with only specific backends. Without -p, cargo also builds RISC Zero's folder
+cargo build -p mopro-example-app --no-default-features --features groth16,cairo_m
 
 # Run the tests
 cargo test
