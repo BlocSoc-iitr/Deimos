@@ -94,7 +94,7 @@ tool/make_provekit_keys.sh
 (cd ../../provekit-wrapper && cargo test)
 ```
 
-`provekit-cli` must have the same version as ProveKit in [`provekit-wrapper/Cargo.toml`](../../provekit-wrapper/Cargo.toml). It compiles with a newer Noir than Barretenberg, so the script adapts a temporary copy of the circuits. For some circuits it prints `bug: Brillig function call isn't properly covered`. That is a false alarm: the circuits check these values.
+`provekit-cli` must have the same version as ProveKit in [`provekit-wrapper/Cargo.toml`](../../provekit-wrapper/Cargo.toml). For some circuits it prints `bug: Brillig function call isn't properly covered`. That is a false alarm: the circuits check these values.
 
 ## Integrating Your ZKP
 
