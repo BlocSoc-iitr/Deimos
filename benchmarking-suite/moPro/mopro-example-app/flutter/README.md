@@ -83,6 +83,19 @@ To add or change a key:
 
 Never replace or delete a file in the release: older versions of the code need it.
 
+### ProveKit
+
+The ProveKit keys (`assets/provekit/*.pkp` and `*.pkv`) are in Git. They hold no secret, and come out the same each time. To make them again after a change to the circuits or to ProveKit:
+
+```bash
+rustup toolchain install nightly-2026-03-04
+cargo +nightly-2026-03-04 install provekit-cli --version 1.2.1 --locked
+tool/make_provekit_keys.sh
+(cd ../../provekit-wrapper && cargo test)
+```
+
+`provekit-cli` must have the same version as ProveKit in [`provekit-wrapper/Cargo.toml`](../../provekit-wrapper/Cargo.toml). It compiles with a newer Noir than Barretenberg, so the script adapts a temporary copy of the circuits. For some circuits it prints `bug: Brillig function call isn't properly covered`. That is a false alarm: the circuits check these values.
+
 ## Integrating Your ZKP
 
 The example app comes with a simple prover generated from a Circom circuit. To integrate your own prover, follow the steps below.
