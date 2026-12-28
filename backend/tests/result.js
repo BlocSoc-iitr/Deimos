@@ -1,6 +1,6 @@
 // What the phone app sends for one proof (toUpload in its lib/models/benchmark_item.dart).
 // Everything measured grows with `seconds`, so the mean of results of 1, 2 and 6 seconds is result(3).
-export const result = (seconds = 1, changes = {}, phone = {}) => ({
+export const result = (seconds, changes = {}, phone = {}) => ({
   circuit: 'sha256',
   framework: 'MoPro',
   language: 'circom',
