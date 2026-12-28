@@ -1,11 +1,27 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:system_info2/system_info2.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 
 class DeviceStatsService {
+  // Android copies an app's other folders to the owner's next phone, even with allowBackup="false".
+  static Future<String> _installationId() async {
+    final files = await getApplicationSupportDirectory();
+    final file = File('${files.parent.path}/no_backup/installation_id');
+    final saved = file.existsSync() ? file.readAsStringSync() : '';
+    if (saved.isNotEmpty) return saved;
+
+    final random = Random.secure();
+    final id = List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    file.createSync(recursive: true);
+    file.writeAsStringSync(id);
+    return id;
+  }
+
   static Future<Map<String, dynamic>> collectDeviceInfo() async {
     final deviceInfoPlugin = DeviceInfoPlugin();
     Map<String, dynamic> deviceData = {};
@@ -17,7 +33,7 @@ class DeviceStatsService {
           'platform': 'Android',
           'device': androidInfo.model,                  // model code, e.g. SM-A525F
           'manufacturer': androidInfo.manufacturer,
-          'deviceId': androidInfo.id,                   // one Android device -> one proof
+          'deviceId': await _installationId(),
           'systemVersion': androidInfo.version.release, // OS version, e.g. 14
         };
       } else if (defaultTargetPlatform == TargetPlatform.iOS) {
