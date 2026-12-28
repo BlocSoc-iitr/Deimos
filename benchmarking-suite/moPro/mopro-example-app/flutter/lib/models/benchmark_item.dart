@@ -78,7 +78,7 @@ class BenchmarkResult {
         'inputSize': _inputSize(inputName, input.values.length),
         'customInputs': {inputName: '[${input.values.join(', ')}]'},
         'proofBackend': (framework == 'arkworks' || framework == 'rapidsnark') ? framework : 'N/A',
-        'timestamp': DateTime.now().toIso8601String(),
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
       };
 
   BenchmarkResult copyWith({
