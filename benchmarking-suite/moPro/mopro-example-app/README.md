@@ -171,7 +171,7 @@ cargo test --test cairo -- blake2s
 cargo test --test cairo -- blake2s/16u
 ```
 
-`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation. `KNOWN_FAILURES` names those that don't work yet, with the failure each must show. They don't fail the run until they fail in another way or start to work.
+`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation.
 
 Run wasm tests with `wasm-pack`
 

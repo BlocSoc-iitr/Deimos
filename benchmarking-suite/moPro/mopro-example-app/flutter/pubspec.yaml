@@ -75,7 +75,6 @@ flutter:
     - inputs/field_elements/
     - inputs/m31_field/
     - inputs/u32/
-    - inputs/cairo_input.json
     - assets/cairo-m/
     - assets/provekit/
 

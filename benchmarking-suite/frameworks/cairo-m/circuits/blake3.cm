@@ -109,7 +109,7 @@ fn blake3_compress(
     counter: u32,
     block_len: u32,
     flags: u32
-) -> [u32; 8] {
+) {
     let v: [u32; 16] = [
         h[0], h[1], h[2], h[3],
         h[4], h[5], h[6], h[7],
@@ -119,17 +119,18 @@ fn blake3_compress(
         block_len,
         flags
     ];
+    // The compiler doesn't write a literal 0 of an array, so v[13] still holds what an earlier call left there.
+    v[13] = 0u32;
 
     let cur_m = m;
     for (let i: u32 = 0u32; i < 7u32; i = i + 1u32) {
         blake3_round(v, cur_m);
     }
 
-    let out: [u32; 8] = [0u32; 8];
     for (let j: u32 = 0u32; j < 8u32; j = j + 1u32) {
-        out[j as felt] = v[j as felt] ^ v[(j + 8u32) as felt];
+        h[j as felt] = v[j as felt] ^ v[(j + 8u32) as felt];
     }
-    return out;
+    return;
 }
 
 const BYTE_MASK = [0u32, 255u32, 65535u32, 16777215u32];
@@ -166,17 +167,22 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, 
         if block_idx == 0u32 {
             flags = flags | CHUNK_START;
         }
-        if block_idx == total_blocks - 1u32 {
+        // Proofs with `==` between two u32 variables fail, hence `>=`.
+        if block_idx >= total_blocks - 1u32 {
             flags = flags | CHUNK_END | ROOT;
         }
 
-        h = blake3_compress(h, m, 0u32, 64u32, flags);
+        blake3_compress(h, m, 0u32, 64u32, flags);
         block_idx = block_idx + 1u32;
     }
 
     // Process the final partial block (if any remaining bytes)
     if remaining != 0u32 {
         let m: [u32; 16] = [0u32; 16];
+        // As in v, the literal's zeros aren't written, so m still holds the block before.
+        for (let i: u32 = 0u32; i < 16u32; i = i + 1u32) {
+            m[i as felt] = 0u32;
+        }
         let offset = num_full_blocks * 16u32;
         let num_full_words = remaining / 4u32;
         let remaining_bytes = remaining - num_full_words * 4u32;
@@ -194,13 +200,13 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, 
             flags = flags | CHUNK_START;
         }
 
-        h = blake3_compress(h, m, 0u32, remaining, flags);
+        blake3_compress(h, m, 0u32, remaining, flags);
     }
 
     // Edge case: empty message
     if num_bytes == 0u32 {
         let m: [u32; 16] = [0u32; 16];
-        h = blake3_compress(h, m, 0u32, 0u32, CHUNK_START | CHUNK_END | ROOT);
+        blake3_compress(h, m, 0u32, 0u32, CHUNK_START | CHUNK_END | ROOT);
     }
 
     return (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
