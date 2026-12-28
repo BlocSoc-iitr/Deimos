@@ -1,5 +1,5 @@
-use cairo_m_common::{abi_codec::CairoMValue, InputValue, Program};
-use cairo_m_runner::{run_cairo_program, RunnerOptions};
+use cairo_m_common::{InputValue, Program, abi_codec::CairoMValue};
+use cairo_m_runner::{RunnerOptions, run_cairo_program};
 
 #[test]
 fn a_partial_block_after_a_full_one_is_hashed_right() {
