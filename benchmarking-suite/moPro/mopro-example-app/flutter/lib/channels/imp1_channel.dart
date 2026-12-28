@@ -26,7 +26,6 @@ class IMP1Channel {
         proof: result['proof'] as String,
         publicInputs: result['publicInputs'] as String,
         provingTimeMs: result['provingTimeMs'] as int,
-        proofSizeBytes: result['proofSizeBytes'] as int,
       );
     } on PlatformException catch (e) {
       print('[IMP1] Proof generation failed: ${e.message}');
@@ -77,18 +76,16 @@ class IMP1ProofResult {
   final String proof;
   final String publicInputs;
   final int provingTimeMs;
-  final int proofSizeBytes;
 
   IMP1ProofResult({
     required this.proof,
     required this.publicInputs,
     required this.provingTimeMs,
-    required this.proofSizeBytes,
   });
 
   @override
   String toString() {
-    return 'IMP1ProofResult(provingTime: ${provingTimeMs}ms, proofSize: $proofSizeBytes bytes)';
+    return 'IMP1ProofResult(provingTime: ${provingTimeMs}ms)';
   }
 }
 

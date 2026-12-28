@@ -106,7 +106,7 @@ List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies
       messenger.setMockMethodCallHandler(MethodChannel(channel), handler);
   answer('plugins.flutter.io/path_provider', (call) async => call.method == 'getApplicationDocumentsDirectory' ? '/documents' : throw MissingPluginException());
   answer('com.deimos.imp1/prover', (call) async => call.method == 'generateProof'
-      ? await prove(call.method, {'proof': 'x' * 700, 'publicInputs': '[]', 'provingTimeMs': 1, 'proofSizeBytes': 700})
+      ? await prove(call.method, {'proof': 'x' * 700, 'publicInputs': '[]', 'provingTimeMs': 1})
       : {'isValid': valid(), 'verificationTimeMs': 1});
   answer('mopro_flutter', (call) async => switch (call.method) {
         'generateGroth16Proof' => await prove(call.method, {
@@ -240,17 +240,18 @@ void main() {
     await _openMenu(tester);
     final proofs = _fakePhone(tester);
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    for (final (framework, circuit, value, named) in [
-      for (final framework in CircuitRegistry.circuits.keys) (framework, 'MD5', '1', 'MD5'),
-      for (final framework in CircuitRegistry.circuits.keys) (framework, CircuitRegistry.circuits[framework]!.first, 'abc', 'abc'),
-      ('risc0', 'SHA256', '300', '300'),
+    for (final (framework, circuit, values, named) in [
+      for (final framework in CircuitRegistry.circuits.keys) (framework, 'MD5', ['1'], 'MD5'),
+      for (final framework in CircuitRegistry.circuits.keys) (framework, CircuitRegistry.circuits[framework]!.first, ['abc'], 'abc'),
+      ('risc0', 'SHA256', ['300'], '300'),
+      ('risc0', 'SHA256', <String>[], 'empty'),
     ]) {
-      final input = InputData(name: 'Input 16', description: '', values: [value]);
+      final input = InputData(name: 'Input 16', description: '', values: values);
       navigator.push(MaterialPageRoute<void>(
           builder: (_) => ProofResultPage(framework: framework, algorithm: circuit, selectedInputName: input.name, selectedInputData: input)));
       await _waitFor(tester, find.textContaining('Error'));
       await tester.pumpAndSettle();
-      expect(find.textContaining(RegExp('Error.*$named')), findsOneWidget, reason: '$framework $circuit $value');
+      expect(find.textContaining(RegExp('Error.*$named')), findsOneWidget, reason: '$framework $circuit $values');
       expect(find.text('● COMPLETE'), findsNothing);
       expect(_saved, findsNothing);
       navigator.pop();
@@ -316,10 +317,6 @@ void main() {
     await tester.tap(find.text('RUN ALL'));
     await _waitFor(tester, find.textContaining('fetch_keys.sh'));
     expect(find.textContaining('is missing: run tool/fetch_keys.sh'), findsWidgets);
-
-    // Leaves during the next proof: in the pause before it, the page doesn't notice that it is gone.
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(milliseconds: 300));
+    await _leave(tester);
   });
 }
