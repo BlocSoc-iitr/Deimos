@@ -34,7 +34,7 @@ test('the same proof sent again is averaged into the saved result', async () => 
   for (const day of [1, 2, 6]) await upload(result(day, { timestamp: `2026-12-0${day}T10:00:00.000Z` }));
   const { data } = await call('benchmarks');
   assert.equal(data.length, 1);
-  assertHas(data[0], result(3, { timestamp: '2026-12-06T10:00:00.000Z' })); // (1 + 2 + 6) / 3
+  assertHas(data[0], result(3, { timestamp: '2026-12-06T10:00:00.000Z' }));
 });
 
 test('other phones, input sizes, circuits and proof systems keep their own numbers', async () => {
@@ -43,7 +43,7 @@ test('other phones, input sizes, circuits and proof systems keep their own numbe
     result(12, { circuit: 'mimc256' }), result(13, { language: 'barretenberg' }), result(14, { framework: 'Other' }),
   );
   await upload(result(3));
-  assert.deepEqual(seconds(await call('benchmarks')).sort((a, b) => a - b), [2, 10, 11, 12, 13, 14]); // (1 + 3) / 2
+  assert.deepEqual(seconds(await call('benchmarks')).sort((a, b) => a - b), [2, 10, 11, 12, 13, 14]);
 });
 
 test('filters leave only what matches, and average only that', async () => {
@@ -85,7 +85,6 @@ test('pages show every result once, newest first, with the averages of all of th
     const reply = await call(`benchmarks?page=${page}&limit=10`);
     assert.deepEqual(seconds(reply), shown);
     assertHas(reply.pagination, { totalCount: 23, totalPages: 3, hasPrevPage: page > 1, hasNextPage: page < 3 });
-    // (1 + 23) / 2 = 12 seconds
     assertHas(reply.averages, { provingTimeMiliSeconds: 12000, verificationTimeMiliSeconds: 1200, peakMemoryLoadInPercentage: 60 });
   }
 });

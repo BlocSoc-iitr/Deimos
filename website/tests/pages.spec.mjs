@@ -5,7 +5,6 @@ const onThree = (phone, seconds, changes) =>
   seconds.map((one, i) => result(one, changes, { ...phone, deviceId: `${phone.device}-${i}` }));
 const pixel = { device: 'Pixel 8' };
 
-// 25 results on three pages: 60 s in the 15 for SHA256, 90 s in the 10 for MiMC256.
 const oldestFirst = [
   ...onThree(pixel, [4, 6, 11]),
   ...onThree(pixel, [2, 3, 7], { inputSize: 32 }),
@@ -34,7 +33,7 @@ test('every page shows its own results and the averages of all of them', async (
     await pick(page, number);
     await expect(page.getByRole('row').filter({ has: page.getByRole('cell') })).toContainText(seconds);
     await expectNumber(page, /^total/i, '25');
-    await expectNumber(page, /^av.*proving/i, '6.00s'); // 150 s / 25
+    await expectNumber(page, /^av.*proving/i, '6.00s');
     await expectNumber(page, /^av.*verif/i, '0.60s');
     await expectNumber(page, /^av.*memory/i, '30.0%');
   }
@@ -45,10 +44,10 @@ test('a filter leaves only what matches, also when it is chosen on the last page
   const choose = (option, value = option) => page.getByRole('combobox')
     .filter({ has: page.getByRole('option', { name: option, exact: true }) }).selectOption(value);
   for (const [option, count, mean] of [
-    ['sha256', '15', '4.00s'], // 60 s / 15
-    ['Other', '10', '9.00s'], // 90 s / 10
-    ['barretenberg', '3', '2.00s'], // 6 s / 3
-    ['iOS', '6', '3.50s'], // 21 s / 6
+    ['sha256', '15', '4.00s'],
+    ['Other', '10', '9.00s'],
+    ['barretenberg', '3', '2.00s'],
+    ['iOS', '6', '3.50s'],
   ]) {
     await pick(page, '3');
     await choose(option);
@@ -61,7 +60,7 @@ test('a filter leaves only what matches, also when it is chosen on the last page
   await expectNumber(page, /^total/i, '15');
   await choose('Android');
   await expectNumber(page, /^total/i, '9');
-  await expectNumber(page, /^av.*proving/i, '4.33s'); // 39 s / 9
+  await expectNumber(page, /^av.*proving/i, '4.33s');
 });
 
 test.describe('for the chosen phone, input size and proof system', () => {
