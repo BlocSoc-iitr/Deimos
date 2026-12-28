@@ -653,7 +653,7 @@ pub fn cairo_prove(program_json: String, inputs_json: String)
 ```
 
 **Circuit format**: `flutter/assets/cairo-m/cairo_sha256.json` — Cairo program in JSON.
-**FFI type**: `proof: Vec<u8>` raw STARK proof bytes.
+**FFI type**: `proof: Vec<u8>` raw STARK proof bytes. The proof states the program, its arguments (the address and length of the message) and the hash, but not the message itself.
 
 ### 5.6 ProveKit
 

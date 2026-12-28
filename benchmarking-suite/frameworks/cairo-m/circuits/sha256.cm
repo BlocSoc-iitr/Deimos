@@ -112,8 +112,8 @@ fn process_chunk(chunk: [u32; 16], H: [u32; 8]) {
 /// * `num_chunks` - The number of 16-word (64-byte) chunks to process
 ///
 /// ## Returns
-/// The SHA-256 hash as an array of 8 u32 words
-fn sha256_hash(padded_message: u32*, num_chunks: felt) -> [u32; 8] {
+/// The SHA-256 hash as 8 u32 words
+fn sha256_hash(padded_message: u32*, num_chunks: felt) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
     let H: [u32; 8] = [
         1779033703,
         3144134277,
@@ -132,5 +132,5 @@ fn sha256_hash(padded_message: u32*, num_chunks: felt) -> [u32; 8] {
         }
         process_chunk(current_chunk, H);
     }
-    return H;
+    return (H[0], H[1], H[2], H[3], H[4], H[5], H[6], H[7]);
 }
