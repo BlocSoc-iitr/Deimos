@@ -93,6 +93,25 @@ jobs:
           save-if: ${{ github.event_name == 'push' }}
       - run: cargo test --locked --test cairo
 
+  one-system:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [groth16, barretenberg, cairo_m, provekit, risc0]
+    defaults:
+      run:
+        working-directory: benchmarking-suite/moPro
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y build-essential cmake git curl unzip pkg-config libssl-dev
+      - run: rustup toolchain install
+      - if: matrix.system == 'risc0'
+        run: |
+          curl -L https://risczero.com/install | bash
+          ~/.risc0/bin/rzup install rust 1.97.0
+      - run: cargo test --locked -p mopro-example-app --no-default-features --features ${{ matrix.system }}
+
   provekit-wrapper:
     runs-on: ubuntu-latest
     defaults:
