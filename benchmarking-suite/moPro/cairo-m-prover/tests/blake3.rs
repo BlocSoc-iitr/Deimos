@@ -22,7 +22,13 @@ fn a_partial_block_after_a_full_one_is_hashed_right() {
 
     // input_len 65 in https://github.com/BLAKE3-team/BLAKE3/blob/master/test_vectors/test_vectors.json
     let hash = [
-        0xde1e5fa0u32, 0xbe70df6d, 0x2be8fffd, 0x0e99ceaa, 0x8eb6e8c9, 0x3a63f2d8, 0xd1c30ecb,
+        0xde1e5fa0u32,
+        0xbe70df6d,
+        0x2be8fffd,
+        0x0e99ceaa,
+        0x8eb6e8c9,
+        0x3a63f2d8,
+        0xd1c30ecb,
         0x6b263dee,
     ]
     .map(|word| CairoMValue::U32(word.swap_bytes()));
