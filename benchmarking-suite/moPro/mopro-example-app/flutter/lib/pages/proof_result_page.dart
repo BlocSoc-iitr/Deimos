@@ -671,7 +671,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
     final inputs = _inputDataToByteArrayJson(inputData);
     
     // Get the appropriate zkey path based on algorithm
-    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
+    final zkeyAssetPath = await CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
 
     final stopwatch = Stopwatch()..start();
 
@@ -752,6 +752,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Future<String> _generateIMP1Proof() async {
+    await CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
     // Get circuit name (lowercase)
     final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
     

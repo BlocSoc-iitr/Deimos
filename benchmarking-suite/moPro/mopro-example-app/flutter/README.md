@@ -33,6 +33,14 @@ Flutter is a popular cross-platform mobile app development framework. Mopro Flut
 
     This will install the necessary dependencies for the project.
 
+4. **Get the proving keys**
+
+    ```bash
+    tool/fetch_keys.sh
+    ```
+
+    Arkworks, Rapidsnark and IMP1 need them. See [Proving keys](#proving-keys).
+
 ### Running the App via VS Code
 
 1. Open the project in VS Code.
@@ -59,6 +67,21 @@ If you prefer using the terminal to run the app, use the following steps:
     ```bash
     flutter run
     ```
+
+## Proving Keys
+
+The Groth16 keys (`*.zkey`) aren't in Git. `tool/fetch_keys.sh` gets every key in [`SHA256SUMS`](assets/groth16/zkey/SHA256SUMS) from the GitHub release [`proving-keys`](https://github.com/BlocSoc-iitr/Deimos/releases/tag/proving-keys), about 800 MB the first time. Run it again after a pull: it only downloads what changed. It needs `curl` and `shasum`.
+
+> [!WARNING]
+> The keys are only for benchmarks. One person made each of them alone, and could fake proofs with it.
+
+To add or change a key:
+
+1. Put it into `assets/groth16/zkey` as `<circuit>_<size>.zkey`, and its verification key into `assets/groth16/vk`, which IMP1 uses.
+2. In `assets/groth16/zkey`, run `shasum -a 256 *.zkey > SHA256SUMS`. Until then, `tool/fetch_keys.sh` would replace your key with the listed one.
+3. Copy the key to `<circuit>_<size>-<first 12 characters of its SHA-256>.zkey`, such as `sha256_16-d1336017c49c.zkey`, and upload that: `gh release upload proving-keys <file> -R BlocSoc-iitr/Deimos`. This needs write access to the repo. Without it, say in the PR which keys a maintainer has to upload. The check on GitHub stays red until they are there.
+
+Never replace or delete a file in the release: older versions of the code need it.
 
 ## Integrating Your ZKP
 
@@ -90,24 +113,6 @@ Follow the [Rust Setup steps from the MoPro official docs](https://zkmopro.org/d
 -   [`mopro_flutter_plugin/lib/mopro_flutter_platform_interface.dart`](mopro_flutter_plugin/lib/mopro_flutter_platform_interface.dart)
 -   [`mopro_flutter_plugin/lib/mopro_flutter.dart`](mopro_flutter_plugin/lib/mopro_flutter.dart)
 -   ([`mopro_flutter_plugin/lib/mopro_types.dart`](mopro_flutter_plugin/lib/mopro_types.dart))
-
-### zKey
-
-1. Place your `.zkey` file in your app's assets folder. For example, to run the included example app, you need to replace the `.zkey` at [`assets/multiplier2_final.zkey`](assets/multiplier2_final.zkey) with your file. If you change the `.zkey` file name, don't forget to update the asset definition in your app's [`pubspec.yaml`](pubspec.yaml):
-
-    ```yaml
-    assets:
-        - assets/your_new_zkey_file.zkey
-    ```
-
-2. Load the new `.zkey` file properly in your Dart code. For example, update the file path in [`lib/main.dart`](lib/main.dart):
-
-    ```dart
-    var inputs = "{\"a\":[\"3\"],\"b\":[\"5\"]}";
-    proofResult = await _moproFlutterPlugin.generateCircomProof("assets/multiplier2_final.zkey", inputs, ProofLib.arkworks);
-    ```
-
-Don't forget to modify the input values for your specific case!
 
 ## Developing The Plugin
 

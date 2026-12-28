@@ -118,13 +118,15 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       if (!mounted) return item.copyWith(status: BenchmarkStatus.failed);
     }
     final runs = <BenchmarkResult>[];
+    String? error;
     for (int m = 0; m < _measuredRuns; m++) {
       if (m > 0) await Future.delayed(const Duration(milliseconds: 300));
       final r = await _benchmarkService.runBenchmark(item, inputData);
       if (!mounted) break;
       if (r.status == BenchmarkStatus.completed) runs.add(r);
+      error ??= r.error;
     }
-    if (runs.isEmpty) return item.copyWith(status: BenchmarkStatus.failed);
+    if (runs.isEmpty) return item.copyWith(status: BenchmarkStatus.failed, error: error);
     runs.sort((a, b) =>
         (a.provingTime?.inMicroseconds ?? 0).compareTo(b.provingTime?.inMicroseconds ?? 0));
     return runs[runs.length ~/ 2];

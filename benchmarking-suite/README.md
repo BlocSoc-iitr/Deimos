@@ -47,7 +47,7 @@ curl -L https://risczero.com/install | bash
 "$HOME/.risc0/bin/rzup" install rust 1.97.0
 ```
 
-Then build and test for the host. rustup picks up the pinned nightly from `moPro/rust-toolchain.toml`. Git LFS is not needed: it only holds the app's proving keys.
+Then build and test for the host. rustup picks up the pinned nightly from `moPro/rust-toolchain.toml`.
 
 ```bash
 cd benchmarking-suite/moPro
