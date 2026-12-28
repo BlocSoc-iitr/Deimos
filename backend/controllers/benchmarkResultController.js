@@ -40,8 +40,6 @@ const AGGREGATE_SET = [
   avg('peak_memory_load_percentage', 2),
   avg('cpu_percent', 2),
   avg('temperature_c', 2),
-  // Bump the sample count and surface the latest contribution's timestamp
-  // and device name.
   'sample_count = benchmarks.sample_count + 1',
   'timestamp = EXCLUDED.timestamp',
   'device = EXCLUDED.device',
