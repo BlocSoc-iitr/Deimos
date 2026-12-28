@@ -76,7 +76,6 @@ void main() {
     expect(id, isNotNull);
     expect(await idOf('old'), id);
 
-    // Android copies an app's data to the owner's next phone, except for these folders.
     Process.runSync('cp', ['-r', '$phones/old', '$phones/new']);
     Process.runSync('rm', ['-rf', for (final folder in ['no_backup', 'cache', 'code_cache']) '$phones/new/$folder']);
     expect(await idOf('new'), isNot(id));
