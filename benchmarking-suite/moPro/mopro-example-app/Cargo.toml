@@ -19,25 +19,30 @@ harness = false
 test = false
 required-features = ["barretenberg"]
 
+[[test]]
+name = "risc0"
+required-features = ["risc0"]
+
 # Adapters for different proof systems
 [features]
-default = ["groth16", "cairo_m", "barretenberg", "provekit"]
+default = ["groth16", "cairo_m", "barretenberg", "provekit", "risc0"]
 groth16 = ["dep:circom-prover", "circom-prover/rapidsnark", "dep:rust-witness", "dep:num-bigint", "dep:rust-rapidsnark"]
 cairo_m = ["dep:cairo-m-prover"]
 barretenberg = ["dep:noir_rs"]
 provekit = ["dep:provekit-wrapper"]
+risc0 = ["dep:risc0-zkvm", "dep:methods", "dep:bincode"]
 
 [dependencies]
 mopro-wasm = { git = "https://github.com/zkmopro/mopro.git", branch = "v0.2.x" }
 mopro-ffi = { version = "0.3.1", features = ["uniffi"] }
 thiserror = "2.0.12"
 anyhow = "1.0.99"
-bincode = "1.3"
+bincode = { version = "1.3", optional = true }
 
 
 # RISC0
-risc0-zkvm = { workspace = true, features = ["prove", "metal", "unstable"] }
-methods = { path = "../risc0-circuit/methods" }
+risc0-zkvm = { workspace = true, features = ["prove", "metal", "unstable"], optional = true }
+methods = { path = "../risc0-circuit/methods", optional = true }
 cairo-m-prover = { path = "../cairo-m-prover", optional = true }
 provekit-wrapper = { path = "../provekit-wrapper", optional = true }
 

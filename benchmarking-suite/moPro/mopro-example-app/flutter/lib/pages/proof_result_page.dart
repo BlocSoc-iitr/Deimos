@@ -8,12 +8,14 @@ import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/api_service.dart';
 import 'package:Deimos/services/device_stats_service.dart';
+import 'package:Deimos/services/upload_queue.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/pages/proof_data_page.dart';
 import 'package:Deimos/widgets/instrument_widgets.dart';
+import 'package:Deimos/widgets/upload_status.dart';
 
 class ProofResultPage extends StatefulWidget {
   final String framework;
@@ -38,6 +40,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
   bool? _isValid;
   String? _proofData;
   String? _error;
+  final UploadQueue _uploads = UploadQueue(ApiService.sendBenchmarks);
   
   // Store actual proof objects for verification
   Groth16ProofResult? _circomProofResult;
@@ -235,6 +238,11 @@ class _ProofResultPageState extends State<ProofResultPage> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   SIMono('● COMPLETE', fontSize: 10, letterSpacing: 2, color: AppTheme.accent),
+                  const SizedBox(height: 10),
+                  if (_isValid == false)
+                    const SIMono('Not uploaded: the proof failed verification', color: AppTheme.danger)
+                  else
+                    UploadStatus(queue: _uploads),
                   const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1001,7 +1009,8 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
         cpuInfo: _resources?['cpu'],
       );
 
-      await ApiService.sendBenchmarkData(result.toUpload(widget.selectedInputData, deviceInfo));
+      _uploads.add(result.toUpload(widget.selectedInputData, deviceInfo));
+      await _uploads.flush();
     } catch (e) {
       debugPrint('Error in sending data: $e');
     }

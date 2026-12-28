@@ -32,7 +32,7 @@ This also writes the programs into the app, in `moPro/mopro-example-app/flutter/
 
 2.  **Execution (Runner)**:
     - Loads the compiled program.
-    - Sets up inputs (e.g., a 512-bit padded message for SHA256).
+    - Sets up inputs (e.g., the message "abcd" for SHA256).
     - Runs the VM to generate an execution trace.
 
 3.  **Proving**:

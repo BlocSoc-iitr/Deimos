@@ -14,14 +14,12 @@ pub fn finish(results: &[(String, String)], start: Instant) -> ExitCode {
             .collect()
     };
     let not_compared = names("PASS, hash not compared");
-    let known = names("KNOWN FAILURE");
     let failed = names("FAIL");
     println!(
-        "\n{} run: {} passed, {} passed without comparing the hash, {} known failures, {} failed, in {:.1}s",
+        "\n{} run: {} passed, {} passed without comparing the hash, {} failed, in {:.1}s",
         results.len(),
-        results.len() - failed.len() - known.len() - not_compared.len(),
+        results.len() - failed.len() - not_compared.len(),
         not_compared.len(),
-        known.len(),
         failed.len(),
         start.elapsed().as_secs_f64()
     );
@@ -33,7 +31,6 @@ pub fn finish(results: &[(String, String)], start: Instant) -> ExitCode {
     };
     for (title, names) in [
         ("hash not compared", &not_compared),
-        ("known failures", &known),
         (failed_title, &failed),
     ] {
         if !names.is_empty() {

@@ -1,7 +1,5 @@
 #[path = "../../mopro-example-app/tests/groth16/cases.rs"]
 mod cases;
-#[path = "../../mopro-example-app/tests/groth16/known_failures.rs"]
-mod known_failures;
 
 use cairo_m_common::{InputValue, Program, abi_codec::CairoMValue};
 use cairo_m_compiler::{CompilerOptions, compile_cairo};
@@ -17,37 +15,19 @@ use stwo_prover::core::{
 
 const HASH_NOT_COMPARED: [&str; 2] = ["mimc", "rescue_prime"];
 
-const UNPADDED: &str = "the hash is SHA-256 without its padding";
-const NOT_RUN: &str = "Cannot project value at address 0";
-
-const KNOWN_FAILURES: [(&str, &str); 7] = [
-    ("sha256", UNPADDED),
-    ("keccak256", "wrong hash"),
-    ("blake3/16u", NOT_RUN),
-    ("blake3/32u", NOT_RUN),
-    ("blake3/64u", NOT_RUN),
-    ("blake3/128u", NOT_RUN),
-    ("blake3/256u", NOT_RUN),
-];
-
 fn main() -> ExitCode {
     cases::main("cairo", check)
 }
 
 fn check(case: &[String]) -> Result<String, String> {
-    let name = &case[0];
-    let (program, _) = name.split_once('/').unwrap();
-    let known = KNOWN_FAILURES
-        .iter()
-        .find(|(listed, _)| listed == name || *listed == program);
-    let result = check_program(program, case).map(|()| {
+    let (program, _) = case[0].split_once('/').unwrap();
+    check_program(program, case).map(|()| {
         if HASH_NOT_COMPARED.contains(&program) {
             "PASS, hash not compared: no independent implementation".to_string()
         } else {
             "PASS".to_string()
         }
-    });
-    known_failures::allow(result, known)
+    })
 }
 
 fn check_program(program: &str, case: &[String]) -> Result<(), String> {
@@ -67,6 +47,11 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
     let values: Vec<InputValue> = serde_json::from_str(args).unwrap();
     let run = run_cairo_program(&app, entrypoint, &values, RunnerOptions::default())
         .map_err(|e| format!("the program does not run: {e}"))?;
+
+    if !HASH_NOT_COMPARED.contains(&program) {
+        let hash: Vec<String> = run.return_values.iter().map(number).collect();
+        reference::check("cairo", program, &cases::input_values(input)?, &hash)?;
+    }
 
     let bytes = prove(&json, args, entrypoint).map_err(|e| format!("no proof: {e:?}"))?;
     let mut proof: Proof<Blake2sMerkleHasher> = bincode::deserialize(&bytes).unwrap();
@@ -93,20 +78,7 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
     if stated_input[1] != Some(M31::from(length as u32).into()) {
         return Err("the proof does not state the length of the message".to_string());
     }
-
-    if HASH_NOT_COMPARED.contains(&program) {
-        return Ok(());
-    }
-    let message = cases::input_values(input)?;
-    let hash: Vec<String> = run.return_values.iter().map(number).collect();
-    let compare = |family| reference::check("cairo", family, &message, &hash).map(drop);
-    compare(program).map_err(|failure| {
-        if program == "sha256" && compare("sha256_unpadded").is_ok() {
-            UNPADDED.to_string()
-        } else {
-            failure
-        }
-    })
+    Ok(())
 }
 
 fn compile(program: &str) -> Result<Arc<Program>, String> {
