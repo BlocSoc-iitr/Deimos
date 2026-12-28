@@ -16,6 +16,9 @@ provekit-verifier = "=1.2.1"
 acvm = { version = "=1.0.0", package = "provekit_acvm" }
 bn254_blackbox_solver = { version = "=1.0.0", package = "provekit_bn254_blackbox_solver" }
 
+[dev-dependencies]
+provekit-core-prover = { version = "=1.2.1", package = "provekit-prover", default-features = false, features = ["dishonest-prover"] }
+
 [workspace]
 resolver = "2"
 members = ["."]

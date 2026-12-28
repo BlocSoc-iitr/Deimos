@@ -1,8 +1,9 @@
 #[path = "../../mopro-example-app/tests/groth16/hashes.rs"]
 mod hashes;
 
-use provekit_common::{FieldElement, NoirProof};
-use provekit_wrapper::{prove, verify};
+use provekit_common::{FieldElement, NoirProof, Prover, PublicInputs, file::read};
+use provekit_core_prover::Prove;
+use provekit_wrapper::{prove, solve, verify};
 use std::path::PathBuf;
 use std::process::Command;
 use std::{env, fs};
@@ -55,6 +56,21 @@ fn run_prove_verify_for_circuit(
     assert!(
         !verify(pkv_path, &changed).unwrap_or(false),
         "a proof with a changed hash is accepted"
+    );
+
+    let claim = |hash: PublicInputs| {
+        let prover: Prover = read(&pkp_path_buf).unwrap();
+        let witness = solve(&prover, input_toml).unwrap();
+        let claimed = prover.prove_dishonestly(witness, Some(hash)).unwrap();
+        verify(pkv_path, &postcard::to_stdvec(&claimed).unwrap()).unwrap_or(false)
+    };
+    assert!(
+        claim(PublicInputs::from_vec(outputs.clone())),
+        "a proof that claims the right hash is refused"
+    );
+    assert!(
+        !claim(proof.public_inputs),
+        "a proof that claims a wrong hash is accepted"
     );
     outputs
 }
