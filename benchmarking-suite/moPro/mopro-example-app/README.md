@@ -160,7 +160,7 @@ node record.mjs
 
 ### Cairo-M programs
 
-Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
+Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, that the proof covers the whole run and states the hash that the program returned, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
 
 ```sh
 cargo test --test cairo
@@ -171,7 +171,7 @@ cargo test --test cairo -- blake2s
 cargo test --test cairo -- blake2s/16u
 ```
 
-`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation. `KNOWN_FAILURES` names those that don't work yet, with the failure each must show. They don't fail the run until they fail in another way or start to work.
+`HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation.
 
 Run wasm tests with `wasm-pack`
 

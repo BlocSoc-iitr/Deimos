@@ -32,5 +32,5 @@ fn a_partial_block_after_a_full_one_is_hashed_right() {
         0x6b263dee,
     ]
     .map(|word| CairoMValue::U32(word.swap_bytes()));
-    assert_eq!(run.return_values, [CairoMValue::Array(hash.to_vec())]);
+    assert_eq!(run.return_values, hash);
 }

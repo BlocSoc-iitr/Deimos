@@ -37,7 +37,7 @@
     {
       "Instruction": [
         "0x9",
-        "0x297",
+        "0x2b6",
         "0x0"
       ]
     },
@@ -85,7 +85,7 @@
     {
       "Instruction": [
         "0x9",
-        "0x297",
+        "0x2b6",
         "0x5"
       ]
     },
@@ -3089,7 +3089,7 @@
         "0x17",
         "0xe667",
         "0x6a09",
-        "0x59"
+        "0x69"
       ]
     },
     {
@@ -3097,7 +3097,7 @@
         "0x17",
         "0xae85",
         "0xbb67",
-        "0x5b"
+        "0x6b"
       ]
     },
     {
@@ -3105,7 +3105,7 @@
         "0x17",
         "0xf372",
         "0x3c6e",
-        "0x5d"
+        "0x6d"
       ]
     },
     {
@@ -3113,7 +3113,7 @@
         "0x17",
         "0xf53a",
         "0xa54f",
-        "0x5f"
+        "0x6f"
       ]
     },
     {
@@ -3121,7 +3121,7 @@
         "0x17",
         "0x527f",
         "0x510e",
-        "0x61"
+        "0x71"
       ]
     },
     {
@@ -3129,7 +3129,7 @@
         "0x17",
         "0x688c",
         "0x9b05",
-        "0x63"
+        "0x73"
       ]
     },
     {
@@ -3137,7 +3137,7 @@
         "0x17",
         "0xd9ab",
         "0x1f83",
-        "0x65"
+        "0x75"
       ]
     },
     {
@@ -3145,24 +3145,24 @@
         "0x17",
         "0xcd19",
         "0x5be0",
-        "0x67"
+        "0x77"
       ]
     },
     {
       "Instruction": [
         "0x2b",
-        "0x59",
+        "0x69",
         "0x0"
       ]
     },
     {
       "Instruction": [
         "0x16",
-        "0x7ffffffa",
+        "0x7fffffeb",
         "0x40",
         "0x0",
         "0x1",
-        "0x69"
+        "0x79"
       ]
     },
     {
@@ -3177,7 +3177,7 @@
     {
       "Instruction": [
         "0x10",
-        "0x7ffffffa",
+        "0x7fffffeb",
         "0x3",
         "0x5"
       ]
@@ -3201,7 +3201,7 @@
     {
       "Instruction": [
         "0xd",
-        "0xe9"
+        "0x108"
       ]
     },
     {
@@ -3235,7 +3235,7 @@
       "Instruction": [
         "0xe",
         "0x7",
-        "0xe3"
+        "0x102"
       ]
     },
     {
@@ -3292,7 +3292,7 @@
     {
       "Instruction": [
         "0x2b",
-        "0x6b",
+        "0x7b",
         "0x12"
       ]
     },
@@ -3362,7 +3362,7 @@
     {
       "Instruction": [
         "0xd",
-        "0xcf"
+        "0xee"
       ]
     },
     {
@@ -3400,13 +3400,13 @@
         "0x30",
         "0x1b",
         "0x7ffe",
-        "0x8b"
+        "0x9b"
       ]
     },
     {
       "Instruction": [
         "0xe",
-        "0x8b",
+        "0x9b",
         "0x6"
       ]
     },
@@ -3415,15 +3415,15 @@
         "0x30",
         "0x1b",
         "0x7fff",
-        "0x8c"
+        "0x9c"
       ]
     },
     {
       "Instruction": [
         "0x1",
-        "0x8c",
-        "0x8b",
-        "0x8d"
+        "0x9c",
+        "0x9b",
+        "0x9d"
       ]
     },
     {
@@ -3431,21 +3431,21 @@
         "0x30",
         "0x1a",
         "0xfffe",
-        "0x8e"
+        "0x9e"
       ]
     },
     {
       "Instruction": [
         "0x2",
-        "0x8d",
-        "0x8e",
-        "0x8f"
+        "0x9d",
+        "0x9e",
+        "0x9f"
       ]
     },
     {
       "Instruction": [
         "0x32",
-        "0x8f",
+        "0x9f",
         "0x1"
       ]
     },
@@ -3454,14 +3454,14 @@
         "0x6",
         "0x1b",
         "0x10000",
-        "0x90"
+        "0xa0"
       ]
     },
     {
       "Instruction": [
         "0x0",
         "0x1a",
-        "0x90",
+        "0xa0",
         "0x1c"
       ]
     },
@@ -3470,30 +3470,30 @@
         "0x6",
         "0x1c",
         "0x2",
-        "0x91"
+        "0xa1"
       ]
     },
     {
       "Instruction": [
         "0x2a",
-        "0x7ffffff9",
-        "0x91",
+        "0x7fffffea",
+        "0xa1",
         "0x1d"
       ]
     },
     {
       "Instruction": [
         "0x4",
-        "0x91",
+        "0xa1",
         "0x1",
-        "0x92"
+        "0xa2"
       ]
     },
     {
       "Instruction": [
         "0x2a",
-        "0x7ffffff9",
-        "0x92",
+        "0x7fffffea",
+        "0xa2",
         "0x1e"
       ]
     },
@@ -3502,13 +3502,13 @@
         "0x30",
         "0x16",
         "0x7ffe",
-        "0x93"
+        "0xa3"
       ]
     },
     {
       "Instruction": [
         "0xe",
-        "0x93",
+        "0xa3",
         "0x6"
       ]
     },
@@ -3517,15 +3517,15 @@
         "0x30",
         "0x16",
         "0x7fff",
-        "0x94"
+        "0xa4"
       ]
     },
     {
       "Instruction": [
         "0x1",
-        "0x94",
-        "0x93",
-        "0x95"
+        "0xa4",
+        "0xa3",
+        "0xa5"
       ]
     },
     {
@@ -3533,21 +3533,21 @@
         "0x30",
         "0x15",
         "0xfffe",
-        "0x96"
+        "0xa6"
       ]
     },
     {
       "Instruction": [
         "0x2",
-        "0x95",
-        "0x96",
-        "0x97"
+        "0xa5",
+        "0xa6",
+        "0xa7"
       ]
     },
     {
       "Instruction": [
         "0x32",
-        "0x97",
+        "0xa7",
         "0x1"
       ]
     },
@@ -3556,14 +3556,14 @@
         "0x6",
         "0x16",
         "0x10000",
-        "0x98"
+        "0xa8"
       ]
     },
     {
       "Instruction": [
         "0x0",
         "0x15",
-        "0x98",
+        "0xa8",
         "0x1f"
       ]
     },
@@ -3572,30 +3572,30 @@
         "0x6",
         "0x1f",
         "0x2",
-        "0x99"
+        "0xa9"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x12",
-        "0x99",
+        "0xa9",
         "0x1d"
       ]
     },
     {
       "Instruction": [
         "0x4",
-        "0x99",
+        "0xa9",
         "0x1",
-        "0x9a"
+        "0xaa"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x12",
-        "0x9a",
+        "0xaa",
         "0x1e"
       ]
     },
@@ -3635,7 +3635,7 @@
       "Instruction": [
         "0xe",
         "0xf",
-        "0xaa"
+        "0xc9"
       ]
     },
     {
@@ -3715,7 +3715,7 @@
     {
       "Instruction": [
         "0xd",
-        "0x9e"
+        "0xbd"
       ]
     },
     {
@@ -3750,7 +3750,7 @@
         "0x4",
         "0x0",
         "0x0",
-        "0x9b"
+        "0xab"
       ]
     },
     {
@@ -3758,7 +3758,7 @@
         "0x4",
         "0x12",
         "0x0",
-        "0x9c"
+        "0xac"
       ]
     },
     {
@@ -3766,7 +3766,7 @@
         "0x17",
         "0x0",
         "0x0",
-        "0x9d"
+        "0xad"
       ]
     },
     {
@@ -3774,7 +3774,7 @@
         "0x17",
         "0x40",
         "0x0",
-        "0x9f"
+        "0xaf"
       ]
     },
     {
@@ -3782,7 +3782,7 @@
         "0x4",
         "0x28",
         "0x0",
-        "0xa1"
+        "0xb1"
       ]
     },
     {
@@ -3790,13 +3790,13 @@
         "0x4",
         "0x29",
         "0x0",
-        "0xa2"
+        "0xb2"
       ]
     },
     {
       "Instruction": [
         "0xa",
-        "0xa3",
+        "0xb3",
         "0x125"
       ]
     },
@@ -3818,7 +3818,7 @@
     {
       "Instruction": [
         "0x2b",
-        "0x9b",
+        "0xab",
         "0x30"
       ]
     },
@@ -3839,8 +3839,8 @@
     {
       "Instruction": [
         "0xe",
-        "0x7ffffffa",
-        "0x8b"
+        "0x7fffffeb",
+        "0xaa"
       ]
     },
     {
@@ -3876,13 +3876,13 @@
         "0x30",
         "0x32",
         "0x7ffe",
-        "0xbb"
+        "0xcb"
       ]
     },
     {
       "Instruction": [
         "0xe",
-        "0xbb",
+        "0xcb",
         "0x6"
       ]
     },
@@ -3891,15 +3891,15 @@
         "0x30",
         "0x32",
         "0x7fff",
-        "0xbc"
+        "0xcc"
       ]
     },
     {
       "Instruction": [
         "0x1",
-        "0xbc",
-        "0xbb",
-        "0xbd"
+        "0xcc",
+        "0xcb",
+        "0xcd"
       ]
     },
     {
@@ -3907,21 +3907,21 @@
         "0x30",
         "0x31",
         "0xfffe",
-        "0xbe"
+        "0xce"
       ]
     },
     {
       "Instruction": [
         "0x2",
-        "0xbd",
-        "0xbe",
-        "0xbf"
+        "0xcd",
+        "0xce",
+        "0xcf"
       ]
     },
     {
       "Instruction": [
         "0x32",
-        "0xbf",
+        "0xcf",
         "0x1"
       ]
     },
@@ -3930,14 +3930,14 @@
         "0x6",
         "0x32",
         "0x10000",
-        "0xc0"
+        "0xd0"
       ]
     },
     {
       "Instruction": [
         "0x0",
         "0x31",
-        "0xc0",
+        "0xd0",
         "0x34"
       ]
     },
@@ -3946,7 +3946,7 @@
         "0x6",
         "0x34",
         "0x2",
-        "0xc1"
+        "0xd1"
       ]
     },
     {
@@ -3954,31 +3954,31 @@
         "0x17",
         "0x0",
         "0x0",
-        "0xc2"
+        "0xd2"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x30",
-        "0xc1",
-        "0xc2"
+        "0xd1",
+        "0xd2"
       ]
     },
     {
       "Instruction": [
         "0x4",
-        "0xc1",
+        "0xd1",
         "0x1",
-        "0xc4"
+        "0xd4"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x30",
-        "0xc4",
-        "0xc3"
+        "0xd4",
+        "0xd3"
       ]
     },
     {
@@ -4021,7 +4021,7 @@
         "0x4",
         "0x0",
         "0x39",
-        "0xc5"
+        "0xd5"
       ]
     },
     {
@@ -4083,13 +4083,13 @@
         "0x30",
         "0x43",
         "0x7ffe",
-        "0xc7"
+        "0xd7"
       ]
     },
     {
       "Instruction": [
         "0xe",
-        "0xc7",
+        "0xd7",
         "0x6"
       ]
     },
@@ -4098,15 +4098,15 @@
         "0x30",
         "0x43",
         "0x7fff",
-        "0xc8"
+        "0xd8"
       ]
     },
     {
       "Instruction": [
         "0x1",
-        "0xc8",
-        "0xc7",
-        "0xc9"
+        "0xd8",
+        "0xd7",
+        "0xd9"
       ]
     },
     {
@@ -4114,21 +4114,21 @@
         "0x30",
         "0x42",
         "0xfffe",
-        "0xca"
+        "0xda"
       ]
     },
     {
       "Instruction": [
         "0x2",
-        "0xc9",
-        "0xca",
-        "0xcb"
+        "0xd9",
+        "0xda",
+        "0xdb"
       ]
     },
     {
       "Instruction": [
         "0x32",
-        "0xcb",
+        "0xdb",
         "0x1"
       ]
     },
@@ -4137,14 +4137,14 @@
         "0x6",
         "0x43",
         "0x10000",
-        "0xcc"
+        "0xdc"
       ]
     },
     {
       "Instruction": [
         "0x0",
         "0x42",
-        "0xcc",
+        "0xdc",
         "0x44"
       ]
     },
@@ -4153,30 +4153,30 @@
         "0x6",
         "0x44",
         "0x2",
-        "0xcd"
+        "0xdd"
       ]
     },
     {
       "Instruction": [
         "0x2a",
-        "0x7ffffff9",
-        "0xcd",
+        "0x7fffffea",
+        "0xdd",
         "0x45"
       ]
     },
     {
       "Instruction": [
         "0x4",
-        "0xcd",
+        "0xdd",
         "0x1",
-        "0xce"
+        "0xde"
       ]
     },
     {
       "Instruction": [
         "0x2a",
-        "0x7ffffff9",
-        "0xce",
+        "0x7fffffea",
+        "0xde",
         "0x46"
       ]
     },
@@ -4185,13 +4185,13 @@
         "0x30",
         "0x40",
         "0x7ffe",
-        "0xcf"
+        "0xdf"
       ]
     },
     {
       "Instruction": [
         "0xe",
-        "0xcf",
+        "0xdf",
         "0x6"
       ]
     },
@@ -4200,15 +4200,15 @@
         "0x30",
         "0x40",
         "0x7fff",
-        "0xd0"
+        "0xe0"
       ]
     },
     {
       "Instruction": [
         "0x1",
-        "0xd0",
-        "0xcf",
-        "0xd1"
+        "0xe0",
+        "0xdf",
+        "0xe1"
       ]
     },
     {
@@ -4216,21 +4216,21 @@
         "0x30",
         "0x3f",
         "0xfffe",
-        "0xd2"
+        "0xe2"
       ]
     },
     {
       "Instruction": [
         "0x2",
-        "0xd1",
-        "0xd2",
-        "0xd3"
+        "0xe1",
+        "0xe2",
+        "0xe3"
       ]
     },
     {
       "Instruction": [
         "0x32",
-        "0xd3",
+        "0xe3",
         "0x1"
       ]
     },
@@ -4239,14 +4239,14 @@
         "0x6",
         "0x40",
         "0x10000",
-        "0xd4"
+        "0xe4"
       ]
     },
     {
       "Instruction": [
         "0x0",
         "0x3f",
-        "0xd4",
+        "0xe4",
         "0x47"
       ]
     },
@@ -4255,30 +4255,30 @@
         "0x6",
         "0x47",
         "0x2",
-        "0xd5"
+        "0xe5"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x30",
-        "0xd5",
+        "0xe5",
         "0x45"
       ]
     },
     {
       "Instruction": [
         "0x4",
-        "0xd5",
+        "0xe5",
         "0x1",
-        "0xd6"
+        "0xe6"
       ]
     },
     {
       "Instruction": [
         "0x2d",
         "0x30",
-        "0xd6",
+        "0xe6",
         "0x46"
       ]
     },
@@ -4316,7 +4316,7 @@
     {
       "Instruction": [
         "0xd",
-        "0x47"
+        "0x66"
       ]
     },
     {
@@ -4332,225 +4332,6 @@
         "0x30",
         "0x4b",
         "0x7ffe",
-        "0xd7"
-      ]
-    },
-    {
-      "Instruction": [
-        "0xe",
-        "0xd7",
-        "0x6"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x4b",
-        "0x7fff",
-        "0xd8"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x1",
-        "0xd8",
-        "0xd7",
-        "0xd9"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x4a",
-        "0xfffe",
-        "0xda"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2",
-        "0xd9",
-        "0xda",
-        "0xdb"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x32",
-        "0xdb",
-        "0x1"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x6",
-        "0x4b",
-        "0x10000",
-        "0xdc"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x0",
-        "0x4a",
-        "0xdc",
-        "0x4c"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x6",
-        "0x4c",
-        "0x2",
-        "0xdd"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2a",
-        "0x7ffffff9",
-        "0xdd",
-        "0x4d"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x4",
-        "0xdd",
-        "0x1",
-        "0xde"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2a",
-        "0x7ffffff9",
-        "0xde",
-        "0x4e"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x9",
-        "0x2d7",
-        "0x4f"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x3e",
-        "0x7ffe",
-        "0xdf"
-      ]
-    },
-    {
-      "Instruction": [
-        "0xe",
-        "0xdf",
-        "0x6"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x3e",
-        "0x7fff",
-        "0xe0"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x1",
-        "0xe0",
-        "0xdf",
-        "0xe1"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x3d",
-        "0xfffe",
-        "0xe2"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2",
-        "0xe1",
-        "0xe2",
-        "0xe3"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x32",
-        "0xe3",
-        "0x1"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x6",
-        "0x3e",
-        "0x10000",
-        "0xe4"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x0",
-        "0x3d",
-        "0xe4",
-        "0x50"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x6",
-        "0x50",
-        "0x2",
-        "0xe5"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2a",
-        "0x4f",
-        "0xe5",
-        "0x51"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x4",
-        "0xe5",
-        "0x1",
-        "0xe6"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x2a",
-        "0x4f",
-        "0xe6",
-        "0x52"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x24",
-        "0x4d",
-        "0x51",
-        "0x53"
-      ]
-    },
-    {
-      "Instruction": [
-        "0x30",
-        "0x3a",
-        "0x7ffe",
         "0xe7"
       ]
     },
@@ -4564,7 +4345,7 @@
     {
       "Instruction": [
         "0x30",
-        "0x3a",
+        "0x4b",
         "0x7fff",
         "0xe8"
       ]
@@ -4580,7 +4361,7 @@
     {
       "Instruction": [
         "0x30",
-        "0x39",
+        "0x4a",
         "0xfffe",
         "0xea"
       ]
@@ -4603,7 +4384,7 @@
     {
       "Instruction": [
         "0x6",
-        "0x3a",
+        "0x4b",
         "0x10000",
         "0xec"
       ]
@@ -4611,25 +4392,25 @@
     {
       "Instruction": [
         "0x0",
-        "0x39",
+        "0x4a",
         "0xec",
-        "0x55"
+        "0x4c"
       ]
     },
     {
       "Instruction": [
         "0x6",
-        "0x55",
+        "0x4c",
         "0x2",
         "0xed"
       ]
     },
     {
       "Instruction": [
-        "0x2d",
-        "0x30",
+        "0x2a",
+        "0x7fffffea",
         "0xed",
-        "0x53"
+        "0x4d"
       ]
     },
     {
@@ -4642,9 +4423,228 @@
     },
     {
       "Instruction": [
+        "0x2a",
+        "0x7fffffea",
+        "0xee",
+        "0x4e"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x9",
+        "0x2f6",
+        "0x4f"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x3e",
+        "0x7ffe",
+        "0xef"
+      ]
+    },
+    {
+      "Instruction": [
+        "0xe",
+        "0xef",
+        "0x6"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x3e",
+        "0x7fff",
+        "0xf0"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x1",
+        "0xf0",
+        "0xef",
+        "0xf1"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x3d",
+        "0xfffe",
+        "0xf2"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x2",
+        "0xf1",
+        "0xf2",
+        "0xf3"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x32",
+        "0xf3",
+        "0x1"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x6",
+        "0x3e",
+        "0x10000",
+        "0xf4"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x0",
+        "0x3d",
+        "0xf4",
+        "0x50"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x6",
+        "0x50",
+        "0x2",
+        "0xf5"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x2a",
+        "0x4f",
+        "0xf5",
+        "0x51"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0xf5",
+        "0x1",
+        "0xf6"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x2a",
+        "0x4f",
+        "0xf6",
+        "0x52"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x24",
+        "0x4d",
+        "0x51",
+        "0x53"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x3a",
+        "0x7ffe",
+        "0xf7"
+      ]
+    },
+    {
+      "Instruction": [
+        "0xe",
+        "0xf7",
+        "0x6"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x3a",
+        "0x7fff",
+        "0xf8"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x1",
+        "0xf8",
+        "0xf7",
+        "0xf9"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x30",
+        "0x39",
+        "0xfffe",
+        "0xfa"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x2",
+        "0xf9",
+        "0xfa",
+        "0xfb"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x32",
+        "0xfb",
+        "0x1"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x6",
+        "0x3a",
+        "0x10000",
+        "0xfc"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x0",
+        "0x39",
+        "0xfc",
+        "0x55"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x6",
+        "0x55",
+        "0x2",
+        "0xfd"
+      ]
+    },
+    {
+      "Instruction": [
         "0x2d",
         "0x30",
-        "0xee",
+        "0xfd",
+        "0x53"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0xfd",
+        "0x1",
+        "0xfe"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x2d",
+        "0x30",
+        "0xfe",
         "0x54"
       ]
     },
@@ -4660,7 +4660,7 @@
       "Instruction": [
         "0xe",
         "0xf",
-        "0x1c"
+        "0x3b"
       ]
     },
     {
@@ -4682,7 +4682,7 @@
         "0x4",
         "0x0",
         "0x0",
-        "0xef"
+        "0xff"
       ]
     },
     {
@@ -4690,7 +4690,7 @@
         "0x4",
         "0x30",
         "0x0",
-        "0xf0"
+        "0x100"
       ]
     },
     {
@@ -4698,7 +4698,7 @@
         "0x17",
         "0x0",
         "0x0",
-        "0xf1"
+        "0x101"
       ]
     },
     {
@@ -4706,7 +4706,7 @@
         "0x4",
         "0x5",
         "0x0",
-        "0xf3"
+        "0x103"
       ]
     },
     {
@@ -4714,7 +4714,7 @@
         "0x4",
         "0x6",
         "0x0",
-        "0xf4"
+        "0x104"
       ]
     },
     {
@@ -4722,7 +4722,7 @@
         "0x4",
         "0x56",
         "0x0",
-        "0xf5"
+        "0x105"
       ]
     },
     {
@@ -4730,13 +4730,13 @@
         "0x4",
         "0x57",
         "0x0",
-        "0xf6"
+        "0x106"
       ]
     },
     {
       "Instruction": [
         "0xa",
-        "0xf7",
+        "0x107",
         "0x125"
       ]
     },
@@ -4749,7 +4749,7 @@
     {
       "Instruction": [
         "0x2b",
-        "0xef",
+        "0xff",
         "0x58"
       ]
     },
@@ -4758,7 +4758,7 @@
         "0x4",
         "0x0",
         "0x0",
-        "0x10f"
+        "0x11f"
       ]
     },
     {
@@ -4766,7 +4766,7 @@
         "0x4",
         "0x58",
         "0x0",
-        "0x110"
+        "0x120"
       ]
     },
     {
@@ -4774,7 +4774,7 @@
         "0x17",
         "0x0",
         "0x0",
-        "0x111"
+        "0x121"
       ]
     },
     {
@@ -4782,7 +4782,7 @@
         "0x17",
         "0x0",
         "0x0",
-        "0x113"
+        "0x123"
       ]
     },
     {
@@ -4790,20 +4790,268 @@
         "0x17",
         "0xb",
         "0x0",
-        "0x115"
-      ]
-    },
-    {
-      "Instruction": [
-        "0xa",
-        "0x117",
         "0x125"
       ]
     },
     {
       "Instruction": [
-        "0x4",
+        "0xa",
+        "0x127",
+        "0x125"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
         "0x0",
+        "0x0",
+        "0x59"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x1",
+        "0x5a"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x2",
+        "0x5b"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x3",
+        "0x5c"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x4",
+        "0x5d"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x5",
+        "0x5e"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x6",
+        "0x5f"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x7",
+        "0x60"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x8",
+        "0x61"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0x9",
+        "0x62"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xa",
+        "0x63"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xb",
+        "0x64"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xc",
+        "0x65"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xd",
+        "0x66"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xe",
+        "0x67"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x8",
+        "0x0",
+        "0xf",
+        "0x68"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x59",
+        "0x0",
+        "0x7fffffed"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5a",
+        "0x0",
+        "0x7fffffee"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5b",
+        "0x0",
+        "0x7fffffef"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5c",
+        "0x0",
+        "0x7ffffff0"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5d",
+        "0x0",
+        "0x7ffffff1"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5e",
+        "0x0",
+        "0x7ffffff2"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x5f",
+        "0x0",
+        "0x7ffffff3"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x60",
+        "0x0",
+        "0x7ffffff4"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x61",
+        "0x0",
+        "0x7ffffff5"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x62",
+        "0x0",
+        "0x7ffffff6"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x63",
+        "0x0",
+        "0x7ffffff7"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x64",
+        "0x0",
+        "0x7ffffff8"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x65",
+        "0x0",
+        "0x7ffffff9"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x66",
+        "0x0",
+        "0x7ffffffa"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x67",
+        "0x0",
+        "0x7ffffffb"
+      ]
+    },
+    {
+      "Instruction": [
+        "0x4",
+        "0x68",
         "0x0",
         "0x7ffffffc"
       ]
@@ -4816,19 +5064,13 @@
     {
       "Instruction": [
         "0xd",
-        "0x7fffff1b"
+        "0x7ffffefc"
       ]
     },
     {
       "Instruction": [
         "0xd",
-        "0x7fffff1f"
-      ]
-    },
-    {
-      "Instruction": [
-        "0xd",
-        "0x7fffff77"
+        "0x7fffff00"
       ]
     },
     {
@@ -4840,25 +5082,31 @@
     {
       "Instruction": [
         "0xd",
-        "0x7fffff68"
+        "0x7fffff39"
       ]
     },
     {
       "Instruction": [
         "0xd",
-        "0x7ffffff8"
+        "0x7fffff49"
       ]
     },
     {
       "Instruction": [
         "0xd",
-        "0x7fffffe3"
+        "0x7fffffd9"
       ]
     },
     {
       "Instruction": [
         "0xd",
-        "0x7fffffe6"
+        "0x7fffffc4"
+      ]
+    },
+    {
+      "Instruction": [
+        "0xd",
+        "0x7fffffc7"
       ]
     },
     {
@@ -5727,20 +5975,6 @@
     }
   ],
   "entrypoints": {
-    "blake3_permute": {
-      "pc": 26,
-      "params": [
-        {
-          "name": "arg0",
-          "ty": {
-            "FixedSizeArray": {
-              "element": "U32",
-              "size": 16
-            }
-          }
-        }
-      ]
-    },
     "blake3_round": {
       "pc": 178,
       "params": [
@@ -5784,10 +6018,47 @@
       "returns": [
         {
           "name": "ret0",
+          "ty": "U32"
+        },
+        {
+          "name": "ret1",
+          "ty": "U32"
+        },
+        {
+          "name": "ret2",
+          "ty": "U32"
+        },
+        {
+          "name": "ret3",
+          "ty": "U32"
+        },
+        {
+          "name": "ret4",
+          "ty": "U32"
+        },
+        {
+          "name": "ret5",
+          "ty": "U32"
+        },
+        {
+          "name": "ret6",
+          "ty": "U32"
+        },
+        {
+          "name": "ret7",
+          "ty": "U32"
+        }
+      ]
+    },
+    "blake3_permute": {
+      "pc": 26,
+      "params": [
+        {
+          "name": "arg0",
           "ty": {
             "FixedSizeArray": {
               "element": "U32",
-              "size": 8
+              "size": 16
             }
           }
         }
@@ -5824,6 +6095,44 @@
         },
         {
           "name": "arg4",
+          "ty": "U32"
+        }
+      ]
+    },
+    "rotr32": {
+      "pc": 0,
+      "params": [
+        {
+          "name": "arg0",
+          "ty": "U32"
+        },
+        {
+          "name": "arg1",
+          "ty": "Felt"
+        }
+      ],
+      "returns": [
+        {
+          "name": "ret0",
+          "ty": "U32"
+        }
+      ]
+    },
+    "add32": {
+      "pc": 22,
+      "params": [
+        {
+          "name": "arg0",
+          "ty": "U32"
+        },
+        {
+          "name": "arg1",
+          "ty": "U32"
+        }
+      ],
+      "returns": [
+        {
+          "name": "ret0",
           "ty": "U32"
         }
       ]
@@ -5865,48 +6174,10 @@
           "ty": "U32"
         }
       ]
-    },
-    "add32": {
-      "pc": 22,
-      "params": [
-        {
-          "name": "arg0",
-          "ty": "U32"
-        },
-        {
-          "name": "arg1",
-          "ty": "U32"
-        }
-      ],
-      "returns": [
-        {
-          "name": "ret0",
-          "ty": "U32"
-        }
-      ]
-    },
-    "rotr32": {
-      "pc": 0,
-      "params": [
-        {
-          "name": "arg0",
-          "ty": "U32"
-        },
-        {
-          "name": "arg1",
-          "ty": "Felt"
-        }
-      ],
-      "returns": [
-        {
-          "name": "ret0",
-          "ty": "U32"
-        }
-      ]
     }
   },
   "metadata": {
-    "compiled_at": "2026-12-27T22:09:50.052961118+00:00",
+    "compiled_at": "2026-12-28T07:04:54.796800080+00:00",
     "compiler_version": "0.1.0-alpha.1"
   }
 }

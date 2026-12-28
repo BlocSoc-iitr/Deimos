@@ -47,4 +47,4 @@ This also writes the programs into the app, in `moPro/mopro-example-app/flutter/
 
 To benchmark your own circuits:
 1.  Place your `.cm` file in `circuits/`.
-2.  Add an entry to `PROGRAMS` in `src/main.rs`: the file's name, its entry point and the arguments it expects, the message first.
+2.  Add an entry to `PROGRAMS` in `src/main.rs`: the file's name, its entry point and the arguments it expects, the message first. The program must return its hash by value, because an array is returned as its address and the proof would state only that.

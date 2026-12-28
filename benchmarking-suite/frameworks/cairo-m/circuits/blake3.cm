@@ -135,7 +135,7 @@ fn blake3_compress(
 
 const BYTE_MASK = [0u32, 255u32, 65535u32, 16777215u32];
 
-fn blake3_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
+fn blake3_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, u32, u32) {
     let h: [u32; 8] = [IV0, IV1, IV2, IV3, IV4, IV5, IV6, IV7];
 
     // Calculate number of full 64-byte blocks and remainder
@@ -209,5 +209,5 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> [u32; 8] {
         blake3_compress(h, m, 0u32, 0u32, CHUNK_START | CHUNK_END | ROOT);
     }
 
-    return h;
+    return (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
 }
