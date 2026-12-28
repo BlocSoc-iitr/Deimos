@@ -795,7 +795,7 @@ inputs/
 └── field_elements/input{1f,2f,...}.json  {"name":..., "in": ["<field_elem>",...]}
 ```
 
-All `.zkey`, `.srs`, `.bin`, `.vk`, `.pkp`, `.pkv` files are **pre-generated offline** (trusted setup ceremonies or parameter derivations). They are bundled as Flutter assets and declared in `pubspec.yaml`.
+All `.zkey`, `.srs`, `.bin`, `.vk`, `.pkp`, `.pkv` files are **pre-generated offline**. The `.zkey` files are [only for benchmarks](moPro/mopro-example-app/flutter/README.md#proving-keys) and aren't in Git. They are all bundled as Flutter assets and declared in `pubspec.yaml`.
 
 ---
 

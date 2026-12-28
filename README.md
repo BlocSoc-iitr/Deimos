@@ -80,6 +80,7 @@ The suite includes SHA-256, Keccak-256, Blake2s, Blake3, MiMC, Poseidon, Poseido
    ```bash
    cd benchmarking-suite/moPro/mopro-example-app/flutter
    flutter pub get
+   tool/fetch_keys.sh   # the proving keys, about 800 MB the first time
    flutter run
    ```
 
