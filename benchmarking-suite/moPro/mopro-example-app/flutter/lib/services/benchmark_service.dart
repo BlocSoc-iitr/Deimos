@@ -49,6 +49,7 @@ class BenchmarkService {
         cpuInfo: resources['cpu'] as Map<String, dynamic>,
       );
     } catch (e) {
+      await monitor.finish();
       return item.copyWith(
         status: BenchmarkStatus.failed,
         error: e.toString(),
@@ -134,7 +135,7 @@ class BenchmarkService {
 
   Future<Groth16ProofResult> _generateGroth16Proof(String framework, String algorithm, String inputName, InputData inputData) async {
     final inputs = '{"in": [${inputData.values.map((v) => '"$v"').join(', ')}]}';
-    final zkeyPath = CircuitRegistry.zkeyPath(algorithm, inputName);
+    final zkeyPath = await CircuitUtils.getZkeyPath(algorithm, inputName);
     final proofLib = framework == 'rapidsnark' ? ProofLib.rapidsnark : ProofLib.arkworks;
     final result = await _moproFlutter.generateGroth16Proof(zkeyPath, inputs, proofLib);
     if (result == null) throw Exception('Failed to generate Groth16 proof');
@@ -156,6 +157,7 @@ class BenchmarkService {
   }
 
   Future<IMP1ProofResult> _generateIMP1Proof(String algorithm, String inputName) async {
+    await CircuitUtils.getZkeyPath(algorithm, inputName);
     final circuitName = CircuitRegistry.groth16Name(algorithm, inputName);
     return await IMP1Channel.generateProof(circuitName: circuitName);
   }
