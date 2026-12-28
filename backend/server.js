@@ -31,7 +31,7 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 // Start server
-app.listen(PORT, () => {
+export const server = app.listen(PORT, () => {
   logger.info(`Server is running on port ${PORT}`);
   logger.info(`Environment: ${config.nodeEnv}`);
   logger.info(`API available at http://localhost:${PORT}/api`);
