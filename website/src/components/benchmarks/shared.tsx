@@ -88,8 +88,6 @@ export function ChartCard({ title, description, children, footer, className }: C
   )
 }
 
-// ─── VersionNote ─────────────────────────────────────────────────────────────
-
 export function VersionNote({ version }: { version?: number }) {
   if (version === undefined) return null
   return (

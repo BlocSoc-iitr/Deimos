@@ -34,7 +34,6 @@ void main() {
   });
   tearDown(() => repo.deleteSync(recursive: true));
 
-  // As GitHub does it: the PR merged into dev.
   bool passes() {
     git(['checkout', '-q', '--detach', 'dev']);
     git(['merge', '-q', '--no-ff', '-m', 'merge', 'pr']);
