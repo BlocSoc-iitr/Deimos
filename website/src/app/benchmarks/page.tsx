@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useEffect } from 'react';
 import type { BenchmarkData } from '../types';
+import { VersionNote } from '@/components/benchmarks/shared';
 import { API_URL, fetchFilters, type Filters } from '@/lib/api';
 
 interface FilterSelectProps {
@@ -185,6 +186,8 @@ export default function BenchmarksPage() {
             <FilterSelect name="Platforms" options={filters.platforms} value={filterPlatform} onChange={(value) => handleFilterChange(setFilterPlatform, value)} />
           </div>
         </div>
+
+        <VersionNote version={filters.benchmarkVersion} />
 
         {/* ── Benchmark Table ───────────────────────────────────────────── */}
         <div className="bg-white rounded-lg shadow-sm border border-[#E0DEDB] overflow-hidden">

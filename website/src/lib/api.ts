@@ -6,18 +6,20 @@ export interface Filters {
   frameworks: string[];
   languages: string[];
   platforms: string[];
+  benchmarkVersion?: number;
 }
 
 export async function fetchFilters(): Promise<Filters> {
   const response = await fetch(`${API_URL}/api/filters`);
   if (!response.ok) throw new Error('Failed to fetch filters');
   const data = await response.json();
-  const values = (key: keyof Filters): string[] =>
+  const values = (key: Exclude<keyof Filters, 'benchmarkVersion'>): string[] =>
     (data[key] ?? []).filter((value: string) => value !== 'all');
   return {
     circuits: values('circuits'),
     frameworks: values('frameworks'),
     languages: values('languages'),
     platforms: values('platforms'),
+    benchmarkVersion: data.benchmarkVersion,
   };
 }
