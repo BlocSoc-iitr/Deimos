@@ -342,6 +342,7 @@ The benchmark data follows this comprehensive structure:
   circuit: string                    // e.g., "Poseidon"
   framework: string                  // e.g., "MoPro"
   language: string                   // e.g., "circom"
+  benchmarkVersion: number           // Goes up when a result can come out different
   provingTimeMiliSeconds: number     // Proving time in ms
   verificationTimeMiliSeconds: number // Verification time in ms
   deviceInfo: {
