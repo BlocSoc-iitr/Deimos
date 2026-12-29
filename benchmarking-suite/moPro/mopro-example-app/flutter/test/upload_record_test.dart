@@ -4,15 +4,19 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('a result says when it was made, whatever the time zone of the phone', () {
-    final result = BenchmarkResult(
-      framework: 'arkworks',
-      algorithm: 'SHA256',
-      inputName: 'Input 1f',
-      status: BenchmarkStatus.completed,
-    );
-    final input = InputData(name: 'Input 1f', description: '', values: ['1']);
+  final result = BenchmarkResult(
+    framework: 'arkworks',
+    algorithm: 'SHA256',
+    inputName: 'Input 1f',
+    status: BenchmarkStatus.completed,
+  );
+  final input = InputData(name: 'Input 1f', description: '', values: ['1']);
 
+  test('a result says which version of the benchmark made it', () {
+    expect(result.toUpload(input, {})['benchmarkVersion'], BenchmarkResult.benchmarkVersion);
+  });
+
+  test('a result says when it was made, whatever the time zone of the phone', () {
     final before = DateTime.now();
     final sent = DateTime.parse(result.toUpload(input, {})['timestamp']);
     final after = DateTime.now();
