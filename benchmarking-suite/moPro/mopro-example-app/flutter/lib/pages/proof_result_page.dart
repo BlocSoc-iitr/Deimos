@@ -41,48 +41,27 @@ class _ProofResultPageState extends State<ProofResultPage> {
   final UploadQueue _uploads = UploadQueue(ApiService.sendBenchmarks);
   BenchmarkRun? _run;
 
-  // Live label for the run currently executing (warmup / measured i of N),
-  // shown in the running overlay. The proof-time field is not updated until
-  // the whole sequence finishes and the median is chosen.
-  String _runLabel = '';
-
-  // Timer to keep UI responsive
-  Timer? _uiUpdateTimer;
-
-  // Progress tracking and sparkline sample collection
-  String _currentStage = 'Initializing...';
-  double _progress = 0.0;
-  final List<double> _progressSamples = [];
-  int _sampleTick = 0;
+  Timer? _refresh;
+  final Stopwatch _elapsed = Stopwatch();
+  int _currentRun = 0;
+  DateTime? _finishedAt;
 
   @override
   void initState() {
     super.initState();
-    // Start a timer to periodically trigger UI updates for smooth animation
-    _uiUpdateTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
-      if (!mounted || !_isGenerating) return;
-      // Sample progress ~every 500ms for the sparkline
-      _sampleTick++;
-      if (_sampleTick % 30 == 0) {
-        _progressSamples.add(_progress);
-      }
-      setState(() {});
-    });
-    
-    // Start proof generation after UI is fully built and rendered
+    _refresh = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
+
+    // A proof takes all cores, and the page would stutter while it slides in.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Minimal delay to ensure smooth animation starts
-      Future.delayed(const Duration(milliseconds: 100), () {
-        if (mounted) {
-          _generateProof();
-        }
+      Future.delayed(ModalRoute.of(context)!.transitionDuration, () {
+        if (mounted) _generateProof();
       });
     });
   }
-  
+
   @override
   void dispose() {
-    _uiUpdateTimer?.cancel();
+    _refresh?.cancel();
     super.dispose();
   }
 
@@ -95,8 +74,9 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Widget _buildRunningState() {
-    final cols = 28;
-    final filled = (_progress * cols).floor();
+    final progress = _currentRun / BenchmarkService.totalRuns;
+    const cols = 28;
+    final filled = (progress * cols).floor();
     final bar = List.generate(cols, (i) => i < filled ? '█' : '░').join('');
 
     return Scaffold(
@@ -104,7 +84,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
       body: SafeArea(
         child: Column(
           children: [
-            SIBar(title: '// RUN · 0x7A3F'),
+            SIBar(title: _title),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
@@ -123,7 +103,9 @@ class _ProofResultPageState extends State<ProofResultPage> {
                     ),
                     const SizedBox(height: 4),
                     SIMono(
-                      _runLabel.isNotEmpty ? _runLabel : 'Constraints compile → witness gen → prove.',
+                      _currentRun < BenchmarkService.warmupRuns
+                          ? 'Warm-up run (discarded)…'
+                          : 'Measured run $_currentRun of ${BenchmarkService.measuredRuns} (prove + verify)…',
                       fontSize: 14,
                       color: AppTheme.textDim,
                     ),
@@ -133,7 +115,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         SIMono('PROGRESS', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
-                        SIMono('${(_progress * 100).toStringAsFixed(0)}%', fontSize: 10, color: AppTheme.text),
+                        SIMono('${(progress * 100).toStringAsFixed(0)}%', fontSize: 10, color: AppTheme.text),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -148,17 +130,17 @@ class _ProofResultPageState extends State<ProofResultPage> {
                       ),
                       child: Column(
                         children: [
-                          SIKV(k: 'Framework', v: widget.framework),
+                          SIKV(k: 'Framework', v: _frameworkName),
                           SIKV(k: 'Circuit', v: widget.algorithm),
-                          SIKV(k: 'Elapsed', v: '${(_progress * 179).toStringAsFixed(0)}ms'),
-                          SIKV(k: 'RAM', v: '${(_progress * 4.04).toStringAsFixed(2)} MB'),
-                          SIKV(k: 'CPU', v: '${(60 + _progress * 38).toStringAsFixed(1)}%'),
+                          SIKV(k: 'Elapsed', v: BenchmarkReferences.formatMs(_elapsed.elapsedMilliseconds)),
+                          SIKV(k: 'RAM', v: _megabytes(_benchmarkService.monitor.usedBytes)),
+                          SIKV(k: 'CPU', v: _percent(_benchmarkService.monitor.cpuPercent)),
                         ],
                       ),
                     ),
 
                     const SizedBox(height: 32),
-                    _LogLines(progress: _progress),
+                    _LogLines(currentRun: _currentRun),
                   ],
                 ),
               ),
@@ -177,62 +159,29 @@ class _ProofResultPageState extends State<ProofResultPage> {
         child: Column(
           children: [
             SIBar(
-              title: '${widget.framework} · ${widget.algorithm}',
+              title: _title,
               onBack: () => Navigator.pop(context),
-              right: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(border: Border.all(color: AppTheme.border)),
-                    child: SIMono('SHARE', fontSize: 10, letterSpacing: 1.5, color: AppTheme.text),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(border: Border.all(color: AppTheme.border)),
-                    child: SIMono('SAVE', fontSize: 10, letterSpacing: 1.5, color: AppTheme.text),
-                  ),
-                ],
-              ),
             ),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(20),
                 children: run == null ? [
-                  const SIMono('● FAILED', fontSize: 10, letterSpacing: 2, color: AppTheme.danger),
+                  _failed,
                   const SizedBox(height: 10),
                   SIMono('Error: $_error', color: AppTheme.danger),
                 ] : [
-                  SIMono('● COMPLETE', fontSize: 10, letterSpacing: 2, color: AppTheme.accent),
+                  if (run.isValid)
+                    const SIMono('● COMPLETE', fontSize: 10, letterSpacing: 2, color: AppTheme.accent)
+                  else
+                    _failed,
                   const SizedBox(height: 10),
                   if (!run.isValid)
                     const SIMono('Not uploaded: the proof failed verification', color: AppTheme.danger)
                   else
                     UploadStatus(queue: _uploads),
                   const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SIMono('TOTAL TIME', fontSize: 11, letterSpacing: 1.5, color: AppTheme.textDim),
-                          SIBigNum(
-                            value: run.result.provingTime!.inMilliseconds.toString(),
-                            unit: 'ms',
-                          ),
-                        ],
-                      ),
-                      if (_progressSamples.length >= 2)
-                        SISpark(
-                          points: _progressSamples,
-                          color: AppTheme.accent,
-                          width: 90,
-                          height: 36,
-                        ),
-                    ],
-                  ),
+                  const SIMono('TOTAL TIME', fontSize: 11, letterSpacing: 1.5, color: AppTheme.textDim),
+                  SIBigNum(value: '${run.result.totalMs}', unit: 'ms'),
                   const SizedBox(height: 20),
                   
                   // Dual readout
@@ -265,13 +214,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              const Row(
-                                children: [
-                                  Icon(Icons.check, size: 10, color: AppTheme.success),
-                                  SizedBox(width: 4),
-                                  SIMono('generated', fontSize: 11, color: AppTheme.success),
-                                ],
-                              ),
+                              _outcome(run.isValid, 'generated', 'invalid'),
                             ],
                           ),
                         ),
@@ -304,13 +247,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Icon(run.isValid ? Icons.check : Icons.close, size: 10, color: run.isValid ? AppTheme.success : AppTheme.danger),
-                                  const SizedBox(width: 4),
-                                  SIMono(run.isValid ? 'verified' : 'failed', fontSize: 11, color: run.isValid ? AppTheme.success : AppTheme.danger),
-                                ],
-                              ),
+                              _outcome(run.isValid, 'verified', 'failed'),
                             ],
                           ),
                         ),
@@ -321,8 +258,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
                   // Methodology note
                   const SizedBox(height: 12),
                   SIMono(
-                    'Each circuit is proven & verified 4×: the first run is discarded '
-                    '(warm-up) and the median of the remaining 3 is reported.',
+                    'Each circuit is proven & verified ${BenchmarkService.totalRuns}×: the first run is discarded '
+                    '(warm-up) and the median of the remaining ${BenchmarkService.measuredRuns} is reported.',
                     fontSize: 10,
                     letterSpacing: 0.3,
                     color: AppTheme.textDim,
@@ -341,8 +278,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
                       children: [
                         SIMono('METRICS', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
                         const SizedBox(height: 6),
-                        SIKV(k: 'Peak RAM', v: '${(run.result.memoryInfo!['peakMemoryUsage'] / (1024 * 1024)).toStringAsFixed(2)} MB'),
-                        SIKV(k: 'CPU', v: '${run.result.cpuInfo!['cpuPercent'].toStringAsFixed(0)}%'),
+                        SIKV(k: 'Peak RAM', v: _megabytes(run.result.memoryInfo!['peakMemoryUsage'])),
+                        SIKV(k: 'CPU', v: _percent(run.result.cpuInfo!['cpuPercent'])),
                         SIKV(k: 'Proof Size', v: '${(run.result.proofSize! / 1024).toStringAsFixed(2)} KB'),
                       ],
                     ),
@@ -351,13 +288,6 @@ class _ProofResultPageState extends State<ProofResultPage> {
                   // Proof-type breakdown
                   const SizedBox(height: 20),
                   _buildProofDetails(run),
-
-                  // Cross-framework comparison
-                  const SizedBox(height: 20),
-                  _ComparisonSection(
-                    currentFramework: widget.framework,
-                    currentTotalMs: run.result.totalMs,
-                  ),
 
                   // View proof calldata
                   const SizedBox(height: 20),
@@ -391,6 +321,27 @@ class _ProofResultPageState extends State<ProofResultPage> {
           ],
         ),
       ),
+    );
+  }
+
+  String get _frameworkName => BenchmarkReferences.getMeta(widget.framework)!.name;
+
+  String get _title => '$_frameworkName · ${widget.algorithm}';
+
+  static const _failed = SIMono('● FAILED', fontSize: 10, letterSpacing: 2, color: AppTheme.danger);
+
+  static String _megabytes(int? bytes) => bytes == null ? '—' : '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
+
+  static String _percent(double? share) => share == null ? '—' : '${share.toStringAsFixed(0)}%';
+
+  Widget _outcome(bool isValid, String good, String bad) {
+    final color = isValid ? AppTheme.success : AppTheme.danger;
+    return Row(
+      children: [
+        Icon(isValid ? Icons.check : Icons.close, size: 10, color: color),
+        const SizedBox(width: 4),
+        SIMono(isValid ? good : bad, fontSize: 11, color: color),
+      ],
     );
   }
 
@@ -428,49 +379,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
   
   void _generateProof() async {
-    // Set generating state
-    if (mounted) {
-      setState(() {
-        _error = null;
-        _currentStage = 'Generating Proof...';
-        _progress = 0.1;
-      });
-    }
-
-    // Give UI a moment to render the loading overlay
-    await Future.delayed(const Duration(milliseconds: 50));
-    if (!mounted) return;
-
+    _elapsed.start();
     try {
-      // Update stage: Loading assets
-      if (mounted) {
-        setState(() {
-          _currentStage = 'Generating Proof...';
-          _progress = 0.2;
-        });
-      }
-      await Future.delayed(const Duration(milliseconds: 100));
-      if (!mounted) return;
-      
-      // Update stage: Preparing inputs
-      if (mounted) {
-        setState(() {
-          _currentStage = 'Generating Proof...';
-          _progress = 0.3;
-        });
-      }
-      await Future.delayed(const Duration(milliseconds: 100));
-      if (!mounted) return;
-      
-      // Update stage: Generating proof
-      if (mounted) {
-        setState(() {
-          _currentStage = 'Generating Proof...';
-          _progress = 0.4;
-        });
-      }
-      
-      const totalRuns = BenchmarkService.warmupRuns + BenchmarkService.measuredRuns;
       final done = await _benchmarkService.run(
         BenchmarkResult(
           framework: widget.framework,
@@ -480,55 +390,32 @@ class _ProofResultPageState extends State<ProofResultPage> {
         ),
         widget.selectedInputData,
         (run) {
-          if (!mounted) return false;
-          setState(() {
-            _runLabel = run < BenchmarkService.warmupRuns
-                ? 'Warm-up run (discarded)…'
-                : 'Measured run $run of ${BenchmarkService.measuredRuns} (prove + verify)…';
-            // Maps run progress into the 0.4–0.9 band of the overall bar.
-            _progress = 0.4 + run / totalRuns * 0.5;
-          });
-          return true;
+          if (mounted) setState(() => _currentRun = run);
+          return mounted;
         },
       );
       if (done == null) return;
-      _run = done;
-
-      // Update stage: Finalizing
-      if (mounted) {
-        setState(() {
-          _currentStage = 'Generating Proof...';
-          _progress = 0.9;
-        });
-      }
-      await Future.delayed(const Duration(milliseconds: 200));
-
-      if (mounted) {
-        // Stop the timer
-        _uiUpdateTimer?.cancel();
-        setState(() {
-          _isGenerating = false;
-          _currentStage = 'Complete!';
-          _progress = 1.0;
-        });
-      }
-
+      _finish(() {
+        _run = done;
+        _finishedAt = DateTime.now();
+      });
       if (done.isValid) {
         _sendDataToBackend(done.result).catchError((error) {
           debugPrint('Error sending data to backend: $error');
         });
       }
     } catch (e) {
-      if (mounted) {
-        // Stop the timer
-        _uiUpdateTimer?.cancel();
-        setState(() {
-          _isGenerating = false;
-          _error = e.toString();
-          _currentStage = 'Error occurred';
-        });
-      }
+      _finish(() => _error = e.toString());
     }
+  }
+
+  void _finish(VoidCallback update) {
+    if (!mounted) return;
+    _refresh?.cancel();
+    setState(() {
+      update();
+      _isGenerating = false;
+    });
   }
 
   String _formatProof(Object proof) => switch (proof) {
@@ -543,9 +430,10 @@ class _ProofResultPageState extends State<ProofResultPage> {
 
   String _formatIMP1ProofOutput(IMP1ProofResult proofResult) {
     return '''
-IMP1 Proof Generated Successfully!
+IMP1 Proof
 
 Circuit: ${CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName)}
+Curve: bn128
 Proving Time: ${proofResult.provingTimeMs}ms
 
 Proof Data:
@@ -586,7 +474,7 @@ Public Signals: ${inputs.toString()}
 Framework: ${widget.framework}
 Algorithm: ${widget.algorithm}
 Input: [${_getInputDataForAlgorithm().join(', ')}]
-Timestamp: ${DateTime.now().millisecondsSinceEpoch}
+Timestamp: ${_finishedAt!.millisecondsSinceEpoch}
 ''';
   }
 
@@ -595,12 +483,13 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 ${widget.algorithm} Proof: NoirProof(
   proof: ${proof.toString()}
   size: ${proof.length} bytes
+  curve: bn128
 )
 
 Framework: ${widget.framework}
 Algorithm: ${widget.algorithm}
 Input: [${_getInputDataForAlgorithm().join(', ')}]
-Timestamp: ${DateTime.now().millisecondsSinceEpoch}
+Timestamp: ${_finishedAt!.millisecondsSinceEpoch}
 ''';
   }
 
@@ -613,7 +502,7 @@ ${widget.algorithm} Proof: Risc0ProofOutput(
 Framework: ${widget.framework}
 Algorithm: ${widget.algorithm}
 Input: [${_getInputDataForAlgorithm().join(', ')}]
-Timestamp: ${DateTime.now().millisecondsSinceEpoch}
+Timestamp: ${_finishedAt!.millisecondsSinceEpoch}
 ''';
   }
 
@@ -647,7 +536,7 @@ ${widget.algorithm} Proof: CairoProofOutput(
 Framework: ${widget.framework}
 Algorithm: ${widget.algorithm}
 Input: ${widget.selectedInputName}
-Timestamp: ${DateTime.now().millisecondsSinceEpoch}
+Timestamp: ${_finishedAt!.millisecondsSinceEpoch}
 ''';
   }
 
@@ -660,7 +549,7 @@ ${widget.algorithm} Proof: ProveKitProofOutput(
 
 Framework: ${widget.framework}
 Algorithm: ${widget.algorithm}
-Timestamp: ${DateTime.now().millisecondsSinceEpoch}
+Timestamp: ${_finishedAt!.millisecondsSinceEpoch}
 ''';
   }
 }
@@ -668,131 +557,31 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 // ─── Private widgets ──────────────────────────────────────────────────────────
 
 class _LogLines extends StatelessWidget {
-  final double progress;
+  final int currentRun;
 
-  const _LogLines({required this.progress});
+  const _LogLines({required this.currentRun});
 
   @override
   Widget build(BuildContext context) {
-    final steps = [
-      (label: '▸ init framework', status: 'ok'),
-      (label: '▸ load circuit  ', status: 'ok'),
-      (label: '▸ r1cs compile  ', status: 'ok'),
-      (label: '▸ witness       ', status: progress > 0.4 ? 'ok' : '…'),
-      (label: '▸ prove         ', status: progress > 0.8 ? 'ok' : (progress > 0.4 ? 'running' : 'pending')),
-      (label: '▸ verify        ', status: progress >= 1.0 ? 'ok' : 'pending'),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: steps.map((s) {
-        final isRunning = s.status == 'running';
-        final isDone = s.status == 'ok';
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            children: [
-              SIMono('${s.label}  ←  ', fontSize: 11, color: AppTheme.textDim),
-              SIMono(
-                s.status,
-                fontSize: 11,
-                color: isDone ? AppTheme.success : (isRunning ? AppTheme.accent : AppTheme.textMuted),
-              ),
-            ],
+      children: [
+        for (var run = 0; run < BenchmarkService.totalRuns; run++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(
+              children: [
+                SIMono('▸ ${run < BenchmarkService.warmupRuns ? 'warm-up' : 'run $run  '}  ←  ', fontSize: 11, color: AppTheme.textDim),
+                if (run < currentRun)
+                  const SIMono('done', fontSize: 11)
+                else if (run == currentRun)
+                  const SIMono('running', fontSize: 11, color: AppTheme.accent)
+                else
+                  const SIMono('pending', fontSize: 11, color: AppTheme.textMuted),
+              ],
+            ),
           ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-class _ComparisonSection extends StatelessWidget {
-  final String currentFramework;
-  final int currentTotalMs;
-
-  const _ComparisonSection({
-    required this.currentFramework,
-    required this.currentTotalMs,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Build comparison rows: current result + baselines for other frameworks.
-    // Replace baseline entry for the current framework with the actual measurement.
-    final entries = BenchmarkReferences.baselineTotalMs.entries.toList()
-      ..sort((a, b) {
-        final aMs = a.key == currentFramework ? currentTotalMs : a.value;
-        final bMs = b.key == currentFramework ? currentTotalMs : b.value;
-        return aMs.compareTo(bMs);
-      });
-
-    final maxMs = entries.fold<int>(0, (max, e) {
-      final ms = e.key == currentFramework ? currentTotalMs : e.value;
-      return ms > max ? ms : max;
-    });
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SIMono('VS · BASELINE', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
-          const SizedBox(height: 10),
-          ...entries.map((e) {
-            final isCurrent = e.key == currentFramework;
-            final ms = isCurrent ? currentTotalMs : e.value;
-            final widthFactor = maxMs > 0 ? (ms / maxMs).clamp(0.0, 1.0) : 0.0;
-            final meta = BenchmarkReferences.getMeta(e.key);
-            final name = meta?.name ?? e.key;
-
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 88,
-                    child: SIMono(
-                      name,
-                      fontSize: 11,
-                      color: isCurrent ? AppTheme.text : AppTheme.textDim,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: AppTheme.background,
-                        border: Border.all(color: AppTheme.border),
-                      ),
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: widthFactor,
-                        child: Container(
-                          color: isCurrent ? AppTheme.accent : AppTheme.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 54,
-                    child: SIMono(
-                      BenchmarkReferences.formatMs(ms),
-                      fontSize: 11,
-                      color: AppTheme.text,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
+      ],
     );
   }
 }

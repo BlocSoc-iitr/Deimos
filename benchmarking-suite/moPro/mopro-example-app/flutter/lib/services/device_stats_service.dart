@@ -148,7 +148,11 @@ class ResourceMonitor {
   final Stopwatch _window = Stopwatch();
   int _total = 0;
   int _cpuBefore = 0;
+  int _cpuTimeMs = 0;
   int _peakUsed = 0;
+
+  int? usedBytes;
+  double? cpuPercent;
 
   /// Current process resident memory in bytes (Android: VmRSS; iOS: footprint).
   Future<int> _currentUsedBytes() async {
@@ -168,15 +172,21 @@ class ResourceMonitor {
     } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       _total = (await DeviceStatsService.getMemorySnapshot()).total;
     }
-    _peakUsed = await _currentUsedBytes();
+    _peakUsed = usedBytes = await _currentUsedBytes();
     _window
       ..reset()
       ..start();
 
-    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
-      final used = await _currentUsedBytes();
-      if (used > _peakUsed) _peakUsed = used;
-    });
+    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) => _sample());
+  }
+
+  Future<void> _sample() async {
+    final used = usedBytes = await _currentUsedBytes();
+    if (used > _peakUsed) _peakUsed = used;
+    final cpuTimeMs = await DeviceStatsService.getProcessCpuMs() - _cpuBefore;
+    _cpuTimeMs = cpuTimeMs < 0 ? 0 : cpuTimeMs;
+    final wallMs = _window.elapsedMilliseconds;
+    cpuPercent = wallMs > 0 ? _cpuTimeMs / wallMs * 100 : 0;
   }
 
   /// Returns `{ 'memory': { totalPhysicalMemory, peakMemoryUsage,
@@ -185,13 +195,7 @@ class ResourceMonitor {
   Future<Map<String, dynamic>> finish() async {
     _window.stop();
     _timer?.cancel();
-    final last = await _currentUsedBytes();
-    if (last > _peakUsed) _peakUsed = last;
-
-    final cpuAfter = await DeviceStatsService.getProcessCpuMs();
-    final cpuTimeMs = (cpuAfter - _cpuBefore) < 0 ? 0 : (cpuAfter - _cpuBefore);
-    final wallMs = _window.elapsedMilliseconds;
-    final cpuPercent = wallMs > 0 ? (cpuTimeMs / wallMs * 100) : 0.0;
+    await _sample();
 
     return {
       'memory': DeviceStatsService.buildMemoryInfo(
@@ -199,8 +203,8 @@ class ResourceMonitor {
         peakUsedMemory: _peakUsed,
       ),
       'cpu': {
-        'cpuTimeMs': cpuTimeMs,
-        'cpuPercent': double.parse(cpuPercent.toStringAsFixed(2)),
+        'cpuTimeMs': _cpuTimeMs,
+        'cpuPercent': double.parse(cpuPercent!.toStringAsFixed(2)),
       },
     };
   }

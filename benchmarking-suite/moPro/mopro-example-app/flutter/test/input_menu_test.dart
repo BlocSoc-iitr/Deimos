@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,11 +31,13 @@ Future<void> _pick(WidgetTester tester, String placeholder, String choice) async
   await tester.pumpAndSettle();
 }
 
-Future<void> _waitFor(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+Future<void> _waitUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+Future<void> _waitFor(WidgetTester tester, Finder finder) => _waitUntil(tester, () => finder.evaluate().isNotEmpty);
 
 void _bundleKeys(WidgetTester tester, List<String> keys) {
   final messenger = tester.binding.defaultBinaryMessenger;
@@ -87,7 +90,7 @@ base class _Files extends IOOverrides {
   }
 }
 
-List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies}) {
+List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies, Future<void> Function()? proving}) {
   final proofs = <String>[];
   var used = 300 * _mb;
   Future<Object?> prove(String method, Object? proof) async {
@@ -95,14 +98,18 @@ List<String> _fakePhone(WidgetTester tester, {bool Function(int proof)? verifies
     if (used < 900 * _mb) used = 900 * _mb;
     // The stopwatch runs in real time. This makes the first measured proof the middle one.
     sleep(Duration(milliseconds: const [0, 20, 0, 40][(proofs.length - 1) % 4]));
-    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await (proving?.call() ?? Future<void>.delayed(const Duration(milliseconds: 250)));
     // After the warm-up, the phone still holds the memory of its key.
     used = (proofs.length % 4 == 1 ? 1059 : 300) * _mb;
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return proof;
   }
 
-  bool valid() => verifies?.call(proofs.length) ?? true;
+  bool valid() {
+    sleep(const Duration(milliseconds: 5));
+    return verifies?.call(proofs.length) ?? true;
+  }
+
   final coordinate = '1' * 77;
 
   // Android's own peak still holds an earlier, larger proof. The app must not report it.
@@ -153,6 +160,18 @@ final _saved = find.text("Not uploaded: simulators don't send results");
 Future<void> _leave(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 2));
+}
+
+String _shownAfter(WidgetTester tester, String label) {
+  final texts = [for (final text in tester.widgetList<Text>(find.byType(Text))) text.data];
+  return texts[texts.indexOf(label) + 1]!;
+}
+
+int _elapsedMs(WidgetTester tester) {
+  final shown = _shownAfter(tester, 'ELAPSED');
+  return shown.endsWith('ms')
+      ? int.parse(shown.substring(0, shown.length - 2))
+      : (double.parse(shown.substring(0, shown.length - 1)) * 1000).round();
 }
 
 void main() {
@@ -209,6 +228,73 @@ void main() {
     });
   });
 
+  testWidgets('while the proofs run, the screen shows how many are done, the time and the memory', (tester) async {
+    await _openMenu(tester);
+    var held = Completer<void>();
+    final proofs = _fakePhone(tester, proving: () => held.future);
+    await _pick(tester, 'Select backend', 'Arkworks');
+    await _pick(tester, 'Select algorithm', 'SHA256');
+    await tester.tap(find.textContaining('EXECUTE'));
+
+    final shown = <(String, String)>[];
+    final passed = <int>[];
+    for (var proof = 1; proof <= 4; proof++) {
+      await _waitUntil(tester, () => proofs.length >= proof);
+      await tester.pump(const Duration(seconds: 1));
+      final before = _elapsedMs(tester);
+      sleep(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 100));
+      passed.add(_elapsedMs(tester) - before);
+      shown.add((_shownAfter(tester, 'PROGRESS'), _shownAfter(tester, 'RAM')));
+      final running = held;
+      held = Completer<void>();
+      running.complete();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await _waitFor(tester, _saved);
+
+    expect(shown, [('0%', '900.00 MB'), ('25%', '1059.00 MB'), ('50%', '900.00 MB'), ('75%', '900.00 MB')]);
+    // From one second on, the time is shown in steps of 10 ms.
+    expect(passed, everyElement(greaterThanOrEqualTo(50)));
+  });
+
+  testWidgets('a result shows the whole time, the number of proofs and when it was measured', (tester) async {
+    await _openMenu(tester);
+    final proofs = _fakePhone(tester);
+    await _pick(tester, 'Select backend', 'Arkworks');
+    await _pick(tester, 'Select algorithm', 'SHA256');
+    final trials = _shownAfter(tester, 'TRIALS');
+    await tester.tap(find.textContaining('EXECUTE'));
+    await _waitFor(tester, _saved);
+    await tester.pumpAndSettle();
+    expect(trials, startsWith('${proofs.length},'));
+    int ms(String label) => int.parse(_shownAfter(tester, label));
+    expect(ms('VERIFY'), greaterThan(0));
+    expect(ms('TOTAL TIME'), ms('PROOF GEN') + ms('VERIFY'));
+
+    final timestamps = <String>[];
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.textContaining('View Proof Data'));
+      await tester.pumpAndSettle();
+      final data = tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+      timestamps.add(RegExp(r'Timestamp: \d+').stringMatch(data)!);
+      await _goBack(tester);
+      sleep(const Duration(milliseconds: 5));
+    }
+    expect(timestamps.last, timestamps.first);
+  });
+
+  testWidgets('Run All shows no time for a circuit that has not run', (tester) async {
+    await _openMenu(tester);
+    _fakePhone(tester);
+    await tester.tap(find.text('RUN ALL'));
+    await _waitFor(tester, find.text('RUNNING'));
+    final times = [for (final text in tester.widgetList<Text>(find.textContaining(RegExp('^(GEN|VER) ')))) text.data];
+    await _leave(tester);
+    expect(times, isNotEmpty);
+    expect(times, everyElement(isNot(contains('0ms'))));
+  });
+
   testWidgets('one proof that fails its check fails the whole benchmark on both screens', (tester) async {
     await _openMenu(tester);
     final proofs = _fakePhone(tester, verifies: (proof) => proof != 3);
@@ -219,6 +305,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('failed verification'), findsOneWidget);
     expect(_saved, findsNothing);
+    expect(find.text('● FAILED'), findsOneWidget);
+    expect(find.text('● COMPLETE'), findsNothing);
+    expect(find.byIcon(Icons.check), findsNothing);
 
     await _goBack(tester);
     proofs.clear();
@@ -261,7 +350,7 @@ void main() {
     await _openMenu(tester);
     await _pick(tester, 'Select backend', 'Barretenberg');
     await _pick(tester, 'Select algorithm', 'SHA256');
-    await tester.tap(find.text('Field vector'));
+    await tester.tap(find.text('Bytes'));
     await tester.pumpAndSettle();
     expect(find.text('Input 1024'), findsWidgets);
   });
@@ -282,7 +371,7 @@ void main() {
     await _openMenu(tester);
     await _pick(tester, 'Select backend', 'RISC Zero');
     await _pick(tester, 'Select algorithm', 'SHA256');
-    await _pick(tester, 'Field vector', 'Input 1024');
+    await _pick(tester, 'Bytes', 'Input 1024');
     await tester.tap(find.textContaining('EXECUTE'));
     await _waitFor(tester, find.text('● COMPLETE'));
 

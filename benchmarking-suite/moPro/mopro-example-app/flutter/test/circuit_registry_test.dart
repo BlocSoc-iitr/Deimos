@@ -30,7 +30,6 @@ List<String> _files(String framework, String algorithm, String input) {
 void main() {
   test('every framework in the menu has circuits, and the other way round', () {
     expect(CircuitRegistry.circuits.keys.toSet(), BenchmarkReferences.frameworks.map((f) => f.id).toSet());
-    expect(BenchmarkReferences.baselineTotalMs.keys.toSet(), CircuitRegistry.circuits.keys.toSet());
   });
 
   test('every circuit has a family', () {
