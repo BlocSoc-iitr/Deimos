@@ -1,104 +1,32 @@
 #!/usr/bin/env node
 // Runs every Circom and Noir circuit under frameworks/ on several messages and compares each
 // answer with references.mjs.  node run.mjs [--base <git ref>]
-import { execFile, execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
-import { createRequire } from "node:module";
-import os from "node:os";
 import path from "node:path";
-import { parseArgs, promisify } from "node:util";
-import { CIRCOM, LARGEST, NOIR, P } from "./references.mjs";
+import { parseArgs } from "node:util";
+import {
+  CIRCOMLIB,
+  HERE,
+  ROOT,
+  compileCircom,
+  discover,
+  inParallel,
+  littleEndian,
+  messages,
+  read,
+  readR1cs,
+  rel,
+  tmpDir,
+  tool,
+  uncomment,
+  walk,
+} from "./circuits.mjs";
+import { P } from "./references.mjs";
 
-const run = promisify(execFile);
-const require = createRequire(import.meta.url);
-const HERE = import.meta.dirname;
-const FRAMEWORKS = path.dirname(HERE);
-const ROOT = path.resolve(FRAMEWORKS, "../..");
-const CIRCOMLIB = path.join(FRAMEWORKS, "groth16/circuits/circomlib/circuits");
-// Test programs that come with circomlib and the keccak library, not circuits of ours.
-const UPSTREAM_PROGRAMS = /\/circomlib\/(test\/|circuits\/keccak256-circom\/test\/|circuits\/sha256\/main\.circom$)/;
 // Third-party code, whose hints we don't test. Rescue Prime is ours although it is inside circomlib.
 const THIRD_PARTY = /\/circomlib\/(?!circuits\/rescue-prime\/)/;
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "circuit-tests-"));
-process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
-const tmpDir = () => fs.mkdtempSync(path.join(TMP, "d-"));
-const rel = (file) => path.relative(ROOT, file);
-const read = (file) => fs.readFileSync(file, "utf8");
-const uncomment = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, (c) => c.replace(/[^\n]/g, ""));
-
-function walk(dir) {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    if (["node_modules", "target"].includes(e.name) || path.join(dir, e.name) === HERE) return [];
-    return e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)];
-  });
-}
-
-// Every file a Circom circuit is built from, including ones that no longer exist.
-function includes(file, seen = new Set()) {
-  if (seen.has(file)) return seen;
-  seen.add(file);
-  if (!fs.existsSync(file)) return seen;
-  for (const [, name] of uncomment(read(file)).matchAll(/\binclude\s+"([^"]+)"/g)) {
-    const beside = path.resolve(path.dirname(file), name);
-    const library = path.resolve(CIRCOMLIB, name);
-    includes(beside, seen);
-    if (!fs.existsSync(beside)) includes(library, seen);
-  }
-  return seen;
-}
-
-// A Noir package and the local packages it depends on.
-function packages(dir, seen = new Set()) {
-  if (seen.has(dir)) return seen;
-  seen.add(dir);
-  const toml = path.join(dir, "Nargo.toml");
-  if (!fs.existsSync(toml)) return seen;
-  for (const [, local] of read(toml).matchAll(/\bpath\s*=\s*"([^"]+)"/g)) packages(path.resolve(dir, local), seen);
-  return seen;
-}
-
-function discover() {
-  const circuits = [];
-  for (const file of walk(FRAMEWORKS)) {
-    if (file.endsWith(".circom") && !UPSTREAM_PROGRAMS.test(file)) {
-      const source = uncomment(read(file));
-      if (!/\bcomponent\s+main\b/.test(source)) continue;
-      const [, template, size] = source.match(/\bcomponent\s+main\b[^=]*=\s*(\w+)\s*\(\s*(\d+)\s*\)/) ?? [];
-      const family = path.basename(path.dirname(file));
-      const reference = Object.hasOwn(CIRCOM, family) ? (CIRCOM[family][template] ?? CIRCOM[family]) : undefined;
-      circuits.push({
-        kind: "circom",
-        name: rel(file),
-        file,
-        family,
-        size: Number(size),
-        input: reference?.input,
-        hash: reference?.hash,
-        files: [...includes(file)],
-      });
-    } else if (path.basename(file) === "Nargo.toml" && /^\s*type\s*=\s*"bin"/m.test(read(file))) {
-      const dir = path.dirname(file);
-      const main = path.join(dir, "src/main.nr");
-      const [, parameter, type, size] =
-        uncomment(read(main)).match(/\bfn\s+main\s*\(\s*(\w+)\s*:\s*\[\s*(u8|Field)\s*;\s*(\d+)/) ?? [];
-      const family = path.basename(dir).replace(/_(bytes|field)_\d+$/, "");
-      circuits.push({
-        kind: "noir",
-        name: rel(dir),
-        dir,
-        family,
-        parameter,
-        size: Number(size),
-        input: type && (type === "u8" ? "byte" : "field"),
-        hash: Object.hasOwn(NOIR, family) ? NOIR[family] : undefined,
-        packages: [...packages(dir)],
-      });
-    }
-  }
-  return circuits.sort((a, b) => a.name.localeCompare(b.name));
-}
-
 function affected(circuits, base) {
   const git = (...args) =>
     execFileSync("git", ["-C", ROOT, ...args])
@@ -118,15 +46,6 @@ function affected(circuits, base) {
   );
 }
 
-function messages(circuit) {
-  const top = LARGEST[circuit.input];
-  const random = (t, i) =>
-    BigInt("0x" + createHash("sha256").update(`${circuit.family}:${circuit.size}:${t}:${i}`).digest("hex")) %
-    (top + 1n);
-  const build = (f) => Array.from({ length: circuit.size }, (_, i) => f(i));
-  return [build(() => 0n), build(() => top), build((i) => random(0, i)), build((i) => random(1, i))];
-}
-
 const show = (values) =>
   values.length > 2 && values.every((x) => x < 256n)
     ? Buffer.from(values.map(Number)).toString("hex")
@@ -144,70 +63,16 @@ function scratch(files, change = {}) {
   return (file) => path.join(dir, rel(file));
 }
 
-async function tool(command, args, cwd) {
-  try {
-    return (await run(command, args, { cwd, maxBuffer: 1 << 27 })).stdout;
-  } catch (e) {
-    if (e.code === "ENOENT") throw new Error(`${command} is not installed`);
-    throw new Error(`${command} ${args[0]} failed:\n${(e.stderr || e.stdout).trim().slice(-2000)}`, { cause: e });
-  }
-}
-
-async function compileCircom(circuit, at, flags) {
-  const out = tmpDir();
-  await tool("circom", [at(circuit.file), ...flags, "--wasm", "-o", out, "-l", at(CIRCOMLIB)]);
-  const name = path.basename(circuit.file, ".circom");
-  const calculator = require(path.join(out, `${name}_js/witness_calculator.js`));
-  const wasm = fs.readFileSync(path.join(out, `${name}_js/${name}.wasm`));
-  return {
-    r1cs: path.join(out, `${name}.r1cs`),
-    witness: async (message) => (await calculator(wasm)).calculateWitness({ in: message.map(String) }, true),
-  };
-}
-
 // The number of outputs, and for each output wire the constraints that mention it.
 function outputConstraints(file) {
-  const data = fs.readFileSync(file);
-  const sections = {};
-  for (let at = 12, i = 0; i < data.readUInt32LE(8); i++) {
-    const size = Number(data.readBigUInt64LE(at + 4));
-    sections[data.readUInt32LE(at)] = at + 12;
-    at += 12 + size;
-  }
-  let at = sections[1];
-  const width = data.readUInt32LE(at);
-  const outputs = data.readUInt32LE(at + 4 + width + 4);
-  const count = data.readUInt32LE(at + 4 + width + 4 + 4 * 3 + 8);
-  const value = (from) => {
-    let x = 0n;
-    for (let i = width - 8; i >= 0; i -= 8) x = (x << 64n) | data.readBigUInt64LE(from + i);
-    return x;
-  };
+  const { outputs, constraints } = readR1cs(file);
   const uses = Array.from({ length: outputs + 1 }, () => []);
-  at = sections[2];
-  for (let c = 0; c < count; c++) {
-    const start = at;
-    const touched = new Set();
-    for (let side = 0; side < 3; side++) {
-      const terms = data.readUInt32LE(at);
-      at += 4;
-      for (let t = 0; t < terms; t++, at += 4 + width) {
-        const wire = data.readUInt32LE(at);
-        if (wire >= 1 && wire <= outputs) touched.add(wire);
-      }
-    }
-    if (!touched.size) continue;
-    let from = start;
-    const sides = [0, 1, 2].map(() => {
-      const terms = data.readUInt32LE(from);
-      from += 4;
-      return Array.from({ length: terms }, () => {
-        const term = [data.readUInt32LE(from), value(from + 4)];
-        from += 4 + width;
-        return term;
-      });
-    });
-    for (const wire of touched) uses[wire].push(sides);
+  for (const sides of constraints) {
+    const touched = new Set(sides.flatMap((terms) => terms.map(([wire]) => wire)));
+    const used = [...touched].filter((wire) => wire >= 1 && wire <= outputs);
+    if (!used.length) continue;
+    const numbers = sides.map((terms) => terms.map(([wire, coefficient]) => [wire, littleEndian(coefficient)]));
+    for (const wire of used) uses[wire].push(numbers);
   }
   return { outputs, uses };
 }
@@ -431,39 +296,35 @@ for (const circuit of [...selected].sort((a, b) => a.size - b.size)) {
   }
 }
 
-const queue = [...selected];
-async function worker() {
-  for (let circuit; (circuit = queue.shift());) {
-    const started = Date.now();
-    const found = [];
-    const fail = (what, message, expected, got) =>
-      found.push({
-        name: circuit.name,
-        text: `${what}\n  message:  ${show(message)}\n  expected: ${show(expected)}\n  got:      ${show(got)}`,
-      });
-    try {
-      if (
-        !circuit.hash ||
-        !circuit.input ||
-        !circuit.size ||
-        circuit.hash(Array(circuit.size).fill(0n)) === undefined
-      ) {
-        throw new Error(
-          `no reference for ${circuit.family} of size ${circuit.size}: add it to circuit-tests/references.mjs`,
-        );
-      }
-      const test = circuit.kind === "circom" ? testCircom : testNoir;
-      const skip = (where) => untested.push(`NOT TESTED hint ${where} (in ${circuit.name})`);
-      answers.set(circuit, await test(circuit, hintsFor.get(circuit), fail, skip));
-    } catch (e) {
-      found.push({ name: circuit.name, text: e.message });
+await inParallel(selected, async (circuit) => {
+  const started = Date.now();
+  const found = [];
+  const fail = (what, message, expected, got) =>
+    found.push({
+      name: circuit.name,
+      text: `${what}\n  message:  ${show(message)}\n  expected: ${show(expected)}\n  got:      ${show(got)}`,
+    });
+  try {
+    if (
+      !circuit.hash ||
+      !circuit.input ||
+      !circuit.size ||
+      circuit.hash(Array(circuit.size).fill(0n)) === undefined
+    ) {
+      throw new Error(
+        `no reference for ${circuit.family} of size ${circuit.size}: add it to circuit-tests/references.mjs`,
+      );
     }
-    failures.push(...found);
-    const seconds = ((Date.now() - started) / 1000).toFixed(0);
-    console.log(`${found.length ? "FAIL" : "ok  "} ${circuit.name} (${seconds}s)`);
+    const test = circuit.kind === "circom" ? testCircom : testNoir;
+    const skip = (where) => untested.push(`NOT TESTED hint ${where} (in ${circuit.name})`);
+    answers.set(circuit, await test(circuit, hintsFor.get(circuit), fail, skip));
+  } catch (e) {
+    found.push({ name: circuit.name, text: e.message });
   }
-}
-await Promise.all(Array.from({ length: os.availableParallelism() }, worker));
+  failures.push(...found);
+  const seconds = ((Date.now() - started) / 1000).toFixed(0);
+  console.log(`${found.length ? "FAIL" : "ok  "} ${circuit.name} (${seconds}s)`);
+});
 
 // A known fault is excused only while the circuit gives the same answers and fails in the same ways.
 const known = JSON.parse(read(path.join(HERE, "known-faults.json")));
