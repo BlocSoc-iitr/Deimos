@@ -29,11 +29,6 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
   Stopwatch _totalStopwatch = Stopwatch();
   ScrollController _scrollController = ScrollController();
 
-  // Per combo: 1 warmup (discarded — eats cold-path/un-boosted-clock cost) +
-  // N measured; the median-by-proving-time run is kept.
-  static const int _warmupRuns = 1;
-  static const int _measuredRuns = 3;
-
   // Progressive upload: flush completed results during the run so a mid-batch
   // crash doesn't lose everything captured so far.
   static const int _flushEvery = 10;
@@ -58,10 +53,9 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     _totalStopwatch.start();
 
     for (int i = 0; i < _results.length; i++) {
-      if (!mounted) break;
-
       // Let memory from the previous circuit's proof release before the next baseline.
       if (i > 0) await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) break;
 
       final item = _results[i];
       final inputData = _findInputForitem(item);
@@ -78,9 +72,9 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
       });
       _scrollToItem(i);
 
-      final result = await _runWithMedian(_results[i], inputData);
+      final result = await _benchmark(_results[i], inputData);
 
-      if (!mounted) break;
+      if (!mounted || result == null) break;
 
       setState(() {
         _results[i] = result;
@@ -109,27 +103,12 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     }
   }
 
-  // Runs 1 warmup (discarded) + N measured proofs and returns the
-  // median-by-proving-time completed run (a self-consistent record), or a
-  // failed result if none completed.
-  Future<BenchmarkResult> _runWithMedian(BenchmarkResult item, InputData inputData) async {
-    for (int w = 0; w < _warmupRuns; w++) {
-      await _benchmarkService.runBenchmark(item, inputData);
-      if (!mounted) return item.copyWith(status: BenchmarkStatus.failed);
+  Future<BenchmarkResult?> _benchmark(BenchmarkResult item, InputData inputData) async {
+    try {
+      return (await _benchmarkService.run(item, inputData, (_) => mounted))?.result;
+    } catch (e) {
+      return item.copyWith(status: BenchmarkStatus.failed, error: '$e');
     }
-    final runs = <BenchmarkResult>[];
-    String? error;
-    for (int m = 0; m < _measuredRuns; m++) {
-      if (m > 0) await Future.delayed(const Duration(milliseconds: 300));
-      final r = await _benchmarkService.runBenchmark(item, inputData);
-      if (!mounted) break;
-      if (r.status == BenchmarkStatus.completed) runs.add(r);
-      error ??= r.error;
-    }
-    if (runs.isEmpty) return item.copyWith(status: BenchmarkStatus.failed, error: error);
-    runs.sort((a, b) =>
-        (a.provingTime?.inMicroseconds ?? 0).compareTo(b.provingTime?.inMicroseconds ?? 0));
-    return runs[runs.length ~/ 2];
   }
 
   InputData? _findInputForitem(BenchmarkResult item) {
