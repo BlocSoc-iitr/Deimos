@@ -1,0 +1,7 @@
+[package]
+name = "xz2"
+version = "0.1.7"
+edition = "2021"
+
+[dependencies]
+liblzma = "0.4"
