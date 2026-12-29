@@ -81,9 +81,9 @@ A deep-dive into how ZK proving on mobile works: from circuit compilation throug
                      │
                      ▼
    Circuit Artifacts (bundled as Flutter assets)
-     test-vectors/circom/*.zkey  *.wasm   (groth16 circuits)
-     test-vectors/noir/*.json  *.srs  *.vk  (barretenberg circuits)
-     test-vectors/provekit/*.pkp  *.pkv     (provekit keys)
+     flutter/assets/groth16/zkey/*.zkey     (groth16 keys)
+     flutter/assets/barretenberg/*.json  *.srs  (barretenberg circuits)
+     flutter/assets/provekit/*.pkp  *.pkv   (provekit keys)
      flutter/assets/cairo-m/*.json          (cairo_m programs)
 ```
 
@@ -555,8 +555,6 @@ User: Framework=Groth16, Circuit=sha256_16, Input=16 bytes
 
 **Feature flag**: `barretenberg` (enabled by default)
 
-> **Historical note**: The Halo2 backend (Plonk/HyperPlonk/Gemini Fibonacci circuits) was removed as unused dead code. Groth16 and Barretenberg are the primary proving systems.
-
 **Source**: `src/barretenberg.rs` — wraps `noir_rs` crate.
 
 ### Barretenberg: Noir / Ultra Honk
@@ -665,7 +663,7 @@ pub fn provekit_prove(prover_path: String, input_toml: String)
     -> Result<ProveKitProofOutput, ProveKitError>
 ```
 
-**Artifacts**: `test-vectors/provekit/mimc_field_1.pkp` (prover key), `.pkv` (verifier key).
+**Artifacts**: `flutter/assets/provekit/mimc_field_1.pkp` (prover key), `.pkv` (verifier key).
 **Input format**: TOML string with field values.
 **FFI type**: `proof: Vec<u8>`.
 
@@ -729,7 +727,7 @@ Future<String> copyAssetToFileSystem(String assetPath) async {
 }
 ```
 
-This is called before every `generateCircomProof`, `generateHalo2Proof`, etc. For large `.zkey` files (100MB+), this is the bottleneck — the file is re-extracted every call unless cached.
+This is called before every `generateCircomProof`, `generateBarretenbergProof`, etc. For large `.zkey` files (100MB+), this is the bottleneck — the file is re-extracted every call unless cached.
 
 **iOS asset resolution** (`MoproFlutterPlugin.swift:127`):
 ```swift
@@ -758,7 +756,6 @@ class CircomProofResult {
     Map<String, dynamic> toMap() { ... }   // for verifyCircomProof
 }
 
-class Halo2ProofResult { final Uint8List proof, inputs; }
 class Risc0ProofOutput  { final Uint8List receipt; }
 class Risc0VerifyOutput { final bool isValid; final Uint8List output; }
 class CairoProofOutput  { final Uint8List proof; }
@@ -774,19 +771,21 @@ G1/G2 coordinates are strings because BN254 field elements are 254-bit integers 
 ```
 test-vectors/
 ├── circom/
-│   ├── {circuit}_{size}.zkey      Groth16 proving key (trusted setup output)
 │   └── {circuit}_{size}.wasm      Witness calculator (build-time input only)
-├── halo2/
-│   ├── {name}_srs.bin             KZG structured reference string
-│   ├── {name}_pk.bin              Proving key
-│   └── {name}_vk.bin             Verification key
-├── noir/
-│   ├── noir_multiplier2.json      Circuit (ACIR bytecode embedded as "bytecode" field)
-│   ├── noir_multiplier2.srs       KZG SRS for Barretenberg
-│   └── noir_multiplier2.vk        Verification key bytes
-└── provekit/
-    ├── mimc_field_1.pkp           Prover key
-    └── mimc_field_1.pkv           Verifier key
+└── noir/
+    ├── noir_multiplier2.json      Circuit (ACIR bytecode embedded as "bytecode" field)
+    └── noir_multiplier2.vk        Verification key bytes
+
+flutter/assets/groth16/zkey/
+└── {circuit}_{size}.zkey          Groth16 proving key (trusted setup output)
+
+flutter/assets/barretenberg/
+├── {circuit}_{bytes|field}_{size}.json  Circuit
+└── 2pow{k}.srs                    KZG SRS for the circuits whose gates fit in 2^k
+
+flutter/assets/provekit/
+├── {circuit}_field_{size}.pkp     Prover key
+└── {circuit}_field_{size}.pkv     Verifier key
 
 flutter/assets/cairo-m/
 └── cairo_{program}.json           Cairo program JSON
@@ -796,7 +795,7 @@ inputs/
 └── field_elements/input{1f,2f,...}.json  {"name":..., "in": ["<field_elem>",...]}
 ```
 
-All `.zkey`, `.srs`, `.bin`, `.vk`, `.pkp`, `.pkv` files are **pre-generated offline**. The `.zkey` files are [only for benchmarks](moPro/mopro-example-app/flutter/README.md#proving-keys) and aren't in Git. They are all bundled as Flutter assets and declared in `pubspec.yaml`.
+All `.zkey`, `.srs`, `.vk`, `.pkp`, `.pkv` files are **pre-generated offline**. The `.zkey` files are [only for benchmarks](moPro/mopro-example-app/flutter/README.md#proving-keys) and aren't in Git. They are all bundled as Flutter assets and declared in `pubspec.yaml`.
 
 ---
 
@@ -820,7 +819,7 @@ All `.zkey`, `.srs`, `.bin`, `.vk`, `.pkp`, `.pkv` files are **pre-generated off
 
 | File | Role |
 |------|------|
-| `moPro/Config.toml` | Build config: mode, target platforms, architectures |
+| `moPro/mopro-example-app/Config.toml` | Build config: mode, target platforms, architectures |
 | `moPro/mopro-example-app/src/lib.rs` | UniFFI entry, puts the modules together |
 | `moPro/mopro-example-app/src/groth16.rs` | Groth16 prove/verify |
 | `moPro/mopro-example-app/src/groth16/circuits.rs` | List of the Groth16 circuits |

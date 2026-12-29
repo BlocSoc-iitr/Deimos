@@ -64,12 +64,6 @@ For Android:
 open android -a Android\ Studio
 ```
 
-For Web:
-
-```sh
-cd web && yarn && yarn start
-```
-
 For React Native:
 Follow the README in the `react-native` directory. Or [zkmopro/react-native-app/README.md](https://github.com/zkmopro/react-native-app/blob/main/README.md)
 
@@ -105,19 +99,6 @@ fn mopro_hello_world() -> String {
 ```
 
 After defining your custom functions, run the standard Mopro commands (`mopro build`, `mopro create`, or `mopro update`) to regenerate and update the bindings for each target platform.
-
-### `wasm_bindgen`
-
-For web (WASM) apps, you can use `#[wasm_bindgen]` in [`mopro-wasm-lib/src/lib.rs`](mopro-wasm-lib/src/lib.rs) to expose custom functions to JavaScript. For example:
-
-```rust
-#[wasm_bindgen(js_name = "moproWasmHelloWorld")]
-pub fn mopro_wasm_hello_world() -> String {
-    "Hello, World!".to_string()
-}
-```
-
-After running `mopro build`, be sure to run `mopro update` to refresh the bindings in each template. This command automatically finds the appropriate bindings folders and updates them accordingly.
 
 ## Test
 
@@ -172,23 +153,6 @@ cargo test --test cairo -- blake2s/16u
 ```
 
 `HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation.
-
-Run wasm tests with `wasm-pack`
-
-```sh
-cd mopro-wasm-lib
-```
-
-> [!NOTE]  
-> The `mopro-wasm-lib` crate is created during `mopro build` if you’ve selected the `web` platform.
-
-```sh
-wasm-pack test --safari  # For Safari
-# or
-wasm-pack test --chrome  # For Chrome
-# or
-wasm-pack test --firefox # For Firefox
-```
 
 ### IMP1 circuits
 

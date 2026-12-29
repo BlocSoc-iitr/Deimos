@@ -235,7 +235,7 @@ cargo test -- --nocapture`}
           <li><code>CONTRIBUTING.md</code> - Contribution guidelines</li>
           <li><code>APP_INTEGRATION_GUIDE.md</code> - Integration guide</li>
           <li><code>benchmarking-suite/frameworks/circom/ADDING_HASH_FUNCTIONS.md</code> - Circuit development guide</li>
-          <li><code>benchmarking-suite/moPro/README.md</code> - MoPro documentation</li>
+          <li><code>benchmarking-suite/moPro/mopro-example-app/README.md</code> - MoPro documentation</li>
         </ul>
       </section>
 
