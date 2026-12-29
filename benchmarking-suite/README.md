@@ -77,7 +77,7 @@ For cross-compilation to Android/iOS, use `mopro build` with the `Config.toml` i
 
 ## Circuit tests
 
-Every Circom and Noir circuit under `frameworks/` is run on several messages and compared with an independent implementation. It also must not accept another answer: a changed output, a lying hint (`<--`, `unsafe`) or a second bit split of a field element. On a PR, CI runs the circuits it affects; after a merge into `dev`, it runs all of them. No proving keys are needed, only circom 2.2.2, nargo 1.0.0-beta.8, Node 22 and Rust.
+Every Circom and Noir circuit under `frameworks/` is run on several messages and compared with an independent implementation. It also must not accept another answer: a changed output, a lying hint (`<--`, `unsafe`) or a second bit split of a field element. On a PR, CI runs the circuits it affects; after a merge into `dev`, it runs all of them. No proving keys are needed, only circom 2.2.3, nargo 1.0.0-beta.8, Node 22 and Rust.
 
 ```bash
 cd frameworks/circuit-tests
@@ -99,6 +99,22 @@ A hint is tested by changing what it returns and checking that the circuit then 
 Any other hint, such as a struct, a tuple, a Circom array or `value --> x`, doesn't fail the run. It is listed as `NOT TESTED` with its file and line, so check its constraints by hand. A Circom hint is tried only on the smallest selected circuit of each family that includes its file.
 
 `known-faults.json` lists the circuits already known to be faulty, each with its issue number. They are reported as `KNOWN` and don't fail the run. A listed circuit does fail it if its answers or failures change, or if it passes: the PR that fixes a fault removes its entry.
+
+### The app's files
+
+The app doesn't use the circuits themselves but files made from them. `app-files.mjs` makes these files again from today's circuits and compares them with the app's: the witness programs, witness files and verification keys of Groth16, the compiled circuits of Barretenberg and the keys of ProveKit. A Groth16 key comes out different each time, so instead its constraints are compared with the circuit's and a proof is made with it. CI runs this on every PR that changes a circuit or one of these files.
+
+```bash
+moPro/mopro-example-app/flutter/tool/fetch_keys.sh
+cd frameworks/circuit-tests
+npm ci
+node app-files.mjs                      # check the files of every circuit
+node app-files.mjs --make mimc256_3f    # make the files of a circuit that don't belong to it
+```
+
+It needs circom 2.2.3, nargo 1.0.0-beta.8 and, for the circuits ProveKit uses, [`provekit-cli` 1.2.1](moPro/mopro-example-app/flutter/README.md#provekit). `--make` also makes the files of a new circuit. For the first Groth16 key it downloads 302 MB, and a new Groth16 key [has to be uploaded](moPro/mopro-example-app/flutter/README.md#proving-keys).
+
+The Cairo-M programs are compared by `cargo test --test cairo` in `moPro`. After a change to a circuit, `cargo run` in `frameworks/cairo-m` makes them again.
 
 ## Architecture
 
