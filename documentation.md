@@ -111,7 +111,7 @@ Each MoPro implementation follows a consistent pattern:
 ### Circuit Development
 
 **Circom Ecosystem:**
-- **Circom Compiler**: Version 2.1.6 for circuit compilation
+- **Circom Compiler**: Version 2.2.3 for circuit compilation
 - **snarkjs**: Groth16 proof generation and verification
 - **circomlib**: Standard library of circuits 
 - **hash-circuits**: Library for Blake2s circuit
@@ -164,8 +164,7 @@ Each MoPro implementation follows a consistent pattern:
 - Firebase project for backend data persistence
 
 **Circuit Development Tools:**
-- Circom compiler (v2.1.6)
-- snarkjs (npm global installation)
+- Circom compiler (v2.2.3)
 - Noir/Nargo (v1.0.0-beta.8) 
 
 ### Quick Start

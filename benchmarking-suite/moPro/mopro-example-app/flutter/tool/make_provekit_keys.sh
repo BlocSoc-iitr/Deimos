@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-keys=$PWD/assets/provekit
+keys=${1:-$PWD/assets/provekit}
 circuits=$(mktemp -d)
 trap 'rm -rf "$circuits"' EXIT
 cp -R ../../../frameworks/barretenberg/circuits/{anemoi,mimc_field,poseidon_field,rescue_prime}* "$circuits"

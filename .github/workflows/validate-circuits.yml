@@ -2,16 +2,16 @@ name: Circuit Validation
 
 on:
   pull_request:
-    paths:
+    paths: &paths
       - 'benchmarking-suite/frameworks/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/assets/**'
       - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/flutter/tool/**'
+      - 'benchmarking-suite/moPro/mopro-example-app/test-vectors/circom/**'
       - '.github/workflows/validate-circuits.yml'
   push:
     branches: [dev]
-    paths:
-      - 'benchmarking-suite/frameworks/**'
-      - 'benchmarking-suite/moPro/mopro-example-app/flutter/inputs/**'
-      - '.github/workflows/validate-circuits.yml'
+    paths: *paths
 
 permissions:
   contents: read
@@ -20,19 +20,22 @@ concurrency:
   group: circuits-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    working-directory: benchmarking-suite/frameworks/circuit-tests
+
 jobs:
   validate-circuits:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: benchmarking-suite/frameworks/circuit-tests
     steps:
-      - uses: actions/checkout@v5
+      - &checkout
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - &node
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -40,15 +43,17 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Install circom and nargo
+      - &compilers
+        name: Install circom and nargo
         run: |
           mkdir -p "$HOME/bin"
-          curl -sSfL -o "$HOME/bin/circom" https://github.com/iden3/circom/releases/download/v2.2.2/circom-linux-amd64
+          curl -sSfL -o "$HOME/bin/circom" https://github.com/iden3/circom/releases/download/v2.2.3/circom-linux-amd64
           chmod +x "$HOME/bin/circom"
           curl -sSfL https://github.com/noir-lang/noir/releases/download/v1.0.0-beta.8/nargo-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C "$HOME/bin"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - run: npm ci
+      - &packages
+        run: npm ci
 
       - run: node record.mjs && git diff --exit-code app-hashes.json
 
@@ -61,3 +66,23 @@ jobs:
       # Two PRs can each pass and still break together.
       - if: github.event_name == 'push'
         run: node run.mjs
+
+  app-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - *node
+      - *compilers
+      - *packages
+      - id: provekit
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/provekit-cli
+          key: provekit-cli-1.2.1
+      - if: steps.provekit.outputs.cache-hit != 'true'
+        run: |
+          rustup toolchain install nightly-2026-03-04 --profile minimal
+          cargo +nightly-2026-03-04 install provekit-cli --version 1.2.1 --locked
+      - run: ../../moPro/mopro-example-app/flutter/tool/fetch_keys.sh
+      - run: node app-files.mjs

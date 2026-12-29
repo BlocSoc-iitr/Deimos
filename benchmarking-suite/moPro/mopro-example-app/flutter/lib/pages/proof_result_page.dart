@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
 import 'dart:async';
-import 'package:mopro_flutter/mopro_flutter.dart';
 import 'package:mopro_flutter/mopro_types.dart';
 
 import 'package:Deimos/channels/imp1_channel.dart';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/api_service.dart';
+import 'package:Deimos/services/benchmark_service.dart';
 import 'package:Deimos/services/device_stats_service.dart';
 import 'package:Deimos/services/upload_queue.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
-import 'package:Deimos/utils/circuit_utils.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/pages/proof_data_page.dart';
@@ -36,49 +35,11 @@ class ProofResultPage extends StatefulWidget {
 }
 
 class _ProofResultPageState extends State<ProofResultPage> {
-  bool _isGenerating = false;
-  bool? _isValid;
-  String? _proofData;
+  bool _isGenerating = true;
   String? _error;
+  final BenchmarkService _benchmarkService = BenchmarkService();
   final UploadQueue _uploads = UploadQueue(ApiService.sendBenchmarks);
-  
-  // Store actual proof objects for verification
-  Groth16ProofResult? _circomProofResult;
-  Uint8List? _noirProofResult;
-  
-  // RISC-V results
-  Risc0ProofOutput? _risc0ProofResult;
-  Risc0VerifyOutput? _risc0VerifyResult;
-
-  // Cairo results
-  CairoProofOutput? _cairoProofResult;
-  CairoVerifyOutput? _cairoVerifyResult;
-  
-  // IMP1 results
-  IMP1ProofResult? _imp1ProofResult;
-  IMP1VerifyResult? _imp1VerifyResult;
-
-  // ProveKit results
-  ProveKitProofOutput? _provekitProofResult;
-  ProveKitVerifyOutput? _provekitVerifyResult;
-  
-  // Benchmarking timing
-  Duration? _proofGenerationTime;
-  Duration? _proofVerificationTime;
-
-  // Process-level memory + CPU capture for the proving window.
-  final ResourceMonitor _resourceMonitor = ResourceMonitor();
-  Map<String, dynamic>? _resources;
-  // Display values, set after capture for the results UI.
-  int _peakMemoryUsage = 0;
-  double _cpuPercent = 0;
-  int _preprocessingSize = 0; // prover-artifact bytes copied during proving
-  double? _temperatureC;
-
-  // Per run: 1 warmup (discarded) + N measured; the median-by-proving-time run's
-  // metrics are kept for display/upload.
-  static const int _warmupRuns = 1;
-  static const int _measuredRuns = 3;
+  BenchmarkRun? _run;
 
   // Live label for the run currently executing (warmup / measured i of N),
   // shown in the running overlay. The proof-time field is not updated until
@@ -209,6 +170,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
   }
 
   Widget _buildResultsState() {
+    final run = _run;
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: SafeArea(
@@ -236,10 +198,14 @@ class _ProofResultPageState extends State<ProofResultPage> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.all(20),
-                children: [
+                children: run == null ? [
+                  const SIMono('● FAILED', fontSize: 10, letterSpacing: 2, color: AppTheme.danger),
+                  const SizedBox(height: 10),
+                  SIMono('Error: $_error', color: AppTheme.danger),
+                ] : [
                   SIMono('● COMPLETE', fontSize: 10, letterSpacing: 2, color: AppTheme.accent),
                   const SizedBox(height: 10),
-                  if (_isValid == false)
+                  if (!run.isValid)
                     const SIMono('Not uploaded: the proof failed verification', color: AppTheme.danger)
                   else
                     UploadStatus(queue: _uploads),
@@ -253,9 +219,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                         children: [
                           const SIMono('TOTAL TIME', fontSize: 11, letterSpacing: 1.5, color: AppTheme.textDim),
                           SIBigNum(
-                            value: _proofGenerationTime != null
-                                ? _proofGenerationTime!.inMilliseconds.toString()
-                                : '0',
+                            value: run.result.provingTime!.inMilliseconds.toString(),
                             unit: 'ms',
                           ),
                         ],
@@ -291,7 +255,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 textBaseline: TextBaseline.alphabetic,
                                 children: [
                                   SIMono(
-                                    _proofGenerationTime != null ? _proofGenerationTime!.inMilliseconds.toString() : '—',
+                                    run.result.provingTime!.inMilliseconds.toString(),
                                     fontSize: 28,
                                     fontWeight: FontWeight.w500,
                                     color: AppTheme.accent,
@@ -301,11 +265,11 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              Row(
+                              const Row(
                                 children: [
-                                  const Icon(Icons.check, size: 10, color: AppTheme.success),
-                                  const SizedBox(width: 4),
-                                  SIMono(_proofData != null ? 'generated' : 'failed', fontSize: 11, color: AppTheme.success),
+                                  Icon(Icons.check, size: 10, color: AppTheme.success),
+                                  SizedBox(width: 4),
+                                  SIMono('generated', fontSize: 11, color: AppTheme.success),
                                 ],
                               ),
                             ],
@@ -330,7 +294,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 textBaseline: TextBaseline.alphabetic,
                                 children: [
                                   SIMono(
-                                    _proofVerificationTime != null ? _proofVerificationTime!.inMilliseconds.toString() : '—',
+                                    run.result.verificationTime!.inMilliseconds.toString(),
                                     fontSize: 28,
                                     fontWeight: FontWeight.w500,
                                     color: AppTheme.secondary,
@@ -340,14 +304,13 @@ class _ProofResultPageState extends State<ProofResultPage> {
                                 ],
                               ),
                               const SizedBox(height: 4),
-                              if (_isValid != null)
-                                Row(
-                                  children: [
-                                    Icon(_isValid! ? Icons.check : Icons.close, size: 10, color: _isValid! ? AppTheme.success : AppTheme.danger),
-                                    const SizedBox(width: 4),
-                                    SIMono(_isValid! ? 'verified' : 'failed', fontSize: 11, color: _isValid! ? AppTheme.success : AppTheme.danger),
-                                  ],
-                                ),
+                              Row(
+                                children: [
+                                  Icon(run.isValid ? Icons.check : Icons.close, size: 10, color: run.isValid ? AppTheme.success : AppTheme.danger),
+                                  const SizedBox(width: 4),
+                                  SIMono(run.isValid ? 'verified' : 'failed', fontSize: 11, color: run.isValid ? AppTheme.success : AppTheme.danger),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -378,59 +341,50 @@ class _ProofResultPageState extends State<ProofResultPage> {
                       children: [
                         SIMono('METRICS', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
                         const SizedBox(height: 6),
-                        SIKV(k: 'Peak RAM', v: '${(_peakMemoryUsage / (1024 * 1024)).toStringAsFixed(2)} MB'),
-                        SIKV(k: 'CPU', v: '${_cpuPercent.toStringAsFixed(0)}%'),
-                        SIKV(k: 'Proof Size', v: _proofData != null ? '${(_proofData!.length / 1024).toStringAsFixed(2)} KB' : '—'),
-                        if (_error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: SIMono('Error: $_error', fontSize: 11, color: AppTheme.danger),
-                          ),
+                        SIKV(k: 'Peak RAM', v: '${(run.result.memoryInfo!['peakMemoryUsage'] / (1024 * 1024)).toStringAsFixed(2)} MB'),
+                        SIKV(k: 'CPU', v: '${run.result.cpuInfo!['cpuPercent'].toStringAsFixed(0)}%'),
+                        SIKV(k: 'Proof Size', v: '${(run.result.proofSize! / 1024).toStringAsFixed(2)} KB'),
                       ],
                     ),
                   ),
 
                   // Proof-type breakdown
                   const SizedBox(height: 20),
-                  _buildProofDetails(),
+                  _buildProofDetails(run),
 
                   // Cross-framework comparison
                   const SizedBox(height: 20),
-                  if (_proofGenerationTime != null)
-                    _ComparisonSection(
-                      currentFramework: widget.framework,
-                      currentTotalMs: (_proofGenerationTime!.inMilliseconds) +
-                          (_proofVerificationTime?.inMilliseconds ?? 0),
-                    ),
+                  _ComparisonSection(
+                    currentFramework: widget.framework,
+                    currentTotalMs: run.result.totalMs,
+                  ),
 
                   // View proof calldata
-                  if (_proofData != null) ...[
-                    const SizedBox(height: 20),
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ProofDataPage(
-                            proofData: _proofData!,
-                            algorithm: widget.algorithm,
-                            framework: widget.framework,
-                          ),
-                        ),
-                      ),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(14),
-                        color: AppTheme.text,
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            SIMono('▸ View Proof Data', fontSize: 12, letterSpacing: 2, color: AppTheme.background),
-                            SIMono('→', fontSize: 12, color: AppTheme.background),
-                          ],
+                  const SizedBox(height: 20),
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProofDataPage(
+                          proofData: _formatProof(run.proof),
+                          algorithm: widget.algorithm,
+                          framework: widget.framework,
                         ),
                       ),
                     ),
-                  ],
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      color: AppTheme.text,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          SIMono('▸ View Proof Data', fontSize: 12, letterSpacing: 2, color: AppTheme.background),
+                          SIMono('→', fontSize: 12, color: AppTheme.background),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -440,34 +394,17 @@ class _ProofResultPageState extends State<ProofResultPage> {
     );
   }
 
-  Widget _buildProofDetails() {
-    if (_circomProofResult != null) {
-      return _buildGenericDetails('Groth16 Proof', [
-        'Protocol: ${_circomProofResult!.proof.protocol}',
-        'Curve: ${_circomProofResult!.proof.curve}',
-        'Public Signals: ${_circomProofResult!.inputs.toString()}',
-      ]);
-    } else if (_noirProofResult != null) {
-      return _buildGenericDetails('Noir Proof', [
-        'Proof Size: ${_noirProofResult!.length} bytes',
-      ]);
-    } else if (_risc0ProofResult != null) {
-      return _buildGenericDetails('RISC0 Proof', [
-        'Receipt size: ${(_risc0ProofResult!.receipt.length / 1024).toStringAsFixed(1)} KB',
-        if (_risc0VerifyResult case final result?)
-          'Public output: ${result.output.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join()}',
-      ]);
-    } else if (_cairoProofResult != null) {
-      return _buildGenericDetails('Cairo Proof', [
-        'Proof size: ${(_cairoProofResult!.proof.length / 1024).toStringAsFixed(1)} KB',
-      ]);
-    } else if (_provekitProofResult != null) {
-      return _buildGenericDetails('ProveKit Proof', [
-        'Proof size: ${(_provekitProofResult!.proof.length / 1024).toStringAsFixed(1)} KB',
-      ]);
-    }
-    return const SizedBox.shrink();
-  }
+  Widget _buildProofDetails(BenchmarkRun run) => switch (run) {
+        BenchmarkRun(proof: Groth16ProofResult(:final proof, :final inputs)) => _buildGenericDetails('Groth16 Proof', [
+            'Protocol: ${proof.protocol}',
+            'Curve: ${proof.curve}',
+            'Public Signals: $inputs',
+          ]),
+        BenchmarkRun(publicOutput: final output?) => _buildGenericDetails('RISC0 Proof', [
+            'Public output: ${output.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join()}',
+          ]),
+        _ => const SizedBox.shrink(),
+      };
 
   Widget _buildGenericDetails(String title, List<String> details) {
     return Container(
@@ -494,7 +431,6 @@ class _ProofResultPageState extends State<ProofResultPage> {
     // Set generating state
     if (mounted) {
       setState(() {
-        _isGenerating = true;
         _error = null;
         _currentStage = 'Generating Proof...';
         _progress = 0.1;
@@ -534,67 +470,29 @@ class _ProofResultPageState extends State<ProofResultPage> {
         });
       }
       
-      // One warmup (prove only, discarded) + N measured runs. Each measured run
-      // does prove + verify; we keep the median proving time and median
-      // verification time (computed independently). The median-proving run also
-      // carries the representative resource metrics. The overlay stays up for the
-      // whole sequence so the time fields are only written once, at the end.
-      const totalRuns = _warmupRuns + _measuredRuns;
-      var completedRuns = 0;
-      // Maps run progress into the 0.4–0.9 band of the overall bar.
-      void stepProgress(String label) {
-        if (!mounted) return;
-        setState(() {
-          _runLabel = label;
-          _progress = 0.4 + (completedRuns / totalRuns) * 0.5;
-        });
-      }
-
-      for (int w = 0; w < _warmupRuns; w++) {
-        stepProgress('Warm-up run (discarded)…');
-        await _generateRealProof();
-        if (!mounted) return;
-        completedRuns++;
-      }
-      final measured = <Map<String, dynamic>>[];
-      var allValid = true;
-      for (int m = 0; m < _measuredRuns; m++) {
-        if (m > 0) await Future.delayed(const Duration(milliseconds: 300));
-        stepProgress('Measured run ${m + 1} of $_measuredRuns (prove + verify)…');
-        _proofData = await _generateRealProof();
-        if (!mounted) return;
-        final isValid = await _performRealVerification();
-        if (!mounted) return;
-        if (!isValid) allValid = false;
-        completedRuns++;
-        measured.add({
-          'time': _proofGenerationTime ?? Duration.zero,
-          'verify': _proofVerificationTime ?? Duration.zero,
-          'resources': _resources,
-          'peak': _peakMemoryUsage,
-          'cpu': _cpuPercent,
-          'preproc': _preprocessingSize,
-          'temp': _temperatureC,
-        });
-      }
-      if (measured.isNotEmpty) {
-        // Median proving-time run supplies the representative resource metrics.
-        measured.sort((a, b) =>
-            (a['time'] as Duration).inMicroseconds.compareTo((b['time'] as Duration).inMicroseconds));
-        final med = measured[measured.length ~/ 2];
-        _proofGenerationTime = med['time'] as Duration;
-        _resources = med['resources'] as Map<String, dynamic>?;
-        _peakMemoryUsage = med['peak'] as int;
-        _cpuPercent = med['cpu'] as double;
-        _preprocessingSize = med['preproc'] as int;
-        _temperatureC = med['temp'] as double?;
-
-        // Verification time is medianed independently across the measured runs.
-        final verifyTimes = measured.map((e) => e['verify'] as Duration).toList()
-          ..sort((a, b) => a.inMicroseconds.compareTo(b.inMicroseconds));
-        _proofVerificationTime = verifyTimes[verifyTimes.length ~/ 2];
-        _isValid = allValid;
-      }
+      const totalRuns = BenchmarkService.warmupRuns + BenchmarkService.measuredRuns;
+      final done = await _benchmarkService.run(
+        BenchmarkResult(
+          framework: widget.framework,
+          algorithm: widget.algorithm,
+          inputName: widget.selectedInputName,
+          status: BenchmarkStatus.pending,
+        ),
+        widget.selectedInputData,
+        (run) {
+          if (!mounted) return false;
+          setState(() {
+            _runLabel = run < BenchmarkService.warmupRuns
+                ? 'Warm-up run (discarded)…'
+                : 'Measured run $run of ${BenchmarkService.measuredRuns} (prove + verify)…';
+            // Maps run progress into the 0.4–0.9 band of the overall bar.
+            _progress = 0.4 + run / totalRuns * 0.5;
+          });
+          return true;
+        },
+      );
+      if (done == null) return;
+      _run = done;
 
       // Update stage: Finalizing
       if (mounted) {
@@ -615,9 +513,8 @@ class _ProofResultPageState extends State<ProofResultPage> {
         });
       }
 
-      // Auto-upload the median result once the whole sequence has verified.
-      if (_isValid == true) {
-        _sendDataToBackend().catchError((error) {
+      if (done.isValid) {
+        _sendDataToBackend(done.result).catchError((error) {
           debugPrint('Error sending data to backend: $error');
         });
       }
@@ -634,151 +531,22 @@ class _ProofResultPageState extends State<ProofResultPage> {
     }
   }
 
-  Future<String> _generateRealProof() async {
-    final moproFlutterPlugin = MoproFlutter();
+  String _formatProof(Object proof) => switch (proof) {
+        Groth16ProofResult() => _formatCircomProofOutput(proof),
+        Uint8List() => _formatNoirProofOutput(proof),
+        Risc0ProofOutput() => _formatRisc0ProofOutput(proof),
+        CairoProofOutput() => _formatCairoProofOutput(proof),
+        ProveKitProofOutput() => _formatProveKitProofOutput(proof),
+        IMP1ProofResult() => _formatIMP1ProofOutput(proof),
+        _ => '$proof',
+      };
 
-    // Bracket the whole operation (setup + proving) so memory `consumed` and CPU
-    // reflect the full cost, not just the proving step.
-    await _beginResourceCapture();
-    try {
-      switch (widget.framework.toLowerCase()) {
-        case 'arkworks':
-        case 'rapidsnark':
-          return await _generateGroth16Proof(moproFlutterPlugin);
-        case 'barretenberg':
-          return await _generateBarretenbergProof(moproFlutterPlugin);
-        case 'risc0':
-          return await _generateRisc0Proof(moproFlutterPlugin);
-        case 'cairo':
-          return await _generateCairoProof(moproFlutterPlugin);
-        case 'imp1':
-          return await _generateIMP1Proof();
-        case 'provekit':
-          return await _generateProveKitProof(moproFlutterPlugin);
-        default:
-          throw Exception('Unknown framework: ${widget.framework}');
-      }
-    } finally {
-      await _endResourceCapture();
-    }
-  }
-
-
-
-  Future<String> _generateGroth16Proof(MoproFlutter plugin) async {
-    // Get input data based on algorithm (special case for Poseidon)
-    final inputData = _getInputDataForAlgorithm();
-    final inputs = _inputDataToByteArrayJson(inputData);
-    
-    // Get the appropriate zkey path based on algorithm
-    final zkeyAssetPath = await CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
-
-    final stopwatch = Stopwatch()..start();
-
-    // Generate proof using actual MoPro
-    final _proofLib = widget.framework == 'rapidsnark'
-        ? ProofLib.rapidsnark
-        : ProofLib.arkworks;
-    final proofResult = await plugin.generateGroth16Proof(
-      zkeyAssetPath,
-            inputs,
-      _proofLib
-    );
-
-    stopwatch.stop();
-
-    if (proofResult == null) {
-      throw Exception('Failed to generate Groth16 proof');
-    }
-    
-    setState(() {
-      _circomProofResult = proofResult;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-    
-    return _formatCircomProofOutput(proofResult);
-  }
-
-  Future<String> _generateBarretenbergProof(MoproFlutter plugin) async {
-    final inputData = _getInputDataForAlgorithm();
-    
-    // Get the appropriate circuit path and settings
-    final settings = await CircuitUtils.getNoirSettings(plugin, widget.algorithm, widget.selectedInputName);
-    
-    final stopwatch = Stopwatch()..start();
-
-    // Generate proof using actual MoPro with selected inputs
-    final proof = await plugin.generateBarretenbergProof(
-      settings.circuitPath,
-      settings.srsPath,
-      inputData,
-      settings.onChain,
-      settings.vk,
-      settings.lowMemoryMode
-    );
-
-    // Stop timing and store
-    stopwatch.stop();
-
-    // Store the proof result for verification
-    setState(() {
-      _noirProofResult = proof;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-    
-    // Format the actual proof data
-    return _formatNoirProofOutput(proof);
-  }
-
-  Future<String> _generateRisc0Proof(MoproFlutter plugin) async {
-    final message = widget.selectedInputData.bytes;
-
-    final stopwatch = Stopwatch()..start();
-
-    // Generate proof using actual MoPro
-    final proofResult = await plugin.generateRisc0Proof(message);
-
-    // Stop timing and store
-    stopwatch.stop();
-
-    // Store the proof result for verification
-    setState(() {
-      _risc0ProofResult = proofResult;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-    
-    // Format the actual proof data
-    return _formatRisc0ProofOutput(proofResult);
-  }
-
-  Future<String> _generateIMP1Proof() async {
-    await CircuitUtils.getZkeyPath(widget.algorithm, widget.selectedInputName);
-    // Get circuit name (lowercase)
-    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
-    
-    final stopwatch = Stopwatch()..start();
-
-    // Generate proof using IMP1
-    final proofResult = await IMP1Channel.generateProof(
-      circuitName: circuitName,
-    );
-
-    // Stop timing
-    stopwatch.stop();
-
-    // Store the proof result for verification
-    setState(() {
-      _imp1ProofResult = proofResult;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-    
-    // Format proof output
+  String _formatIMP1ProofOutput(IMP1ProofResult proofResult) {
     return '''
 IMP1 Proof Generated Successfully!
 
-Circuit: $circuitName
+Circuit: ${CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName)}
 Proving Time: ${proofResult.provingTimeMs}ms
-Proof Size: ${proofResult.proofSizeBytes} bytes
 
 Proof Data:
 ${proofResult.proof.substring(0, proofResult.proof.length > 200 ? 200 : proofResult.proof.length)}...
@@ -787,8 +555,6 @@ Public Inputs:
 ${proofResult.publicInputs}
 ''';
   }
-
-
 
   String _formatCircomProofOutput(Groth16ProofResult proofResult) {
     final proof = proofResult.proof;
@@ -861,235 +627,15 @@ Timestamp: ${DateTime.now().millisecondsSinceEpoch}
     return widget.selectedInputData.values;
   }
 
-  String _inputDataToByteArrayJson(List<String> inputData) {
-    // Convert input data to JSON format for Groth16
-    return '{"in": [${inputData.map((b) => '"$b"').join(', ')}]}';
-  }
-
-
-  Future<bool> _performRealVerification() async {
-    final moproFlutterPlugin = MoproFlutter();
-    
-    bool isValid;
-    switch (widget.framework.toLowerCase()) {
-      case 'arkworks':
-      case 'rapidsnark':
-        isValid = await _verifyGroth16Proof(moproFlutterPlugin);
-        break;
-      case 'barretenberg':
-        isValid = await _verifyBarretenbergProof(moproFlutterPlugin);
-        break;
-      case 'risc0':
-        isValid = await _verifyRisc0Proof(moproFlutterPlugin);
-        break;
-      case 'cairo':
-        isValid = await _verifyCairoProof(moproFlutterPlugin);
-        break;
-      case 'imp1':
-        isValid = await _verifyIMP1Proof();
-        break;
-      case 'provekit':
-        isValid = await _verifyProveKitProof(moproFlutterPlugin);
-        break;
-      default:
-        throw Exception('Unknown framework: ${widget.framework}');
-    }
-    
-    return isValid;
-  }
-
-  Future<bool> _verifyGroth16Proof(MoproFlutter plugin) async {
-    if (_circomProofResult == null) {
-      throw Exception('No proof available for verification');
-    }
-    
-    final zkeyAssetPath = CircuitRegistry.zkeyPath(widget.algorithm, widget.selectedInputName);
-    
-    // Start timing
-    final stopwatch = Stopwatch()..start();
-    
-    final _verifyProofLib = widget.framework == 'rapidsnark'
-        ? ProofLib.rapidsnark
-        : ProofLib.arkworks;
-    final result = await plugin.verifyGroth16Proof(zkeyAssetPath, _circomProofResult!, _verifyProofLib);
-    
-    // Stop timing and store
-    stopwatch.stop();
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-    });
-    
-    return result;
-  }
-
-  Future<bool> _verifyBarretenbergProof(MoproFlutter plugin) async {
-    if (_noirProofResult == null) {
-      throw Exception('No proof available for verification');
-    }
-    
-    final settings = await CircuitUtils.getNoirSettings(plugin, widget.algorithm, widget.selectedInputName);
-    
-    // Start timing
-    final stopwatch = Stopwatch()..start();
-    
-    final result = await plugin.verifyBarretenbergProof(settings.circuitPath, _noirProofResult!, settings.onChain, settings.vk, settings.lowMemoryMode);
-    
-    // Stop timing and store
-    stopwatch.stop();
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-    });
-    
-    return result;
-  }
-
-  Future<bool> _verifyRisc0Proof(MoproFlutter plugin) async {
-    if (_risc0ProofResult == null) {
-      throw Exception('No proof available for verification');
-    }
-    
-    // Start timing
-    final stopwatch = Stopwatch()..start();
-    
-    final verifyResult = await plugin.verifyRisc0Proof(_risc0ProofResult!.receipt);
-    
-    // Stop timing and store
-    stopwatch.stop();
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-      _risc0VerifyResult = verifyResult;
-    });
-    
-    return verifyResult.isValid;
-  }
-
-  Future<bool> _verifyIMP1Proof() async {
-    if (_imp1ProofResult == null) {
-      throw Exception('No proof available for verification');
-    }
-    
-    final circuitName = CircuitRegistry.groth16Name(widget.algorithm, widget.selectedInputName);
-    
-    // Start timing
-    final stopwatch = Stopwatch()..start();
-    
-    final verifyResult = await IMP1Channel.verifyProof(
-      circuitName: circuitName,
-      proofData: _imp1ProofResult!.proof,
-      publicInputs: _imp1ProofResult!.publicInputs,
-    );
-    
-    // Stop timing and store
-    stopwatch.stop();
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-      _imp1VerifyResult = verifyResult;
-    });
-    
-    return verifyResult.isValid;
-  }
-
-
-
   // Collect device information and send to backend
-  Future<void> _sendDataToBackend() async {
+  Future<void> _sendDataToBackend(BenchmarkResult result) async {
     try {
       final deviceInfo = await DeviceStatsService.collectDeviceInfo();
-      final result = BenchmarkResult(
-        framework: widget.framework,
-        algorithm: widget.algorithm,
-        inputName: widget.selectedInputName,
-        status: BenchmarkStatus.completed,
-        provingTime: _proofGenerationTime,
-        verificationTime: _proofVerificationTime,
-        proofSize: _getProofSize(),
-        preprocessingSize: _preprocessingSize > 0 ? _preprocessingSize : null,
-        temperatureC: _temperatureC,
-        memoryInfo: _resources?['memory'],
-        cpuInfo: _resources?['cpu'],
-      );
-
       _uploads.add(result.toUpload(widget.selectedInputData, deviceInfo));
       await _uploads.flush();
     } catch (e) {
       debugPrint('Error in sending data: $e');
     }
-  }
-  
-  // Begin process memory + CPU capture before setup + proof generation, so
-  // `consumed` reflects the full memory cost (circuit/SRS load + proving).
-  Future<void> _beginResourceCapture() async {
-    MoproFlutter.resetPreprocessing();
-    // Single run = no sampling timer; peak comes from one VmHWM read at finish.
-    await _resourceMonitor.start(poll: false);
-  }
-
-  // Finish capture (CPU% is averaged over the monitor's own window).
-  Future<void> _endResourceCapture() async {
-    _resources = await _resourceMonitor.finish();
-    _preprocessingSize = MoproFlutter.preprocessingBytes;
-    _temperatureC = await DeviceStatsService.getBatteryTemperatureC();
-    final mem = _resources?['memory'] as Map<String, dynamic>?;
-    final cpu = _resources?['cpu'] as Map<String, dynamic>?;
-    _peakMemoryUsage = (mem?['peakMemoryUsage'] as int?) ?? 0;
-    _cpuPercent = (cpu?['cpuPercent'] as num?)?.toDouble() ?? 0;
-  }
-
-  int _getProofSize() {
-    if (_circomProofResult != null) {
-      return _proofData?.length ?? 0;
-
-    } else if (_noirProofResult != null) {
-      return _noirProofResult!.length;
-    } else if (_risc0ProofResult != null) {
-      return _risc0ProofResult!.receipt.length;
-    } else if (_cairoProofResult != null) {
-      return _cairoProofResult!.proof.length;
-    } else if (_provekitProofResult != null) {
-      return _provekitProofResult!.proof.length;
-    }
-    return 0;
-  }
-
-  Future<String> _generateCairoProof(MoproFlutter plugin) async {
-    final settings = CircuitRegistry.cairoSettings(widget.algorithm, _getInputDataForAlgorithm());
-
-    final stopwatch = Stopwatch()..start();
-
-    final proofResult = await plugin.generateCairoProof(
-      settings.programPath,
-      settings.inputsJson,
-      settings.entrypoint
-    );
-
-    stopwatch.stop();
-
-    setState(() {
-      _cairoProofResult = proofResult;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-
-    return _formatCairoProofOutput(proofResult);
-  }
-
-  Future<bool> _verifyCairoProof(MoproFlutter plugin) async {
-    if (_cairoProofResult == null) {
-      throw Exception('No proof available for verification');
-    }
-
-    // Start timing
-    final stopwatch = Stopwatch()..start();
-
-    final verifyResult = await plugin.verifyCairoProof(_cairoProofResult!.proof);
-
-    // Stop timing and store
-    stopwatch.stop();
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-      _cairoVerifyResult = verifyResult;
-    });
-
-    return verifyResult.isValid;
   }
 
   String _formatCairoProofOutput(CairoProofOutput proofResult) {
@@ -1103,46 +649,6 @@ Algorithm: ${widget.algorithm}
 Input: ${widget.selectedInputName}
 Timestamp: ${DateTime.now().millisecondsSinceEpoch}
 ''';
-  }
-
-
-  Future<String> _generateProveKitProof(MoproFlutter plugin) async {
-    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
-    final pkpPath = 'assets/provekit/$circuitName.pkp';
-    
-    // Prepare input as TOML
-    final inputValues = _getInputDataForAlgorithm();
-    final inputToml = 'input = [${inputValues.map((v) => '"$v"').join(', ')}]\n';
-
-    final stopwatch = Stopwatch()..start();
-
-    final proofResult = await plugin.generateProveKitProof(pkpPath, inputToml);
-
-    stopwatch.stop();
-
-    setState(() {
-      _provekitProofResult = proofResult;
-      _proofGenerationTime = stopwatch.elapsed;
-    });
-    
-    return _formatProveKitProofOutput(proofResult);
-  }
-
-  Future<bool> _verifyProveKitProof(MoproFlutter plugin) async {
-    if (_provekitProofResult == null) throw Exception('No proof available');
-    final circuitName = CircuitRegistry.noirName(widget.algorithm, widget.selectedInputName);
-    final pkvPath = 'assets/provekit/$circuitName.pkv';
-    
-    final stopwatch = Stopwatch()..start();
-    final verifyResult = await plugin.verifyProveKitProof(pkvPath, _provekitProofResult!.proof);
-    stopwatch.stop();
-    
-    setState(() {
-      _proofVerificationTime = stopwatch.elapsed;
-      _provekitVerifyResult = verifyResult;
-    });
-    
-    return verifyResult.isValid;
   }
 
 

@@ -7,7 +7,7 @@ class InputData {
   
   InputData({required this.name, required this.description, required this.values});
 
-  Uint8List get bytes => Uint8List.fromList(values.map(int.parse).toList());
+  Uint8List get bytes => Uint8List.fromList([for (final value in values) RangeError.checkValueInInterval(int.parse(value), 0, 255, name)]);
 }
 
 enum BenchmarkStatus {
