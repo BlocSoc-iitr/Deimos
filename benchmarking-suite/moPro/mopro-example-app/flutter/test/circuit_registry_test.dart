@@ -27,6 +27,16 @@ List<String> _files(String framework, String algorithm, String input) {
   }
 }
 
+final _circuitFiles = {
+  for (final MapEntry(key: framework, value: algorithms) in CircuitRegistry.circuits.entries)
+    for (final algorithm in algorithms)
+      for (final input in CircuitRegistry.inputsFor(framework, algorithm)) ..._files(framework, algorithm, input),
+};
+
+final _inputFiles = {
+  for (final size in CircuitRegistry.inputSizes.values.expand((sizes) => sizes)) CircuitRegistry.inputPath('Input $size'),
+};
+
 void main() {
   test('every framework in the menu has circuits, and the other way round', () {
     expect(CircuitRegistry.circuits.keys.toSet(), BenchmarkReferences.frameworks.map((f) => f.id).toSet());
@@ -42,19 +52,22 @@ void main() {
 
   test('every circuit has its files in the app', () {
     final keys = {for (final line in File('assets/groth16/zkey/SHA256SUMS').readAsLinesSync()) 'assets/groth16/zkey/${line.split(' ').last}'};
-    final missing = <String>{
-      for (final MapEntry(key: framework, value: algorithms) in CircuitRegistry.circuits.entries)
-        for (final algorithm in algorithms)
-          for (final input in CircuitRegistry.inputsFor(framework, algorithm))
-            for (final file in _files(framework, algorithm, input))
-              if (!(file.endsWith('.zkey') ? keys.contains(file) : File(file).existsSync())) file,
-    };
+    final missing = _circuitFiles.where((file) => !(file.endsWith('.zkey') ? keys.contains(file) : File(file).existsSync()));
     expect(missing, isEmpty, reason: 'add these files (a key to SHA256SUMS), or remove the circuit from circuit_registry.dart');
   });
 
+  test('the app keeps no file that nothing opens', () {
+    final opened = {..._circuitFiles, ..._inputFiles, 'assets/groth16/zkey/SHA256SUMS'};
+    final unused = [
+      for (final folder in ['assets', 'inputs'])
+        for (final file in Directory(folder).listSync(recursive: true).whereType<File>())
+          if (!opened.contains(file.path) && !file.path.endsWith('.DS_Store')) file.path,
+    ];
+    expect(unused, isEmpty, reason: 'remove these files, or use them in circuit_registry.dart');
+  });
+
   test('every input size has a file', () {
-    for (final size in CircuitRegistry.inputSizes.values.expand((sizes) => sizes)) {
-      final path = CircuitRegistry.inputPath('Input $size');
+    for (final path in _inputFiles) {
       expect(File(path).existsSync(), isTrue, reason: path);
     }
   });
