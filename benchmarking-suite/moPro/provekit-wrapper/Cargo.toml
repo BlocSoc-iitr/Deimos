@@ -7,13 +7,17 @@ edition = "2024"
 anyhow = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tempfile = "3.10.1"
 postcard = { version = "1.1.1", features = ["use-std"] }
 
-# ProveKit git dependencies
-provekit-common = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c5ea3e780afc1d4f0838e55adcd1e5b8cbfbf3" }
-provekit-core-prover = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c5ea3e780afc1d4f0838e55adcd1e5b8cbfbf3", package = "provekit-prover" }
-provekit-verifier = { git = "https://github.com/worldfnd/provekit.git", rev = "e2c5ea3e780afc1d4f0838e55adcd1e5b8cbfbf3" }
+provekit-common = "=1.2.1"
+# Without its default features, because its solver needs proptest 1.12 and noir-rs in the app pins 1.6.0.
+provekit-core-prover = { version = "=1.2.1", package = "provekit-prover", default-features = false }
+provekit-verifier = "=1.2.1"
+acvm = { version = "=1.0.0", package = "provekit_acvm" }
+bn254_blackbox_solver = { version = "=1.0.0", package = "provekit_bn254_blackbox_solver" }
+
+[dev-dependencies]
+provekit-core-prover = { version = "=1.2.1", package = "provekit-prover", default-features = false, features = ["dishonest-prover"] }
 
 [workspace]
 resolver = "2"
