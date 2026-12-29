@@ -84,8 +84,8 @@ mod tests {
     #[test]
     fn test_provekit_prove_verify_mimc() {
         let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let pkp_path = manifest_dir.join("test-vectors/provekit/mimc_field_1.pkp");
-        let pkv_path = manifest_dir.join("test-vectors/provekit/mimc_field_1.pkv");
+        let pkp_path = manifest_dir.join("flutter/assets/provekit/mimc_field_1.pkp");
+        let pkv_path = manifest_dir.join("flutter/assets/provekit/mimc_field_1.pkv");
 
         assert!(pkp_path.exists(), "Prover key not found at {:?}", pkp_path);
         assert!(
