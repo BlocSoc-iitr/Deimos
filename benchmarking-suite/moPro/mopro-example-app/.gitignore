@@ -2,4 +2,3 @@ target/
 build/
 # UniFFI bindings
 /MoproAndroidBindings/
-/MoproWasmBindings/
