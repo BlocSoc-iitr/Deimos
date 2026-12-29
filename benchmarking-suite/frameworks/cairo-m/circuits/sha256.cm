@@ -126,7 +126,6 @@ fn sha256_hash(message: u32*, num_words: u32) -> (u32, u32, u32, u32, u32, u32, 
     ];
 
     // The padding is a 1 bit, zeros, and the message's length in bits in the last two words.
-    // Proofs with `==` or `!=` between two u32 values fail, unless one is 0. Hence `<=` and `>=`.
     let num_chunks = (num_words + 18) / 16;
     for (let chunk_index: u32 = 0; chunk_index < num_chunks; chunk_index = chunk_index + 1) {
         let current_chunk: [u32; 16] = [0u32; 16];
@@ -134,13 +133,11 @@ fn sha256_hash(message: u32*, num_words: u32) -> (u32, u32, u32, u32, u32, u32, 
             let index = chunk_index * 16 + i;
             if index < num_words {
                 current_chunk[i as felt] = message[index as felt];
-            } else if index <= num_words {
+            } else if index == num_words {
                 current_chunk[i as felt] = 2147483648;
-            } else {
-                current_chunk[i as felt] = 0;
             }
         }
-        if chunk_index >= num_chunks - 1 {
+        if chunk_index == num_chunks - 1 {
             current_chunk[15] = num_words * 32;
         }
         process_chunk(current_chunk, H);
