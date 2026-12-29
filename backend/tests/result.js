@@ -1,8 +1,14 @@
+import { readFileSync } from 'node:fs';
+
+const app = new URL('../../benchmarking-suite/moPro/mopro-example-app/flutter/lib/models/benchmark_item.dart', import.meta.url);
+export const benchmarkVersion = Number(readFileSync(app, 'utf8').match(/benchmarkVersion = (\d+);/)[1]);
+
 // What the phone app sends for one proof: toUpload in its lib/models/benchmark_item.dart.
 export const result = (seconds, changes = {}, phone = {}) => ({
   circuit: 'sha256',
   framework: 'MoPro',
   language: 'circom',
+  benchmarkVersion,
   inputSize: 64,
   provingTimeMiliSeconds: seconds * 1000,
   verificationTimeMiliSeconds: seconds * 100,
