@@ -14,7 +14,7 @@ The goal of Deimos is to:
 
 * **Benchmark zkVM performance** for mobile-specific environments
 * **Compare multiple tools** including MoPro, imp1, and ProveKit
-* **Measure performance** of common cryptographic and proof-related functions across different frameworks (Circom, Noir, Halo2)
+* **Measure performance** of common cryptographic and proof-related functions across different frameworks (Circom, Noir, Cairo-M)
 * **Present results** via a centralized website dashboard
 
 ---
@@ -124,8 +124,7 @@ Each MoPro implementation follows a consistent pattern:
 ### Mobile Development
 
 **Rust Core:**
-- **mopro-wasm**: WebAssembly support
-- **mopro-ffi**: FFI bindings with Circom, Halo2, and Noir adapters
+- **mopro-ffi**: FFI bindings with Circom and Noir adapters
 - **uniffi**: Version 0.29.0 for cross-language bindings
 - **rust-witness**: Version 0.1 for witness generation 
 

@@ -73,7 +73,7 @@ cd provekit-wrapper && cargo test
 
 The platform SDKs are also needed to build the app for Android or iOS.
 
-For cross-compilation to Android/iOS, use `mopro build` with the `Config.toml` in `moPro/`.
+For cross-compilation to Android/iOS, use `mopro build` in `moPro/mopro-example-app/`, which has the `Config.toml`.
 
 ## Circuit tests
 

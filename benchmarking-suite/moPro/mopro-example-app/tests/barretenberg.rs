@@ -7,11 +7,12 @@ use mopro_example_app::{
     verify_barretenberg_proof,
 };
 use noir_rs::{
+    barretenberg::{srs::Srs, utils::get_subgroup_size},
     circuit::get_program,
     utils::{combine_proof_and_public_inputs, parse_proof_with_public_inputs},
 };
 use num_bigint::BigUint;
-use std::process::ExitCode;
+use std::{fs, process::ExitCode};
 
 fn main() -> ExitCode {
     cases::main("barretenberg", check)
@@ -29,6 +30,17 @@ fn check(case: &[String]) -> Result<String, String> {
     let srs = cases::app_file(srs)?;
     let values = cases::input_values(input)?;
 
+    let bytecode = get_bytecode(circuit.clone())?;
+    let needed = get_subgroup_size(&bytecode, false) + 1;
+    let stored = bincode::deserialize::<Srs>(&fs::read(&srs).unwrap())
+        .unwrap()
+        .num_points;
+    if stored != needed {
+        return Err(format!(
+            "{srs} has {stored} points, the circuit needs {needed}"
+        ));
+    }
+
     let vk =
         get_barretenberg_verification_key(circuit.clone(), Some(srs.clone()), on_chain, low_memory)
             .map_err(|e| format!("no verification key: {e:?}"))?;
@@ -42,7 +54,7 @@ fn check(case: &[String]) -> Result<String, String> {
     )
     .map_err(|e| format!("no proof: {e:?}"))?;
 
-    let program = get_program(&get_bytecode(circuit.clone())?)?;
+    let program = get_program(&bytecode)?;
     let public = program.functions[0].public_inputs().0.len();
     let mut parts = parse_proof_with_public_inputs(&proof, public)?;
     let public_signals: Vec<String> = parts

@@ -1,16 +1,17 @@
 # Circuit Build and Verification Makefile
 # Parameters: CIRCUIT (circuit name) and POT (powers of tau)
-# Usage: make -C circuits/<hash> -f ../../Makefile full CIRCUIT=multiplier2 POT=12
+# Usage: make -C circuits/<hash> -f ../../Makefile full CIRCUIT=mimc256_1f POT=12
 
 # Configuration - can be overridden
 HASH_NAME ?= rescue-prime
-CIRCUIT ?= rescue-prime_circom
+CIRCUIT ?= rescue-prime_9f
 POT ?= 16
-INPUT_FILE ?= input_8.json
+INPUT_FILE ?= field_elements/input9f.json
 
 # Derived file names
 # Derived file names
-INPUT_JSON ?= ../../inputs/$(INPUT_FILE)
+INPUTS = ../../../../moPro/mopro-example-app/flutter/inputs
+INPUT_JSON ?= $(INPUTS)/$(INPUT_FILE)
 PTAU_0000 = pot$(POT)_0000.ptau
 PTAU_0001 = pot$(POT)_0001.ptau
 PTAU_FINAL = pot$(POT)_final.ptau
@@ -33,7 +34,7 @@ all_field:
 			echo "=======================================================" | tee -a log.txt; \
 			echo "Running $$hash with size $$size""f" | tee -a log.txt; \
 			echo "=======================================================" | tee -a log.txt; \
-			$(MAKE) -C circuits/$$hash -f ../../Makefile full CIRCUIT=$${hash}_$${size}f INPUT_JSON=../../inputs/field_elements/input$${size}f.json; \
+			$(MAKE) -C circuits/$$hash -f ../../Makefile full CIRCUIT=$${hash}_$${size}f INPUT_JSON=$(INPUTS)/field_elements/input$${size}f.json; \
 		done \
 	done
 
@@ -98,13 +99,13 @@ help:
 	@echo "  make -C circuits/<hash> -f ../../Makefile full CIRCUIT=<name> POT=<power> INPUT_FILE=<input>"
 	@echo ""
 	@echo "Examples:"
-	@echo "  make full CIRCUIT=multiplier2 POT=12"
-	@echo "  make full CIRCUIT=circom POT=16 INPUT_FILE=input.json"
+	@echo "  make -C circuits/mimc256 -f ../../Makefile full CIRCUIT=mimc256_1f POT=12 INPUT_FILE=field_elements/input1f.json"
+	@echo "  make -C circuits/sha256 -f ../../Makefile full CIRCUIT=sha256_16 POT=16 INPUT_FILE=bytes/input16.json"
 	@echo ""
 	@echo "Parameters:"
-	@echo "  CIRCUIT      - Circuit name (default: circom)"
+	@echo "  CIRCUIT      - Circuit name (default: $(CIRCUIT))"
 	@echo "  POT          - Powers of tau (default: 16)"
-	@echo "  INPUT_FILE   - Input JSON file (default: input.json)"
+	@echo "  INPUT_FILE   - Input JSON file (default: $(INPUT_FILE))"
 	@echo ""
 	@echo "Targets:"
 	@echo "  full         - Complete workflow (compile → prove → verify)" | tee -a log.txt

@@ -10,7 +10,6 @@ This project demonstrates how to programmatically compile, execute, prove, and v
 ## Project Structure
 
 - **`circuits/`**: Contains the source Cairo-M assembly files (e.g., `sha256.cm`).
-- **`compiled/`**: Directory where the compiled program JSON artifacts are saved.
 - **`src/main.rs`**: The main automation script that runs the full pipeline.
 
 ## Usage
@@ -21,14 +20,14 @@ To run the full pipeline (Compile → Run → Prove → Verify):
 cargo run
 ```
 
-This also writes the programs into the app, in `moPro/mopro-example-app/flutter/assets/cairo-m`. Run it after every change to a source, and then the [test of the app's programs](../../moPro/mopro-example-app/README.md#cairo-m-programs), which fails when a program in the app is older than its source.
+This writes the compiled programs into the app, in `moPro/mopro-example-app/flutter/assets/cairo-m`. Run it after every change to a source, and then the [test of the app's programs](../../moPro/mopro-example-app/README.md#cairo-m-programs), which fails when a program in the app is older than its source.
 
 ### What happens under the hood?
 
 1.  **Compilation**:
     - Reads `circuits/sha256.cm`.
     - Invokes `cairo_m_compiler::compile_cairo` to compile the source code in-memory.
-    - Saves the compiled `Program` to `compiled/cairo_sha256.json`.
+    - Saves the compiled `Program` to `cairo_sha256.json` in the app.
 
 2.  **Execution (Runner)**:
     - Loads the compiled program.

@@ -21,7 +21,6 @@ const taking = (kind, references) =>
       .filter(([, reference]) => reference.input === kind)
       .map(([family, reference]) => [family, reference.hash]),
   );
-const circom = (kind) => taking(kind, { ...CIRCOM, pedersen: CIRCOM.pedersen.PedersenBytes });
 const { mimc, poseidon, poseidon2, rescue_prime, anemoi, ...noirBytes } = NOIR;
 
 const lengths = JSON.parse(fs.readFileSync(new URL("../tool/cairo_lengths.json", INPUTS)));
@@ -43,12 +42,12 @@ function cairo(folder, kind) {
 const recorded = [
   ...read("bytes/", "byte").map((input) => ({
     input,
-    circom: answers(circom("byte"), input),
+    circom: answers(taking("byte", CIRCOM), input),
     noir: answers(noirBytes, input),
   })),
   ...read("field_elements/", "field").map((input) => ({
     input,
-    circom: answers(circom("field"), input),
+    circom: answers(taking("field", CIRCOM), input),
     noir: answers({ mimc, poseidon, poseidon2, rescue_prime, anemoi }, input),
   })),
   ...cairo("u32/", "u32"),

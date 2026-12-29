@@ -33,7 +33,6 @@ provekit = ["dep:provekit-wrapper"]
 risc0 = ["dep:risc0-zkvm", "dep:methods", "dep:bincode"]
 
 [dependencies]
-mopro-wasm = { git = "https://github.com/zkmopro/mopro.git", branch = "v0.2.x" }
 mopro-ffi = { version = "0.3.1", features = ["uniffi"] }
 thiserror = "2.0.12"
 anyhow = "1.0.99"
@@ -93,3 +92,4 @@ serde_json = "1.0.94"
 # ==============================================================================
 serial_test = "3.0.0"
 num-bigint = "0.4.0"
+bincode = "1.3"

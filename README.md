@@ -30,9 +30,9 @@ Deimos measures proving and verification time, memory usage, CPU usage, proof si
 │   └── db/                          # PostgreSQL schema
 ├── benchmarking-suite/
 │   ├── frameworks/
-│   │   ├── groth16/                 # Circom/Groth16 circuits and inputs
+│   │   ├── groth16/                 # Circom/Groth16 circuits
 │   │   ├── barretenberg/            # Noir/UltraHonk circuits
-│   │   └── cairo-m/                 # Cairo-M circuits and compiled programs
+│   │   └── cairo-m/                 # Cairo-M circuits
 │   └── moPro/                       # Rust workspace and mobile integration
 │       ├── mopro-example-app/
 │       │   ├── src/                 # Arkworks, Rapidsnark, Barretenberg, and FFI

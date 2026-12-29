@@ -16,8 +16,6 @@ const HERE = import.meta.dirname;
 const FRAMEWORKS = path.dirname(HERE);
 const ROOT = path.resolve(FRAMEWORKS, "../..");
 const CIRCOMLIB = path.join(FRAMEWORKS, "groth16/circuits/circomlib/circuits");
-// Test programs that come with circomlib and the keccak library, not circuits of ours.
-const UPSTREAM_PROGRAMS = /\/circomlib\/(test\/|circuits\/keccak256-circom\/test\/|circuits\/sha256\/main\.circom$)/;
 // Third-party code, whose hints we don't test. Rescue Prime is ours although it is inside circomlib.
 const THIRD_PARTY = /\/circomlib\/(?!circuits\/rescue-prime\/)/;
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "circuit-tests-"));
@@ -61,12 +59,12 @@ function packages(dir, seen = new Set()) {
 function discover() {
   const circuits = [];
   for (const file of walk(FRAMEWORKS)) {
-    if (file.endsWith(".circom") && !UPSTREAM_PROGRAMS.test(file)) {
+    if (file.endsWith(".circom")) {
       const source = uncomment(read(file));
       if (!/\bcomponent\s+main\b/.test(source)) continue;
-      const [, template, size] = source.match(/\bcomponent\s+main\b[^=]*=\s*(\w+)\s*\(\s*(\d+)\s*\)/) ?? [];
+      const [, size] = source.match(/\bcomponent\s+main\b[^=]*=\s*\w+\s*\(\s*(\d+)\s*\)/) ?? [];
       const family = path.basename(path.dirname(file));
-      const reference = Object.hasOwn(CIRCOM, family) ? (CIRCOM[family][template] ?? CIRCOM[family]) : undefined;
+      const reference = Object.hasOwn(CIRCOM, family) ? CIRCOM[family] : undefined;
       circuits.push({
         kind: "circom",
         name: rel(file),

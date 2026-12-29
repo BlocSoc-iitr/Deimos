@@ -148,8 +148,6 @@ app!();
 // The macro automatically generates these functions:
 // - generate_circom_proof()
 // - verify_circom_proof()
-// - generate_halo2_proof()
-// - verify_halo2_proof()
 // - generate_noir_proof()
 // - verify_noir_proof()`}
           </pre>
@@ -191,7 +189,7 @@ uniffi = "0.29.0"
 
 [features]
 default = ["mopro-ffi/circom"]
-# Optional: "mopro-ffi/halo2", "mopro-ffi/noir"`}
+# Optional: "mopro-ffi/noir"`}
           </pre>
         </div>
       </section>
