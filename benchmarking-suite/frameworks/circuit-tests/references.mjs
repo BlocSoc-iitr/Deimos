@@ -282,9 +282,6 @@ function m31Poseidon2(message) {
   return permutePoseidon2("m31", state)[0];
 }
 
-// `length` is how much of the message is hashed, counted like the program counts it: words, bytes or
-// numbers. Without it, all of it is.
-//
 // MiMC and Rescue Prime are missing: their .cm files have constants of their own, so no other
 // implementation gives their hashes.
 export const CAIRO = {
