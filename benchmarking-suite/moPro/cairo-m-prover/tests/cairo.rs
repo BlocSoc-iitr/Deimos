@@ -31,7 +31,7 @@ fn check(case: &[String]) -> Result<String, String> {
 }
 
 fn check_program(program: &str, case: &[String]) -> Result<(), String> {
-    let [_, path, entrypoint, args, input] = case else {
+    let [name, path, entrypoint, args, input] = case else {
         panic!("unexpected line from the circuit list: {case:?}");
     };
     let path = cases::app_file(path)?;
@@ -50,7 +50,9 @@ fn check_program(program: &str, case: &[String]) -> Result<(), String> {
 
     if !HASH_NOT_COMPARED.contains(&program) {
         let hash: Vec<String> = run.return_values.iter().map(number).collect();
-        reference::check("cairo", program, &cases::input_values(input)?, &hash)?;
+        let part_of_the_input = name.ends_with(|c: char| c.is_ascii_digit());
+        let family = if part_of_the_input { name } else { program };
+        reference::check("cairo", family, &cases::input_values(input)?, &hash)?;
     }
 
     let bytes = prove(&json, args, entrypoint).map_err(|e| format!("no proof: {e:?}"))?;

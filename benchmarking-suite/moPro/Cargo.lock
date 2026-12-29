@@ -1236,7 +1236,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-common"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "num-traits",
@@ -1251,7 +1251,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "ariadne",
@@ -1278,7 +1278,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler-codegen"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "cairo-m-common",
  "cairo-m-compiler-diagnostics",
@@ -1303,7 +1303,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler-diagnostics"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "ariadne",
  "chumsky",
@@ -1312,7 +1312,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler-mir"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "cairo-m-compiler-diagnostics",
  "cairo-m-compiler-parser",
@@ -1329,7 +1329,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler-parser"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "ariadne",
  "cairo-m-compiler-diagnostics",
@@ -1348,7 +1348,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-compiler-semantic"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "ariadne",
@@ -1374,7 +1374,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-project"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "ignore",
@@ -1388,7 +1388,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-prover"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "bytemuck",
@@ -1432,7 +1432,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-runner"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "anyhow",
  "cairo-m-common",
@@ -1454,7 +1454,7 @@ dependencies = [
 [[package]]
 name = "cairo-m-test-utils"
 version = "0.1.0-alpha.1"
-source = "git+https://github.com/AnInsaneJimJam/cairo-m#8985123e1aaee8d5e00aba95631820298c3e98e4"
+source = "git+https://github.com/AnInsaneJimJam/cairo-m#1d09897633f270d4b2ae8fa85ea36c402d4854ff"
 dependencies = [
  "once_cell",
  "pulldown-cmark",
