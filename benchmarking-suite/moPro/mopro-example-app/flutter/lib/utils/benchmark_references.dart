@@ -24,7 +24,7 @@ class BenchmarkReferences {
     FrameworkMeta(id: 'risc0',        name: 'RISC Zero',    type: 'STARK',      lang: 'Rust'),
     FrameworkMeta(id: 'cairo',        name: 'Cairo-M',      type: 'STARK',      lang: 'Cairo'),
     FrameworkMeta(id: 'imp1',         name: 'IMP1',         type: 'Groth16',    lang: 'Rust'),
-    FrameworkMeta(id: 'provekit',     name: 'ProveKit',     type: 'Halo2',      lang: 'Rust'),
+    FrameworkMeta(id: 'provekit',     name: 'ProveKit',     type: 'WHIR',       lang: 'Rust'),
   ];
 
   /// Median total (proof + verify) ms for Poseidon · Input 1f on SM-M315F.
