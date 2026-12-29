@@ -20,11 +20,13 @@ class BenchmarkRun {
 class BenchmarkService {
   static const warmupRuns = 1;
   static const measuredRuns = 3;
+  static const totalRuns = warmupRuns + measuredRuns;
 
   // Two coordinates each in A and C, four in B, of 32 bytes on BN254 (EIP-197).
   static const _groth16ProofSize = 256;
 
   final MoproFlutter _moproFlutter = MoproFlutter();
+  final monitor = ResourceMonitor();
 
   Future<BenchmarkRun?> run(BenchmarkResult item, InputData input, bool Function(int run) onRun) async {
     if (!CircuitRegistry.getAlgorithmsForFramework(item.framework).contains(item.algorithm)) {
@@ -36,7 +38,7 @@ class BenchmarkService {
     }
 
     final measured = <BenchmarkRun>[];
-    for (var run = 0; run < warmupRuns + measuredRuns; run++) {
+    for (var run = 0; run < totalRuns; run++) {
       if (run > warmupRuns) await Future.delayed(const Duration(milliseconds: 300));
       if (!onRun(run)) return null;
       final done = await _proveAndVerify(item, input);
@@ -60,7 +62,6 @@ class BenchmarkService {
   }
 
   Future<BenchmarkRun> _proveAndVerify(BenchmarkResult item, InputData input) async {
-    final monitor = ResourceMonitor();
     MoproFlutter.resetPreprocessing();
     await monitor.start();
     final stopwatch = Stopwatch()..start();

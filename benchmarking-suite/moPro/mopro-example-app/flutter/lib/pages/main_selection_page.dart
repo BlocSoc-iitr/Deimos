@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/pages/batch_execution_page.dart';
 import 'package:Deimos/pages/proof_result_page.dart';
+import 'package:Deimos/services/benchmark_service.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
@@ -33,7 +34,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
   }
 
   Future<void> _loadInputs() async {
-    const units = {'bytes': 'bytes input', 'field_elements': 'field elements input', 'm31_field': 'M31 field elements', 'u32': 'U32 integers'};
+    const units = {'bytes': 'Bytes', 'field_elements': 'Field elements', 'm31_field': 'M31 field elements', 'u32': 'U32 integers'};
     for (final MapEntry(key: folder, value: sizes) in CircuitRegistry.inputSizes.entries) {
       for (final size in sizes) {
         try {
@@ -41,7 +42,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
           _inputs.add(await _loadInputFromJson(
             CircuitRegistry.inputPath(name),
             name: name,
-            description: '$size ${units[folder]}',
+            description: units[folder],
           ));
         } catch (e) {
           debugPrint('Error loading input $size: $e');
@@ -91,6 +92,8 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
     }
   }
 
+  InputData get _input => _availableInputs.firstWhere((input) => input.name == _selectedInput);
+
   void _runBenchmark() async {
     if (_selectedFramework == null || _selectedAlgorithm == null || _selectedInput == null) return;
 
@@ -108,7 +111,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
           framework: _selectedFramework!,
           algorithm: _selectedAlgorithm!,
           selectedInputName: _selectedInput!,
-          selectedInputData: _availableInputs.firstWhere((input) => input.name == _selectedInput!),
+          selectedInputData: _input,
         ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           const begin = Offset(1.0, 0.0);
@@ -162,7 +165,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
       }).toList();
     } else if (type == 'input') {
       titleText = 'SELECT INPUT';
-      items = _availableInputs.map((i) => {'id': i.name, 'name': i.name, 'family': 'Vector'}).toList();
+      items = _availableInputs.map((i) => {'id': i.name, 'name': i.name, 'family': i.description}).toList();
     }
 
     return Container(
@@ -326,30 +329,16 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
                 border: Border(bottom: BorderSide(color: AppTheme.border)),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 24,
-                        height: 24,
-                        color: AppTheme.text,
-                        alignment: Alignment.center,
-                        child: Container(width: 8, height: 8, color: AppTheme.accent),
-                      ),
-                      const SizedBox(width: 10),
-                      const SIMono('DEIMOS', fontSize: 14, letterSpacing: 1, fontWeight: FontWeight.w500),
-                    ],
+                  Container(
+                    width: 24,
+                    height: 24,
+                    color: AppTheme.text,
+                    alignment: Alignment.center,
+                    child: Container(width: 8, height: 8, color: AppTheme.accent),
                   ),
-                  Row(
-                    children: [
-                      _buildTopButton('HIST', () {}),
-                      const SizedBox(width: 4),
-                      _buildTopButton('CMP', () {}),
-                      const SizedBox(width: 4),
-                      _buildTopIconButton(Icons.memory, () {}),
-                    ],
-                  ),
+                  const SizedBox(width: 10),
+                  const SIMono('DEIMOS', fontSize: 14, letterSpacing: 1, fontWeight: FontWeight.w500),
                 ],
               ),
             ),
@@ -406,7 +395,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
                     '03',
                     'Input',
                     _selectedInput,
-                    _selectedInput != null ? 'Field vector' : (_selectedAlgorithm != null ? 'Select vector' : 'Select circuit first'),
+                    _selectedInput != null ? _input.description : (_selectedAlgorithm != null ? 'Select vector' : 'Select circuit first'),
                     _selectedAlgorithm == null,
                     () => _showPicker('input'),
                   ),
@@ -428,7 +417,7 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
                         SIKV(k: 'Circuit', v: _selectedAlgorithm ?? '—'),
                         SIKV(k: 'Input', v: _selectedInput ?? '—'),
                         const SIKV(k: 'Target', v: 'Local Device'),
-                        const SIKV(k: 'Trials', v: '1'),
+                        const SIKV(k: 'Trials', v: '${BenchmarkService.totalRuns}, median of last ${BenchmarkService.measuredRuns}'),
                       ],
                     ),
                   ),
@@ -500,32 +489,6 @@ class _MainSelectionPageState extends State<MainSelectionPage> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildTopButton(String text, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: SIMono(text, fontSize: 10, letterSpacing: 1.5, color: AppTheme.text),
-      ),
-    );
-  }
-
-  Widget _buildTopIconButton(IconData icon, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: Icon(icon, size: 16, color: AppTheme.text),
       ),
     );
   }

@@ -50,7 +50,9 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     });
     _uploads.resetCounts();
     _deviceInfo ??= await DeviceStatsService.collectDeviceInfo();
-    _totalStopwatch.start();
+    _totalStopwatch
+      ..reset()
+      ..start();
 
     for (int i = 0; i < _results.length; i++) {
       // Let memory from the previous circuit's proof release before the next baseline.
@@ -128,6 +130,8 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
     }
   }
 
+  static String _ms(Duration? time) => time == null ? '—' : '${time.inMilliseconds}ms';
+
   // Returns the index of the fastest completed result, or -1 if none.
   int _winnerIndex() {
     int best = -1;
@@ -187,7 +191,7 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SIMono('${_results.length} FRAMEWORKS BENCHED', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
+                  SIMono('${_results.length} BENCHMARKS', fontSize: 10, letterSpacing: 2, color: AppTheme.textDim),
                   const SizedBox(height: 6),
                   SIMono(
                     _isExecuting ? 'Benchmarking in progress...' : 'Batch execution complete.',
@@ -316,9 +320,9 @@ class _BatchExecutionPageState extends State<BatchExecutionPage> {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            SIMono('GEN ${r.provingTime?.inMilliseconds ?? 0}ms', fontSize: 10, color: AppTheme.textDim),
+                            SIMono('GEN ${_ms(r.provingTime)}', fontSize: 10, color: AppTheme.textDim),
                             const SizedBox(width: 14),
-                            SIMono('VER ${r.verificationTime?.inMilliseconds ?? 0}ms', fontSize: 10, color: AppTheme.textDim),
+                            SIMono('VER ${_ms(r.verificationTime)}', fontSize: 10, color: AppTheme.textDim),
                             if (memConsumedMb != null) ...[
                               const SizedBox(width: 14),
                               SIMono('MEM ${memConsumedMb.toStringAsFixed(1)}MB', fontSize: 10, color: AppTheme.textDim),

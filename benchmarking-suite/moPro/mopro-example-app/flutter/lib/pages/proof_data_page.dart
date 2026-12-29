@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:Deimos/theme/app_theme.dart';
+import 'package:Deimos/utils/benchmark_references.dart';
 import 'package:Deimos/widgets/instrument_widgets.dart';
 
 class ProofDataPage extends StatelessWidget {
@@ -29,7 +30,6 @@ class ProofDataPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isGroth16 = proofData.contains('groth16') || proofData.contains('Groth16');
     final isBn128 = proofData.contains('bn128');
 
     return Scaffold(
@@ -62,7 +62,7 @@ class ProofDataPage extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _MetaChip(label: 'PROTOCOL', value: isGroth16 ? 'groth16' : framework)),
+                      Expanded(child: _MetaChip(label: 'PROTOCOL', value: BenchmarkReferences.getMeta(framework)!.type)),
                       const SizedBox(width: 8),
                       Expanded(child: _MetaChip(label: 'CURVE', value: isBn128 ? 'bn128' : 'N/A')),
                     ],
@@ -84,26 +84,6 @@ class ProofDataPage extends StatelessWidget {
                         color: AppTheme.text,
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _ActionButton(
-                          label: 'EXPORT JSON',
-                          onTap: () => _copyToClipboard(context),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _ActionButton(
-                          label: 'SHARE',
-                          onTap: () => _copyToClipboard(context),
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -136,29 +116,6 @@ class _MetaChip extends StatelessWidget {
           const SizedBox(height: 2),
           SIMono(value, fontSize: 15),
         ],
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-
-  const _ActionButton({required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppTheme.surface,
-          border: Border.all(color: AppTheme.border),
-        ),
-        alignment: Alignment.center,
-        child: SIMono(label, fontSize: 11, letterSpacing: 1.5),
       ),
     );
   }
