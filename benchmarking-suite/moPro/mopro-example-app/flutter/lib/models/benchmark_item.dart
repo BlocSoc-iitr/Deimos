@@ -19,6 +19,9 @@ enum BenchmarkStatus {
 }
 
 class BenchmarkResult {
+  // Raise it here and in backend/config/constants.js when a result can come out different.
+  static const benchmarkVersion = 1;
+
   final String framework;
   final String algorithm;
   final String inputName;
@@ -62,6 +65,7 @@ class BenchmarkResult {
   int get totalMs => (provingTime?.inMilliseconds ?? 0) + (verificationTime?.inMilliseconds ?? 0);
 
   Map<String, dynamic> toUpload(InputData input, Map<String, dynamic> deviceInfo) => {
+        'benchmarkVersion': benchmarkVersion,
         'circuit': algorithm,
         'framework': 'MoPro',
         'language': framework,

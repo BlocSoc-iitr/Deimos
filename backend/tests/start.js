@@ -22,6 +22,8 @@ await query(`DROP SCHEMA IF EXISTS ${TEST_SCHEMA} CASCADE; CREATE SCHEMA ${TEST_
 execFileSync(process.execPath, [fileURLToPath(new URL('../db/init.js', import.meta.url))]);
 export const { server } = await import('../server.js');
 export const clear = () => query(`DELETE FROM ${TEST_SCHEMA}.benchmarks`);
+export const table = async (columns) =>
+  (await query(`SELECT ${columns} FROM ${TEST_SCHEMA}.benchmarks ORDER BY ${columns}`)).rows.map(Object.values);
 export const stop = () => {
   server.close();
   return pool.end();

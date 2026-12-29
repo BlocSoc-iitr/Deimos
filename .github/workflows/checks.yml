@@ -67,6 +67,15 @@ jobs:
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
 
+  benchmark-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - run: benchmarking-suite/moPro/mopro-example-app/flutter/tool/check_version.sh
+
   rust-format:
     runs-on: ubuntu-latest
     steps:

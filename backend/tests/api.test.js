@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, beforeEach, test } from 'node:test';
-import { iPhone, result } from './result.js';
-import { clear, server, stop } from './start.js';
+import { benchmarkVersion, iPhone, result } from './result.js';
+import { clear, server, stop, table } from './start.js';
 
 const call = async (path, body) => {
   const response = await fetch(`http://localhost:${server.address().port}/api/${path}`, body && {
@@ -44,6 +44,19 @@ test('other phones, input sizes, circuits and proof systems keep their own numbe
   );
   await upload(result(3));
   assert.deepEqual(seconds(await call('benchmarks')).sort((a, b) => a - b), [2, 10, 11, 12, 13, 14]);
+});
+
+test('results of another version are kept, but neither shown nor averaged with those of today', async () => {
+  const older = [result(9, { benchmarkVersion: undefined }), result(8, { circuit: 'mimc256', benchmarkVersion: undefined })];
+  await upload(...older);
+  await upload(result(1), result(7, { benchmarkVersion: benchmarkVersion + 1 }));
+  await upload(result(3), older[0]);
+  const reply = await call('benchmarks');
+  assert.deepEqual(seconds(reply), [2]);
+  assert.equal(reply.data[0].benchmarkVersion, benchmarkVersion);
+  assert.equal(reply.averages.provingTimeMiliSeconds, 2000);
+  assertHas(await call('filters'), { benchmarkVersion, circuits: ['all', 'sha256'] });
+  assert.deepEqual(await table('benchmark_version, proving_time_ms, sample_count'), [[0, 8000, 1], [0, 9000, 2], [benchmarkVersion, 2000, 2], [benchmarkVersion + 1, 7000, 1]]);
 });
 
 test('filters leave only what matches, and average only that', async () => {
@@ -93,12 +106,12 @@ test('bad results are refused, and the good one beside them is saved', async () 
   const bad = [
     result(1, { circuit: undefined }), result(1, { language: '' }), result(1, { deviceInfo: undefined }),
     result(1, { provingTimeMiliSeconds: '1000' }), result(1, { provingTimeMiliSeconds: 1.5 }), result(-1),
-    result(3601), result(1, { timestamp: 'yesterday' }),
+    result(3601), result(1, { timestamp: 'yesterday' }), result(1, { benchmarkVersion: '1' }), result(1, { benchmarkVersion: 1.5 }),
   ];
   for (const one of bad) assert.equal((await call('benchmark-result', one)).status, 400, JSON.stringify(one));
-  assertHas(await call('benchmark-results', { results: bad }), { status: 400, rejected: 8 });
+  assertHas(await call('benchmark-results', { results: bad }), { status: 400, rejected: bad.length });
   assert.deepEqual(seconds(await call('benchmarks')), []);
-  assertHas(await call('benchmark-results', { results: [...bad, result(5)] }), { status: 201, rejected: 8 });
+  assertHas(await call('benchmark-results', { results: [...bad, result(5)] }), { status: 201, rejected: bad.length });
   assert.deepEqual(seconds(await call('benchmarks')), [5]);
 });
 

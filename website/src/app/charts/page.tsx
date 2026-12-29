@@ -8,13 +8,13 @@ import {
 } from '@/components/benchmarks/metrics';
 import { CircuitTabs } from '@/components/benchmarks/circuit-tabs';
 import { BarCharts } from '@/components/benchmarks/bar-charts';
-import { PillRow } from '@/components/benchmarks/shared';
+import { PillRow, VersionNote } from '@/components/benchmarks/shared';
 import { LineCharts } from '@/components/benchmarks/line-charts';
-import { API_URL, fetchFilters } from '@/lib/api';
+import { API_URL, fetchFilters, type Filters } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 export default function ChartsPage() {
-  const [circuits, setCircuits] = useState<string[]>([]);
+  const [filters, setFilters] = useState<Filters>();
   const [selectedFamily, setSelectedFamily] = useState<string>('');
   const [selectedInputSize, setSelectedInputSize] = useState<number>(0);
   const [selectedDevice, setSelectedDevice] = useState<string>('');
@@ -26,7 +26,7 @@ export default function ChartsPage() {
   const [chartData, setChartData] = useState<BenchmarkData[]>([]);
   const [chartLoading, setChartLoading] = useState<boolean>(false);
 
-  const families = useMemo<string[]>(() => [...circuits].sort(), [circuits]);
+  const families = useMemo<string[]>(() => [...(filters?.circuits ?? [])].sort(), [filters]);
 
   // All device keys present in the data
   const allDevices = useMemo<string[]>(
@@ -110,7 +110,7 @@ export default function ChartsPage() {
 
   useEffect(() => {
     fetchFilters()
-      .then(({ circuits }) => setCircuits(circuits))
+      .then(setFilters)
       .catch(console.error);
   }, []);
 
@@ -176,10 +176,11 @@ export default function ChartsPage() {
           <h1 className="text-xl font-semibold text-[#37322F]">Performance Charts</h1>
           <p className="mt-1 text-sm text-[#605A57]">Compare proving backends across circuits, input sizes, and devices.</p>
         </div>
+        <VersionNote version={filters?.benchmarkVersion} />
 
         {families.length === 0 ? (
           <div className="rounded-lg border border-[#E0DEDB] bg-white p-8 text-center text-sm text-[#605A57]">
-            Loading circuits…
+            {filters ? 'No results yet.' : 'Loading circuits…'}
           </div>
         ) : (
           <div className="space-y-5">

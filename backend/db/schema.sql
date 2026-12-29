@@ -36,9 +36,12 @@ CREATE TABLE IF NOT EXISTS benchmarks (
   temperature_c DECIMAL(5,2),
 
   -- How many uploads have been averaged into this row. Re-uploading the same
-  -- (device, circuit, framework, language, input_size) folds the new metrics
-  -- into a running mean instead of being rejected as a duplicate.
-  sample_count INTEGER NOT NULL DEFAULT 1
+  -- (device, circuit, framework, language, input_size, benchmark_version) folds
+  -- the new metrics into a running mean instead of being rejected as a duplicate.
+  sample_count INTEGER NOT NULL DEFAULT 1,
+
+  -- 0: from an app that didn't say its version yet
+  benchmark_version INTEGER NOT NULL DEFAULT 0
 );
 
 -- Migrations for existing databases (CREATE TABLE above only applies to new ones)
@@ -46,6 +49,7 @@ ALTER TABLE benchmarks ADD COLUMN IF NOT EXISTS input_size INTEGER;
 ALTER TABLE benchmarks ADD COLUMN IF NOT EXISTS preprocessing_size BIGINT;
 ALTER TABLE benchmarks ADD COLUMN IF NOT EXISTS temperature_c DECIMAL(5,2);
 ALTER TABLE benchmarks ADD COLUMN IF NOT EXISTS sample_count INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE benchmarks ADD COLUMN IF NOT EXISTS benchmark_version INTEGER NOT NULL DEFAULT 0;
 
 -- Indexes for common filter queries
 CREATE INDEX IF NOT EXISTS idx_benchmarks_circuit ON benchmarks(circuit);
@@ -59,6 +63,6 @@ CREATE INDEX IF NOT EXISTS idx_benchmarks_timestamp ON benchmarks(timestamp DESC
 -- input_size is treated as a single value rather than always-distinct.
 DROP INDEX IF EXISTS idx_benchmarks_duplicate_check;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_benchmarks_duplicate_check
-  ON benchmarks(device_id, circuit, framework, language, input_size)
+  ON benchmarks(device_id, circuit, framework, language, input_size, benchmark_version)
   NULLS NOT DISTINCT
   WHERE device_id IS NOT NULL;

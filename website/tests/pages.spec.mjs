@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { iPhone, result } from '../../backend/tests/result.js';
+import { benchmarkVersion, iPhone, result } from '../../backend/tests/result.js';
 
 const onThree = (phone, seconds, changes) =>
   seconds.map((one, i) => result(one, changes, { ...phone, deviceId: `${phone.device}-${i}` }));
@@ -12,6 +12,8 @@ const oldestFirst = [
   ...onThree(iPhone, [1, 1, 1], { inputSize: 32 }),
   ...onThree(iPhone, [2, 7, 9]),
   ...Array.from({ length: 10 }, (_, i) => result(9, { circuit: 'mimc256', framework: 'Other', inputSize: i + 1 })),
+  ...onThree(iPhone, [20, 30, 40], { benchmarkVersion: undefined }),
+  ...onThree(iPhone, [20, 30, 40], { circuit: 'blake3', benchmarkVersion: undefined }),
 ].map((one, i) => ({ ...one, timestamp: `2026-12-01T10:00:${10 + i}.000Z` }));
 
 test.beforeAll(async ({ request }) => {
@@ -91,3 +93,15 @@ test.describe('for the chosen phone, input size and proof system', () => {
     await expect(lines.locator('..')).toContainText('64 bytesiPhone 15 Pro (iOS)7.00sPixel 8 (Android)6.00s');
   });
 });
+
+for (const path of ['/benchmarks', '/charts']) {
+  test(`${path} says which version of the benchmark it shows, also before that has results`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByText(`benchmark version ${benchmarkVersion}`)).toBeVisible();
+    await expect(page.getByText(/blake3/i)).toHaveCount(0);
+    await page.route('**/api/filters', (route) => route.fulfill({ json: { circuits: ['all'], benchmarkVersion: 71 } }));
+    await page.reload();
+    await expect(page.getByText('benchmark version 71')).toBeVisible();
+    await expect(page.getByText(/loading/i)).toHaveCount(0);
+  });
+}

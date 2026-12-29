@@ -88,6 +88,15 @@ export function ChartCard({ title, description, children, footer, className }: C
   )
 }
 
+export function VersionNote({ version }: { version?: number }) {
+  if (version === undefined) return null
+  return (
+    <p className="mb-4 text-sm text-[#605A57]">
+      Results of benchmark version {version}. Results of older versions aren&apos;t shown.
+    </p>
+  )
+}
+
 // ─── EmptyState ──────────────────────────────────────────────────────────────
 
 export function EmptyState({ message }: { message: string }) {
