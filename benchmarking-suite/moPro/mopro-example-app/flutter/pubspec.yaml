@@ -68,9 +68,6 @@ flutter:
     - assets/groth16/zkey/
     - assets/groth16/vk/
     - assets/groth16/wtns/
-    - inputs/input_1.json
-    - inputs/input_2.json
-    - inputs/input_3.json
     - inputs/bytes/
     - inputs/field_elements/
     - inputs/m31_field/
