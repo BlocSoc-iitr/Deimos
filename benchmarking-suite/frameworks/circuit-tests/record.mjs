@@ -23,6 +23,22 @@ const taking = (kind, references) =>
   );
 const { mimc, poseidon, poseidon2, rescue_prime, anemoi, ...noirBytes } = NOIR;
 
+const lengths = JSON.parse(fs.readFileSync(new URL("../tool/cairo_lengths.json", INPUTS)));
+function cairo(folder, kind) {
+  const inputs = read(folder, kind);
+  const largest = Math.max(...inputs.map((input) => input.length));
+  const whole = taking(kind, CAIRO);
+  const starts = Object.fromEntries(
+    Object.entries(whole).flatMap(([family, hash]) =>
+      lengths[family].map((length) => [`${family}/${length}`, (message) => hash(message, length)]),
+    ),
+  );
+  return inputs.map((input) => ({
+    input,
+    cairo: answers(input.length === largest ? { ...whole, ...starts } : whole, input),
+  }));
+}
+
 const recorded = [
   ...read("bytes/", "byte").map((input) => ({
     input,
@@ -34,8 +50,8 @@ const recorded = [
     circom: answers(taking("field", CIRCOM), input),
     noir: answers({ mimc, poseidon, poseidon2, rescue_prime, anemoi }, input),
   })),
-  ...read("u32/", "u32").map((input) => ({ input, cairo: answers(taking("u32", CAIRO), input) })),
-  ...read("m31_field/", "m31").map((input) => ({ input, cairo: answers(taking("m31", CAIRO), input) })),
+  ...cairo("u32/", "u32"),
+  ...cairo("m31_field/", "m31"),
 ].sort((a, b) => a.input.length - b.input.length);
 
 const oneLinePerList = (json) => json.replace(/\[\s+("[^\]]*")\s+\]/g, (_, items) => `[${items.replace(/\s+/g, " ")}]`);

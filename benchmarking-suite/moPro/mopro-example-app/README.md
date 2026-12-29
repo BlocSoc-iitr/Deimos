@@ -131,7 +131,7 @@ cargo test -p mopro-example-app --test barretenberg -- sha256_bytes_16
 
 ### Expected hashes
 
-The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input, record them again:
+The expected hashes come from the [circuit tests](../../README.md#circuit-tests), which record them for the input files in `flutter/inputs`. After changing an input or a length in `flutter/tool/cairo_lengths.json`, record them again:
 
 ```sh
 cd ../../frameworks/circuit-tests
@@ -141,15 +141,16 @@ node record.mjs
 
 ### Cairo-M programs
 
-Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, that the proof covers the whole run and states the hash that the program returned, and that the hash is the one an independent implementation gives. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
+Proves and verifies every Cairo-M program in the app at every size, with the app's own files and inputs. It also checks that each program comes from today's source in `frameworks/cairo-m/circuits`, that a changed proof is rejected, that the proof covers the whole run and states the hash that the program returned, and that the hash is the one an independent implementation gives. It also tries the lengths in `flutter/tool/cairo_lengths.json`, which lie around a full block and aren't sizes of the app: `blake2s/65` hashes the first 65 bytes of the largest input. It needs `dart` (on `PATH`, or set `$DART`), but no keys. Run it from the `moPro` folder, without `-p`:
 
 ```sh
 cargo test --test cairo
-# the smallest size of every program
+# the smallest size of every program, and its shortest extra length
 cargo test --test cairo -- smallest
 # one program, or one size of it
 cargo test --test cairo -- blake2s
 cargo test --test cairo -- blake2s/16u
+cargo test --test cairo -- blake2s/65
 ```
 
 `HASH_NOT_COMPARED` in [`cairo.rs`](../cairo-m-prover/tests/cairo.rs) names the programs whose hash has no independent implementation.

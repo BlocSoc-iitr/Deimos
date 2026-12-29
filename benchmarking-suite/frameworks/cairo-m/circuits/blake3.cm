@@ -119,8 +119,6 @@ fn blake3_compress(
         block_len,
         flags
     ];
-    // The compiler doesn't write a literal 0 of an array, so v[13] still holds what an earlier call left there.
-    v[13] = 0u32;
 
     let cur_m = m;
     for (let i: u32 = 0u32; i < 7u32; i = i + 1u32) {
@@ -167,8 +165,7 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, 
         if block_idx == 0u32 {
             flags = flags | CHUNK_START;
         }
-        // Proofs with `==` between two u32 variables fail, hence `>=`.
-        if block_idx >= total_blocks - 1u32 {
+        if block_idx == total_blocks - 1u32 {
             flags = flags | CHUNK_END | ROOT;
         }
 
@@ -179,10 +176,6 @@ fn blake3_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32, 
     // Process the final partial block (if any remaining bytes)
     if remaining != 0u32 {
         let m: [u32; 16] = [0u32; 16];
-        // As in v, the literal's zeros aren't written, so m still holds the block before.
-        for (let i: u32 = 0u32; i < 16u32; i = i + 1u32) {
-            m[i as felt] = 0u32;
-        }
         let offset = num_full_blocks * 16u32;
         let num_full_words = remaining / 4u32;
         let remaining_bytes = remaining - num_full_words * 4u32;
