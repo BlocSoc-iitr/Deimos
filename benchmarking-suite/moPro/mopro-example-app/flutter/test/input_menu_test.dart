@@ -31,11 +31,13 @@ Future<void> _pick(WidgetTester tester, String placeholder, String choice) async
   await tester.pumpAndSettle();
 }
 
-Future<void> _waitFor(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+Future<void> _waitUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 100 && !done(); i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+Future<void> _waitFor(WidgetTester tester, Finder finder) => _waitUntil(tester, () => finder.evaluate().isNotEmpty);
 
 void _bundleKeys(WidgetTester tester, List<String> keys) {
   final messenger = tester.binding.defaultBinaryMessenger;
@@ -237,9 +239,7 @@ void main() {
     final shown = <(String, String)>[];
     final passed = <int>[];
     for (var proof = 1; proof <= 4; proof++) {
-      for (var i = 0; i < 100 && proofs.length < proof; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await _waitUntil(tester, () => proofs.length >= proof);
       await tester.pump(const Duration(seconds: 1));
       final before = _elapsedMs(tester);
       sleep(const Duration(milliseconds: 60));
