@@ -44,8 +44,7 @@ class CircuitRegistry {
     return '${family}_${kind}_${inputName.split(' ').last.replaceAll('f', '')}';
   }
 
-  /// The power of two that the circuit's gates fit in, for each input size. A larger SRS file works too, but takes
-  /// longer to read. tests/barretenberg.rs compares them with Barretenberg.
+  // Barretenberg's sizes, checked by tests/barretenberg.rs. A larger SRS file also proves, but takes longer to read.
   static const _srsPowers = {
     'SHA256': [16, 16, 16, 16, 16, 16, 17],
     'Keccak256': [16, 16, 16, 16, 16, 17, 18],
