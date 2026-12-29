@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:system_info2/system_info2.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
@@ -41,7 +42,7 @@ class DeviceStatsService {
   /// native channel) for peak sampling; on Android prefer the process-level
   /// `/proc/self/status` readers below for low-noise measurement.
   static Future<({int free, int total})> getMemorySnapshot() async {
-    if (Platform.isAndroid) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       try {
         return (
           free: SysInfo.getFreePhysicalMemory(),
@@ -50,7 +51,7 @@ class DeviceStatsService {
       } catch (e) {
         print("Error getting memory info: $e");
       }
-    } else if (Platform.isIOS) {
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       try {
         final memoryInfo = await MoproFlutter().getIOSMemoryUsage();
         final used = memoryInfo['used'] ?? 0;
@@ -63,12 +64,12 @@ class DeviceStatsService {
     return (free: 0, total: 0);
   }
 
-  /// Reads a `/proc/self/status` size field (e.g. `VmRSS:`, `VmHWM:`), reported
+  /// Reads `VmRSS` from `/proc/self/status`, reported
   /// in kB, and returns it in bytes. Android-only (Linux procfs).
-  static int _readProcStatusBytes(String key) {
+  static int _readResidentBytes() {
     try {
       for (final line in File('/proc/self/status').readAsLinesSync()) {
-        if (line.startsWith(key)) {
+        if (line.startsWith('VmRSS:')) {
           final parts = line.trim().split(RegExp(r'\s+'));
           return (int.tryParse(parts[1]) ?? 0) * 1024;
         }
@@ -140,16 +141,10 @@ class DeviceStatsService {
 
 /// Captures process-level peak memory and CPU time across one measured operation.
 /// Usage: [start] immediately before, [finish] right after.
-///
-/// Two peak-memory modes:
-/// - poll=true (batch "Prove & Verify All"): sample RSS every 100 ms for the peak.
-///   Required there because the kernel `VmHWM` high-water mark is monotonic since
-///   process start and can't be reset per-proof (clear_refs is SELinux-blocked).
-/// - poll=false (single run): read `VmHWM` once at the end — no sampling timer,
-///   a clean single measurement. Fine for a single proof per page launch.
+/// Samples the memory, because Android's own peak (`VmHWM`) only rises while the
+/// app is open, and an app may not reset it.
 class ResourceMonitor {
   Timer? _timer;
-  bool _poll = true;
   final Stopwatch _window = Stopwatch();
   int _total = 0;
   int _cpuBefore = 0;
@@ -157,21 +152,20 @@ class ResourceMonitor {
 
   /// Current process resident memory in bytes (Android: VmRSS; iOS: footprint).
   Future<int> _currentUsedBytes() async {
-    if (Platform.isAndroid) {
-      return DeviceStatsService._readProcStatusBytes('VmRSS:');
-    } else if (Platform.isIOS) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return DeviceStatsService._readResidentBytes();
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       final s = await DeviceStatsService.getMemorySnapshot();
       return s.total - s.free;
     }
     return 0;
   }
 
-  Future<void> start({bool poll = true}) async {
-    _poll = poll;
+  Future<void> start() async {
     _cpuBefore = await DeviceStatsService.getProcessCpuMs();
-    if (Platform.isAndroid) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
       _total = SysInfo.getTotalPhysicalMemory();
-    } else if (Platform.isIOS) {
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       _total = (await DeviceStatsService.getMemorySnapshot()).total;
     }
     _peakUsed = await _currentUsedBytes();
@@ -179,13 +173,10 @@ class ResourceMonitor {
       ..reset()
       ..start();
 
-    if (_poll) {
-      // Sample resident memory during the window to capture the per-run peak.
-      _timer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
-        final used = await _currentUsedBytes();
-        if (used > _peakUsed) _peakUsed = used;
-      });
-    }
+    _timer = Timer.periodic(const Duration(milliseconds: 100), (_) async {
+      final used = await _currentUsedBytes();
+      if (used > _peakUsed) _peakUsed = used;
+    });
   }
 
   /// Returns `{ 'memory': { totalPhysicalMemory, peakMemoryUsage,
@@ -193,19 +184,9 @@ class ResourceMonitor {
   /// CPU utilisation is averaged over the monitor's own window.
   Future<Map<String, dynamic>> finish() async {
     _window.stop();
-    if (_poll) {
-      _timer?.cancel();
-      _timer = null;
-      final last = await _currentUsedBytes();
-      if (last > _peakUsed) _peakUsed = last;
-    } else if (Platform.isAndroid) {
-      // No-poll: one kernel high-water-mark read is the peak for this run.
-      final hwm = DeviceStatsService._readProcStatusBytes('VmHWM:');
-      if (hwm > _peakUsed) _peakUsed = hwm;
-    } else {
-      final last = await _currentUsedBytes();
-      if (last > _peakUsed) _peakUsed = last;
-    }
+    _timer?.cancel();
+    final last = await _currentUsedBytes();
+    if (last > _peakUsed) _peakUsed = last;
 
     final cpuAfter = await DeviceStatsService.getProcessCpuMs();
     final cpuTimeMs = (cpuAfter - _cpuBefore) < 0 ? 0 : (cpuAfter - _cpuBefore);
