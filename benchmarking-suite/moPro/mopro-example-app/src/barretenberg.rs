@@ -139,7 +139,7 @@ mod tests {
     use serial_test::serial;
 
     const CIRCUIT: &str = "./test-vectors/noir/noir_multiplier2.json";
-    const SRS: &str = "./test-vectors/noir/noir_multiplier2.srs";
+    const SRS: &str = "./flutter/assets/barretenberg/2pow12.srs";
     const VK: &str = "./test-vectors/noir/noir_multiplier2.vk";
 
     fn key(srs: Option<&str>, on_chain: bool, low_memory: bool) -> Vec<u8> {

@@ -44,11 +44,25 @@ class CircuitRegistry {
     return '${family}_${kind}_${inputName.split(' ').last.replaceAll('f', '')}';
   }
 
+  /// The power of two that the circuit's gates fit in, for each input size. A larger SRS file works too, but takes
+  /// longer to read. tests/barretenberg.rs compares them with Barretenberg.
+  static const _srsPowers = {
+    'SHA256': [16, 16, 16, 16, 16, 16, 17],
+    'Keccak256': [16, 16, 16, 16, 16, 17, 18],
+    'Poseidon': [13, 13, 13, 13, 13, 14, 14],
+    'Poseidon2': [12, 12, 12, 12, 12, 12, 13],
+    'MiMC': [12, 13, 13, 13, 13, 14, 14],
+    'Blake2': [15, 15, 15, 15, 15, 15, 16],
+    'Blake3': [15, 15, 15, 15, 15, 15, 16],
+    'RescuePrime': [13, 13, 13, 13, 13, 14, 14],
+    'Anemoi': [13, 13, 13, 13, 14, 16, 18],
+  };
+
   static ({String circuitPath, String srsPath, bool onChain, bool lowMemoryMode}) barretenbergSettings(String algorithm, String inputName) {
-    final path = 'assets/barretenberg/${noirName(algorithm, inputName)}';
+    final power = _srsPowers[algorithm]![inputsFor('barretenberg', algorithm).indexOf(inputName)];
     return (
-      circuitPath: '$path.json',
-      srsPath: '$path.srs',
+      circuitPath: 'assets/barretenberg/${noirName(algorithm, inputName)}.json',
+      srsPath: 'assets/barretenberg/2pow$power.srs',
       onChain: algorithm != 'Poseidon' && algorithm != 'Poseidon2',
       lowMemoryMode: false,
     );
