@@ -22,6 +22,7 @@ const sha256 = digest((b) => createHash("sha256").update(b).digest());
 const blake2s256 = digest((b) => createHash("blake2s256").update(b).digest());
 const keccak256 = digest(keccak_256);
 
+export const littleEndian = (bytes) => BigInt(`0x${Buffer.from(bytes).reverse().toString("hex")}`);
 const mimc = (message) => BigInt(mimc7.F.toObject(mimc7.multiHash(message, 0)));
 const littleEndianBytes = (x) => Array.from({ length: 32 }, (_, i) => (x >> BigInt(8 * i)) & 255n);
 const pedersenPoint = (bytes) => babyJub.unpackPoint(pedersen.hash(bytes)).map((c) => BigInt(babyJub.F.toObject(c)));
@@ -61,10 +62,9 @@ function rescuePrime() {
   const stream = createHash("shake256", { outputLength: size * 2 * m * rounds })
     .update(`Rescue-XLIX(${P},${m},${capacity},${security})`)
     .digest();
-  const constants = Array.from({ length: 2 * m * rounds }, (_, i) => {
-    const chunk = Buffer.from(stream.subarray(size * i, size * (i + 1))).reverse();
-    return mod(BigInt("0x" + chunk.toString("hex")));
-  });
+  const constants = Array.from({ length: 2 * m * rounds }, (_, i) =>
+    mod(littleEndian(stream.subarray(size * i, size * (i + 1)))),
+  );
 
   // MDS matrix: the right half of the echelon form of V[i][j] = g^(ij), transposed.
   const v = Array.from({ length: m }, (_, i) => Array.from({ length: 2 * m }, (_, j) => pow(g, BigInt(i * j))));

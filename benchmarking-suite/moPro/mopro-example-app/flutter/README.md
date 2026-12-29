@@ -77,9 +77,8 @@ The Groth16 keys (`*.zkey`) aren't in Git. `tool/fetch_keys.sh` gets every key i
 
 To add or change a key:
 
-1. Put it into `assets/groth16/zkey` as `<circuit>_<size>.zkey`, and its verification key into `assets/groth16/vk`, which IMP1 uses.
-2. In `assets/groth16/zkey`, run `shasum -a 256 *.zkey > SHA256SUMS`. Until then, `tool/fetch_keys.sh` would replace your key with the listed one.
-3. Copy the key to `<circuit>_<size>-<first 12 characters of its SHA-256>.zkey`, such as `sha256_16-d1336017c49c.zkey`, and upload that: `gh release upload proving-keys <file> -R BlocSoc-iitr/Deimos`. This needs write access to the repo. Without it, say in the PR which keys a maintainer has to upload. The check on GitHub stays red until they are there.
+1. In `benchmarking-suite/frameworks/circuit-tests`, run `node app-files.mjs --make <circuit>_<size>`. It makes the key from the circuit, with its verification key, its line in `SHA256SUMS` and [the circuit's other files](../../../README.md#the-apps-files).
+2. Copy the key to `<circuit>_<size>-<first 12 characters of its SHA-256>.zkey`, such as `sha256_16-d1336017c49c.zkey`, and upload that: `gh release upload proving-keys <file> -R BlocSoc-iitr/Deimos`. This needs write access to the repo. Without it, say in the PR which keys a maintainer has to upload. The check on GitHub stays red until they are there.
 
 Never replace or delete a file in the release: older versions of the code need it.
 
@@ -93,6 +92,8 @@ cargo +nightly-2026-03-04 install provekit-cli --version 1.2.1 --locked
 tool/make_provekit_keys.sh
 (cd ../../provekit-wrapper && cargo test)
 ```
+
+[`app-files.mjs`](../../../README.md#the-apps-files) runs this script too, and compares the keys with the app's.
 
 `provekit-cli` must have the same version as ProveKit in [`provekit-wrapper/Cargo.toml`](../../provekit-wrapper/Cargo.toml). For some circuits it prints `bug: Brillig function call isn't properly covered`. That is a false alarm: the circuits check these values.
 
