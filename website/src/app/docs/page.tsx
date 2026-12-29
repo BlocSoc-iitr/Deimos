@@ -34,7 +34,7 @@ export default function Documentation() {
 
 
         <ul className="list-disc ml-6 mb-4">
-          <li><strong>Circom Compiler:</strong> Version 2.1.6 for circuit compilation</li>
+          <li><strong>Circom Compiler:</strong> Version 2.2.3 for circuit compilation</li>
           <li><strong>snarkjs:</strong> Groth16 proof generation and verification</li>
           </ul>
           
