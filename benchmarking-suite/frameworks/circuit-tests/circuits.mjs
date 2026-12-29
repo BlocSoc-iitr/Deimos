@@ -127,7 +127,6 @@ export async function compileCircom(circuit, at, flags) {
   };
 }
 
-// The sections of an iden3 file: .r1cs or .zkey.
 export function sections(file) {
   const data = fs.readFileSync(file);
   const found = {};
@@ -139,7 +138,6 @@ export function sections(file) {
   return found;
 }
 
-// The constraints come one by one, each as A, B and C: lists of a wire and the bytes of its coefficient.
 export function readR1cs(file) {
   const { 1: header, 2: data } = sections(file);
   const [wires, outputs, inputs, count] = [36, 40, 44, 60].map((at) => header.readUInt32LE(at));

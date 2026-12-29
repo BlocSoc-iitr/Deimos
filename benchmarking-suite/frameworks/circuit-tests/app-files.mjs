@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Compares the files the app gets from Circom and Noir circuits with today's circuits. With --make
-// it writes those that don't belong to their circuit.  node app-files.mjs [--make] [circuit ...]
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
