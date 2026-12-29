@@ -12,9 +12,19 @@ concurrency:
   group: checks-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
+env:
+  TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/postgres
+
 jobs:
   website:
     runs-on: ubuntu-latest
+    services: &services
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: website
@@ -27,12 +37,21 @@ jobs:
       - run: npx tsc --noEmit
       # 1 warning is already on dev. Lower this number when it goes, never raise it.
       - run: npx eslint src --max-warnings 1
+      - run: npm ci --prefix ../backend
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
 
   backend:
     runs-on: ubuntu-latest
+    services: *services
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # as in backend/Dockerfile
       - run: git ls-files 'backend/*.js' | xargs -n1 node --check
+      - run: npm ci && npm test
+        working-directory: backend
 
   app:
     runs-on: ubuntu-latest
