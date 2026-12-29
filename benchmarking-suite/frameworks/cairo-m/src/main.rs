@@ -79,17 +79,15 @@ const PROGRAMS: [Program; 7] = [
 
 fn main() -> anyhow::Result<()> {
     let output_dir = Path::new("../../moPro/mopro-example-app/flutter/assets/cairo-m");
-    let compiled_dir = Path::new("compiled");
     fs::create_dir_all(output_dir)?;
-    fs::create_dir_all(compiled_dir)?;
 
     for program in &PROGRAMS {
-        run(program, &[output_dir, compiled_dir])?;
+        run(program, output_dir)?;
     }
     Ok(())
 }
 
-fn run(program: &Program, output_dirs: &[&Path]) -> anyhow::Result<()> {
+fn run(program: &Program, output_dir: &Path) -> anyhow::Result<()> {
     let Program {
         title,
         file,
@@ -107,9 +105,7 @@ fn run(program: &Program, output_dirs: &[&Path]) -> anyhow::Result<()> {
         }
     };
     let json = serde_json::to_string_pretty(&compiled.program)?;
-    for dir in output_dirs {
-        fs::write(dir.join(format!("cairo_{file}.json")), &json)?;
-    }
+    fs::write(output_dir.join(format!("cairo_{file}.json")), json)?;
 
     let mut args = vec![InputValue::List(
         message.iter().copied().map(InputValue::Number).collect(),
