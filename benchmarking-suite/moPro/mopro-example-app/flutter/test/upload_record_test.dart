@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:Deimos/models/benchmark_item.dart';
 import 'package:Deimos/services/device_stats_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -48,5 +51,33 @@ void main() {
 
     expect(DeviceStatsService.iosDeviceName(iPhone('iPhone18,3', 'iPhone 17')), 'iPhone 17');
     expect(DeviceStatsService.iosDeviceName(iPhone('iPhone19,2', 'Unknown device')), 'iPhone19,2');
+  });
+
+  test('an Android phone keeps its own ID, whatever build and app data it shares with another phone', () async {
+    final messenger = TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+    void answer(String channel, Object reply) =>
+        messenger.setMockMethodCallHandler(MethodChannel(channel), (_) async => reply);
+    answer('dev.fluttercommunity.plus/device_info', {
+      for (final text in ['board', 'bootloader', 'brand', 'device', 'display', 'fingerprint', 'hardware', 'host', 'manufacturer', 'model', 'product', 'tags', 'type']) text: '',
+      for (final size in ['freeDiskSize', 'totalDiskSize', 'physicalRamSize', 'availableRamSize']) size: 0,
+      'id': 'BP4A.251205.006',
+      'isPhysicalDevice': true,
+      'isLowRamDevice': false,
+      'version': {'release': '16', 'sdkInt': 36, 'codename': '', 'incremental': ''},
+    });
+    final phones = Directory.systemTemp.createTempSync().path;
+    addTearDown(() => Directory(phones).deleteSync(recursive: true));
+    Future<Object?> idOf(String phone) async {
+      answer('plugins.flutter.io/path_provider', '$phones/$phone/files');
+      return (await DeviceStatsService.collectDeviceInfo())['deviceId'];
+    }
+
+    final id = await idOf('old');
+    expect(id, isNotNull);
+    expect(await idOf('old'), id);
+
+    Process.runSync('cp', ['-r', '$phones/old', '$phones/new']);
+    Process.runSync('rm', ['-rf', for (final folder in ['no_backup', 'cache', 'code_cache']) '$phones/new/$folder']);
+    expect(await idOf('new'), isNot(id));
   });
 }

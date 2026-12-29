@@ -348,7 +348,7 @@ The benchmark data follows this comprehensive structure:
     device: string                   // Device model
     manufacturer?: string            // Device manufacturer
     androidVersion?: string          // Android version
-    androidId?: string               // Unique Android ID (for duplicate detection)
+    deviceId?: string                // One per installation on Android, identifier for vendor on iOS (groups repeated runs)
     memory: {
       totalPhysicalMemory: number
       memoryUsedBeforeProof: number

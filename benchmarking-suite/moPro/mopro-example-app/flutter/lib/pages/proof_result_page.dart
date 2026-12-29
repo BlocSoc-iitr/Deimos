@@ -11,6 +11,7 @@ import 'package:Deimos/services/device_stats_service.dart';
 import 'package:Deimos/services/upload_queue.dart';
 import 'package:Deimos/utils/circuit_registry.dart';
 import 'package:Deimos/utils/benchmark_references.dart';
+import 'package:Deimos/utils/hex.dart';
 import 'package:Deimos/theme/app_theme.dart';
 import 'package:Deimos/pages/proof_data_page.dart';
 import 'package:Deimos/widgets/instrument_widgets.dart';
@@ -401,7 +402,7 @@ class _ProofResultPageState extends State<ProofResultPage> {
             'Public Signals: $inputs',
           ]),
         BenchmarkRun(publicOutput: final output?) => _buildGenericDetails('RISC0 Proof', [
-            'Public output: ${output.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join()}',
+            'Public output: ${toHex(output)}',
           ]),
         _ => const SizedBox.shrink(),
       };
