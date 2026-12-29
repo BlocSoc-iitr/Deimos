@@ -404,32 +404,31 @@ The benchmark dashboard provides:
 
 ## Testing
 
+Both test suites need PostgreSQL 15 or newer. They only use a schema of their own in the database you name, never the one in `backend/.env`.
+
+```bash
+docker run --rm -d -p 5433:5432 -e POSTGRES_PASSWORD=test postgres:16-alpine
+export TEST_DATABASE_URL=postgres://postgres:test@localhost:5433/postgres
+```
+
 ### Backend Testing
 
 ```bash
 cd backend
-npm start  # Start the server in one terminal
-
-# In another terminal:
-node test-api.js  # Run the test script
+npm ci
+npm test
 ```
-
-The test script will:
-1. Check health endpoint
-2. Fetch available filters
-3. Submit a benchmark
-4. Test duplicate detection
-5. Fetch benchmarks with pagination
-6. Test filtered queries
 
 ### Frontend Testing
 
+These open the website in a browser, with the real backend behind it, so install the backend's packages first.
+
 ```bash
 cd website
-npm run dev  # Start Next.js dev server
+npm ci
+npx playwright install chromium
+npm test
 ```
-
-Visit `http://localhost:3000` to see the dashboard.
 
 ## Implementation Notes
 

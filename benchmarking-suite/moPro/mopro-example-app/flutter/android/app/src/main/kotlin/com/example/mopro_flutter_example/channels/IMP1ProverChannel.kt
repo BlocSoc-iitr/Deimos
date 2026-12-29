@@ -68,16 +68,12 @@ class IMP1ProverChannel(private val context: Context) : MethodChannel.MethodCall
             // Read generated files
             val proofData = proofFile.readText()
             val publicInputs = publicFile.readText()
-            val proofSize = proofFile.length().toInt()
-            
-            Log.d(TAG, "Proof size: $proofSize bytes")
             
             // Return result
             result.success(mapOf(
                 "proof" to proofData,
                 "publicInputs" to publicInputs,
-                "provingTimeMs" to provingTime,
-                "proofSizeBytes" to proofSize
+                "provingTimeMs" to provingTime
             ))
             
         } catch (e: ProverException) {

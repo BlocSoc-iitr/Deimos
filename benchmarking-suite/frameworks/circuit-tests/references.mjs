@@ -265,10 +265,10 @@ export const NOIR = {
   anemoi: one(anemoi(P, 5n)),
 };
 
-const wordHash = (hash, endian) => (message) => {
+const wordHash = (hash, endian) => (message, length) => {
   const bytes = Buffer.alloc(4 * message.length);
   message.forEach((word, i) => bytes[`writeUInt32${endian}`](Number(word), 4 * i));
-  const out = Buffer.from(hash([...bytes]).map(Number));
+  const out = Buffer.from(hash([...bytes].slice(0, length)).map(Number));
   return Array.from({ length: out.length / 4 }, (_, i) => out[`readUInt32${endian}`](4 * i));
 };
 
@@ -285,9 +285,9 @@ function m31Poseidon2(message) {
 // MiMC and Rescue Prime are missing: their .cm files have constants of their own, so no other
 // implementation gives their hashes.
 export const CAIRO = {
-  sha256: { input: "u32", hash: wordHash(sha256, "BE") },
+  sha256: { input: "u32", hash: (message, length) => wordHash(sha256, "BE")(message.slice(0, length)) },
   blake2s: { input: "u32", hash: wordHash(blake2s256, "LE") },
   blake3: { input: "u32", hash: wordHash(digest(blake3), "LE") },
   keccak256: { input: "u32", hash: wordHash(keccak256, "LE") },
-  poseidon2: { input: "m31", hash: one(m31Poseidon2) },
+  poseidon2: { input: "m31", hash: (message, length) => [m31Poseidon2(message.slice(0, length))] },
 };
