@@ -7,7 +7,7 @@ use mopro_example_app::{
     verify_barretenberg_proof,
 };
 use noir_rs::{
-    barretenberg::utils::get_subgroup_size,
+    barretenberg::{srs::Srs, utils::get_subgroup_size},
     circuit::get_program,
     utils::{combine_proof_and_public_inputs, parse_proof_with_public_inputs},
 };
@@ -32,8 +32,9 @@ fn check(case: &[String]) -> Result<String, String> {
 
     let bytecode = get_bytecode(circuit.clone())?;
     let needed = get_subgroup_size(&bytecode, false) + 1;
-    // An SRS file ends with its number of points.
-    let stored = u32::from_le_bytes(*fs::read(&srs).unwrap().last_chunk().unwrap());
+    let stored = bincode::deserialize::<Srs>(&fs::read(&srs).unwrap())
+        .unwrap()
+        .num_points;
     if stored != needed {
         return Err(format!(
             "{srs} has {stored} points, the circuit needs {needed}"

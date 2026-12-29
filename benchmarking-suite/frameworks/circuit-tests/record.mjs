@@ -21,18 +21,17 @@ const taking = (kind, references) =>
       .filter(([, reference]) => reference.input === kind)
       .map(([family, reference]) => [family, reference.hash]),
   );
-const circom = (kind) => taking(kind, CIRCOM);
 const { mimc, poseidon, poseidon2, rescue_prime, anemoi, ...noirBytes } = NOIR;
 
 const recorded = [
   ...read("bytes/", "byte").map((input) => ({
     input,
-    circom: answers(circom("byte"), input),
+    circom: answers(taking("byte", CIRCOM), input),
     noir: answers(noirBytes, input),
   })),
   ...read("field_elements/", "field").map((input) => ({
     input,
-    circom: answers(circom("field"), input),
+    circom: answers(taking("field", CIRCOM), input),
     noir: answers({ mimc, poseidon, poseidon2, rescue_prime, anemoi }, input),
   })),
   ...read("u32/", "u32").map((input) => ({ input, cairo: answers(taking("u32", CAIRO), input) })),
