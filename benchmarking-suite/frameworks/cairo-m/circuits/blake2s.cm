@@ -176,8 +176,7 @@ fn blake2s_hash(message: u32*, num_bytes: u32) -> (u32, u32, u32, u32, u32, u32,
         }
         bytes_compressed = bytes_compressed + 64u32;
 
-        // `==` between two u32 variables would give a proof that doesn't verify: a fault in Cairo-M's prover.
-        if num_bytes - bytes_compressed == 0u32 {
+        if bytes_compressed == num_bytes {
             compress(h, m, bytes_compressed, 4294967295u32);
         } else {
             compress(h, m, bytes_compressed, 0u32);
