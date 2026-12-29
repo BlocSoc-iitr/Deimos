@@ -83,7 +83,7 @@ A deep-dive into how ZK proving on mobile works: from circuit compilation throug
    Circuit Artifacts (bundled as Flutter assets)
      test-vectors/circom/*.zkey  *.wasm   (groth16 circuits)
      test-vectors/noir/*.json  *.srs  *.vk  (barretenberg circuits)
-     test-vectors/provekit/*.pkp  *.pkv     (provekit keys)
+     flutter/assets/provekit/*.pkp  *.pkv   (provekit keys)
      flutter/assets/cairo-m/*.json          (cairo_m programs)
 ```
 
@@ -665,7 +665,7 @@ pub fn provekit_prove(prover_path: String, input_toml: String)
     -> Result<ProveKitProofOutput, ProveKitError>
 ```
 
-**Artifacts**: `test-vectors/provekit/mimc_field_1.pkp` (prover key), `.pkv` (verifier key).
+**Artifacts**: `flutter/assets/provekit/mimc_field_1.pkp` (prover key), `.pkv` (verifier key).
 **Input format**: TOML string with field values.
 **FFI type**: `proof: Vec<u8>`.
 
@@ -780,13 +780,14 @@ test-vectors/
 │   ├── {name}_srs.bin             KZG structured reference string
 │   ├── {name}_pk.bin              Proving key
 │   └── {name}_vk.bin             Verification key
-├── noir/
-│   ├── noir_multiplier2.json      Circuit (ACIR bytecode embedded as "bytecode" field)
-│   ├── noir_multiplier2.srs       KZG SRS for Barretenberg
-│   └── noir_multiplier2.vk        Verification key bytes
-└── provekit/
-    ├── mimc_field_1.pkp           Prover key
-    └── mimc_field_1.pkv           Verifier key
+└── noir/
+    ├── noir_multiplier2.json      Circuit (ACIR bytecode embedded as "bytecode" field)
+    ├── noir_multiplier2.srs       KZG SRS for Barretenberg
+    └── noir_multiplier2.vk        Verification key bytes
+
+flutter/assets/provekit/
+├── {circuit}_field_{size}.pkp     Prover key
+└── {circuit}_field_{size}.pkv     Verifier key
 
 flutter/assets/cairo-m/
 └── cairo_{program}.json           Cairo program JSON

@@ -4,12 +4,33 @@
 //! proof generation and verification for circuits compiled with the ProveKit
 //! toolchain (an accelerated Noir backend). Enabled via the `provekit` feature flag.
 
-use anyhow::{Context, Result};
-use provekit_common::{file::read, Prover, Verifier};
+use acvm::acir::native_types::WitnessMap;
+use acvm::pwg::{ACVM, ACVMStatus};
+use anyhow::{Context, Result, bail};
+use bn254_blackbox_solver::Bn254BlackBoxSolver;
+use provekit_common::{Format, NoirElement, NoirProof, Prover, Verifier, file::read};
 use provekit_core_prover::Prove;
 use provekit_verifier::Verify;
-use std::io::Write;
-use tempfile::NamedTempFile;
+use std::path::Path;
+
+pub fn solve(prover: &Prover, input_toml: &str) -> Result<WitnessMap<NoirElement>> {
+    let abi = prover.witness_generator.abi();
+    let inputs = Format::Toml
+        .parse(input_toml, abi)
+        .context("Failed to read the inputs")?;
+    let circuit = &prover.program.functions[0];
+    let mut acvm = ACVM::new(
+        &Bn254BlackBoxSolver,
+        &circuit.opcodes,
+        abi.encode(&inputs, None)?,
+        &prover.program.unconstrained_functions,
+        &circuit.assert_messages,
+    );
+    match acvm.solve() {
+        ACVMStatus::Solved => Ok(acvm.finalize()),
+        status => bail!("Failed to solve the circuit: {status}"),
+    }
+}
 
 /// Generates a ProveKit proof using a compiled prover key file.
 ///
@@ -20,25 +41,12 @@ use tempfile::NamedTempFile;
 /// # Returns
 /// `Ok(Vec<u8>)` containing the serialized proof, or an `anyhow::Error`.
 pub fn prove(prover_path: &str, input_toml: &str) -> Result<Vec<u8>> {
-    // Write input TOML to a temporary file because Prover::prove expects a path
-    // Create temp file for input
-    let mut file = tempfile::Builder::new().suffix(".toml").tempfile()?;
-    file.write_all(input_toml.as_bytes()).context("Failed to write input data")?;
-    let input_path = file.path();
-
-    // Read the prover from the provided path
-    // Note: The prover_path usually points to a .pkp file derived from setup
-    let prover: Prover = read(std::path::Path::new(prover_path)).context("Failed to read Prover pkp")?;
-
-    // Generate proof
-    let proof = prover.prove(input_path).context("Failed to generate proof")?;
-
-    // Serialize proof to bytes (using bincode or internal serialization)
-    // provekit_common::file::write uses generic serialization.
-    // We can use postcard directly as provekit does internally.
-    let proof_bytes = postcard::to_stdvec(&proof).context("Failed to serialize proof")?;
-
-    Ok(proof_bytes)
+    let prover: Prover = read(Path::new(prover_path)).context("Failed to read Prover pkp")?;
+    let witness = solve(&prover, input_toml)?;
+    let proof = prover
+        .prove_with_witness(witness)
+        .context("Failed to generate proof")?;
+    postcard::to_stdvec(&proof).context("Failed to serialize proof")
 }
 
 /// Verifies a ProveKit proof using a compiled verifier key file.
@@ -50,14 +58,10 @@ pub fn prove(prover_path: &str, input_toml: &str) -> Result<Vec<u8>> {
 /// # Returns
 /// `Ok(true)` if the proof is valid, or an `anyhow::Error` on failure.
 pub fn verify(verifier_path: &str, proof_bytes: &[u8]) -> Result<bool> {
-    // Read the verified from the provided path
-    let mut verifier: Verifier = read(std::path::Path::new(verifier_path)).context("Failed to read Verifier pkv")?;
-
-    // Deserialize proof
-    let proof: provekit_common::NoirProof = postcard::from_bytes(proof_bytes).context("Failed to deserialize proof")?;
-
-    // Verify
+    let mut verifier: Verifier =
+        read(Path::new(verifier_path)).context("Failed to read Verifier pkv")?;
+    let proof: NoirProof =
+        postcard::from_bytes(proof_bytes).context("Failed to deserialize proof")?;
     verifier.verify(&proof).context("Verification failed")?;
-
     Ok(true)
 }
