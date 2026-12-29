@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:system_info2/system_info2.dart';
 import 'package:mopro_flutter/mopro_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:Deimos/utils/hex.dart';
 
 class DeviceStatsService {
   // Android copies an app's other folders to the owner's next phone, even with allowBackup="false".
@@ -16,7 +17,7 @@ class DeviceStatsService {
     if (saved.isNotEmpty) return saved;
 
     final random = Random.secure();
-    final id = List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+    final id = toHex(List.generate(16, (_) => random.nextInt(256)));
     file.createSync(recursive: true);
     file.writeAsStringSync(id);
     return id;
