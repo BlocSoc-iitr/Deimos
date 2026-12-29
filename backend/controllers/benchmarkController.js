@@ -1,3 +1,4 @@
+import { config } from '../config/constants.js';
 import { query } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 
@@ -43,6 +44,7 @@ function rowToApiFormat(row) {
     circuit: row.circuit,
     framework: row.framework,
     language: row.language,
+    benchmarkVersion: row.benchmark_version,
     inputSize: row.input_size != null ? Number(row.input_size) : undefined,
     provingTimeMiliSeconds: row.proving_time_ms,
     verificationTimeMiliSeconds: row.verification_time_ms,
@@ -82,9 +84,9 @@ export const getBenchmarks = async (req, res) => {
     }
 
     // Build parameterized query
-    const conditions = [];
-    const params = [];
-    let paramIndex = 1;
+    const conditions = ['benchmark_version = $1'];
+    const params = [config.benchmarkVersion];
+    let paramIndex = 2;
 
     for (const column of FILTER_COLUMNS) {
       const { [column]: value = 'all' } = req.query;
@@ -94,9 +96,7 @@ export const getBenchmarks = async (req, res) => {
       }
     }
 
-    const whereClause = conditions.length > 0
-      ? `WHERE ${conditions.join(' AND ')}`
-      : '';
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
 
     const statsResult = await query(
       `SELECT COUNT(*),
@@ -146,11 +146,11 @@ export const getBenchmarks = async (req, res) => {
 export const getFilters = async (req, res) => {
   try {
     const filters = await Promise.all(FILTER_COLUMNS.map(async (column) => {
-      const { rows } = await query(`SELECT DISTINCT ${column} FROM benchmarks ORDER BY ${column}`);
+      const { rows } = await query(`SELECT DISTINCT ${column} FROM benchmarks WHERE benchmark_version = $1 ORDER BY ${column}`, [config.benchmarkVersion]);
       return [`${column}s`, ['all', ...rows.map((row) => row[column])]];
     }));
 
-    res.json(Object.fromEntries(filters));
+    res.json({ ...Object.fromEntries(filters), benchmarkVersion: config.benchmarkVersion });
   } catch (error) {
     logger.error('Error fetching filters:', error);
     res.status(500).json({ error: error.message });

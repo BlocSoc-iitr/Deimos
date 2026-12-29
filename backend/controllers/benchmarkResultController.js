@@ -9,11 +9,12 @@ const INSERT_COLUMNS = [
   'proof_size', 'preprocessing_size', 'timestamp', 'created_at', 'custom_inputs',
   'platform', 'device', 'manufacturer', 'device_id', 'system_version',
   'total_physical_memory', 'peak_memory_usage', 'peak_memory_load_percentage',
-  'cpu_time_ms', 'cpu_percent', 'temperature_c',
+  'cpu_time_ms', 'cpu_percent', 'temperature_c', 'benchmark_version',
 ];
 
-// On conflict (same device_id, circuit, framework, language, input_size) we
-// fold the incoming metrics into a running mean rather than reject them:
+// On conflict (same device_id, circuit, framework, language, input_size,
+// benchmark_version) we fold the incoming metrics into a running mean rather
+// than reject them:
 //   new_avg = (old_avg * sample_count + incoming) / (sample_count + 1)
 // Each averaging expression is null-safe — a NULL on either side keeps the
 // other value — so optional metrics (preprocessing, temperature) don't poison
@@ -48,13 +49,13 @@ const AGGREGATE_SET = [
 // Conflict target = the partial unique index in schema.sql (rows with a
 // device_id). DO UPDATE turns a re-upload into an aggregation step.
 const ON_CONFLICT =
-  `ON CONFLICT (device_id, circuit, framework, language, input_size) ` +
+  `ON CONFLICT (device_id, circuit, framework, language, input_size, benchmark_version) ` +
   `WHERE device_id IS NOT NULL DO UPDATE SET\n    ${AGGREGATE_SET}`;
 
 // Conflict key used to collapse duplicates *within a single bulk request*:
 // Postgres forbids a DO UPDATE touching the same row twice in one statement.
 const conflictKey = (data) =>
-  `${data.deviceInfo?.deviceId}|${data.circuit}|${data.framework}|${data.language}|${data.inputSize ?? ''}`;
+  `${data.deviceInfo?.deviceId}|${data.circuit}|${data.framework}|${data.language}|${data.inputSize ?? ''}|${data.benchmarkVersion ?? 0}`;
 
 /**
  * Maps an incoming benchmark payload to the ordered value array matching
@@ -88,6 +89,7 @@ function extractRowValues(data, nowIso) {
     cpu.cpuTimeMs ?? null,
     cpu.cpuPercent ?? null,
     data.temperatureC ?? null,
+    data.benchmarkVersion ?? 0,
   ];
 }
 

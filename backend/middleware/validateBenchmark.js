@@ -12,6 +12,7 @@ const LIMITS = {
   cpuMs: 3_600_000,
   cpuPercent: 6_400, // up to ~64 cores at 100%
   pct: 1_000,
+  version: 1_000_000,
 };
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -53,6 +54,7 @@ export function validateBenchmark(data) {
   num(e, 'verificationTimeMiliSeconds', data.verificationTimeMiliSeconds, { max: LIMITS.timeMs, integer: true });
   num(e, 'proofSize', data.proofSize, { max: LIMITS.bytes, integer: true });
   if (data.inputSize != null) num(e, 'inputSize', data.inputSize, { max: LIMITS.inputSize, integer: true });
+  num(e, 'benchmarkVersion', data.benchmarkVersion, { max: LIMITS.version, integer: true, required: false });
   if (data.preprocessingSize != null) num(e, 'preprocessingSize', data.preprocessingSize, { max: LIMITS.bytes, integer: true });
   // Battery temperature in °C (Android only); allow a wide physical range.
   if (data.temperatureC != null) num(e, 'temperatureC', data.temperatureC, { min: -50, max: 150, required: false });
