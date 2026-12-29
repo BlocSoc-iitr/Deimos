@@ -10,7 +10,7 @@ import { CIRCOM, LARGEST, NOIR } from "./references.mjs";
 const run = promisify(execFile);
 const require = createRequire(import.meta.url);
 export const HERE = import.meta.dirname;
-export const FRAMEWORKS = path.dirname(HERE);
+const FRAMEWORKS = path.dirname(HERE);
 export const ROOT = path.resolve(FRAMEWORKS, "../..");
 export const CIRCOMLIB = path.join(FRAMEWORKS, "groth16/circuits/circomlib/circuits");
 // Test programs that come with circomlib and the keccak library, not circuits of ours.
@@ -138,8 +138,6 @@ export function sections(file) {
   }
   return found;
 }
-
-export const littleEndian = (bytes) => BigInt(`0x${Buffer.from(bytes).reverse().toString("hex")}`);
 
 // The constraints come one by one, each as A, B and C: lists of a wire and the bytes of its coefficient.
 export function readR1cs(file) {

@@ -12,7 +12,6 @@ import {
   compileCircom,
   discover,
   inParallel,
-  littleEndian,
   messages,
   read,
   readR1cs,
@@ -21,7 +20,6 @@ import {
   tmpDir,
   tool,
 } from "./circuits.mjs";
-import { P } from "./references.mjs";
 
 const VERSIONS = { circom: "2.2.3", nargo: "1.0.0-beta.8" };
 // From the public ceremony, for up to 2^18 constraints, which keccak256_128 needs.
@@ -40,6 +38,7 @@ const {
   positionals,
 } = parseArgs({ allowPositionals: true, options: { make: { type: "boolean" } } });
 
+const { Fr } = await snarkjs.curves.getCurveFromName("bn128");
 const problems = [];
 const outdated = new Set();
 const sha256 = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
@@ -67,20 +66,11 @@ function compare(circuit, file, today, same = (a, b) => a.equals(b)) {
 // Section 4 of a key as snarkjs writes it (writeCoef in its zkey_new.js): A and B of every constraint,
 // then one term for wire 0 and each public signal. The coefficients are multiplied by 2^512.
 function keyTerms({ outputs, inputs, count, constraints }) {
-  const scaled = new Map();
-  const scale = (bytes) => {
-    const id = bytes.toString("hex");
-    if (!scaled.has(id)) {
-      const hex = ((littleEndian(bytes) << 512n) % P).toString(16).padStart(64, "0");
-      scaled.set(id, Buffer.from(hex, "hex").reverse());
-    }
-    return scaled.get(id);
-  };
   const terms = [];
   const add = (side, constraint, wire, coefficient) => {
     const term = Buffer.alloc(44);
     [side, constraint, wire].forEach((x, i) => term.writeUInt32LE(x, 4 * i));
-    scale(coefficient).copy(term, 12);
+    term.set(Fr.toMontgomery(Fr.toMontgomery(coefficient)), 12);
     terms.push(term);
   };
   let index = 0;

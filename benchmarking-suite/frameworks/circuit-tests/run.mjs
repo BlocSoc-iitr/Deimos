@@ -13,7 +13,6 @@ import {
   compileCircom,
   discover,
   inParallel,
-  littleEndian,
   messages,
   read,
   readR1cs,
@@ -23,7 +22,7 @@ import {
   uncomment,
   walk,
 } from "./circuits.mjs";
-import { P } from "./references.mjs";
+import { P, littleEndian } from "./references.mjs";
 
 // Third-party code, whose hints we don't test. Rescue Prime is ours although it is inside circomlib.
 const THIRD_PARTY = /\/circomlib\/(?!circuits\/rescue-prime\/)/;
