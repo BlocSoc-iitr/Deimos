@@ -10,7 +10,7 @@ import * as poseidonLite from "poseidon-lite";
 
 export const P = 21888242871839275222246405745257275088548364400416034343698204186575808495617n;
 const M31 = 2n ** 31n - 1n;
-export const LARGEST = { bit: 1n, byte: 255n, field: P - 1n, u32: 2n ** 32n - 1n, m31: M31 - 1n };
+export const LARGEST = { byte: 255n, field: P - 1n, u32: 2n ** 32n - 1n, m31: M31 - 1n };
 
 const mimc7 = await circomlib.buildMimc7("bn128");
 const pedersen = await circomlib.buildPedersenHash("bn128");
@@ -237,19 +237,7 @@ export const CIRCOM = {
   poseidon: { input: "field", hash: one(circomPoseidon) },
   poseidon2: { input: "field", hash: one(circomPoseidon2) },
   "rescue-prime": { input: "field", hash: one(rescue) },
-  // PedersenBytes takes bytes. A bare Main takes the bits themselves, least significant first.
-  pedersen: {
-    PedersenBytes: { input: "byte", hash: (m) => pedersenPoint(Buffer.from(m.map(Number))) },
-    Main: {
-      input: "bit",
-      hash: (m) => {
-        if (m.length % 8) return undefined;
-        const bytes = Buffer.alloc(m.length / 8);
-        m.forEach((bit, i) => (bytes[i >> 3] |= Number(bit) << (i % 8)));
-        return pedersenPoint(bytes);
-      },
-    },
-  },
+  pedersen: { input: "byte", hash: (m) => pedersenPoint(Buffer.from(m.map(Number))) },
 };
 
 // Keyed by the package name without its `_bytes_N` or `_field_N`.

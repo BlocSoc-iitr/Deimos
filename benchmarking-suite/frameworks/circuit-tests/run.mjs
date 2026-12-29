@@ -64,9 +64,9 @@ function discover() {
     if (file.endsWith(".circom") && !UPSTREAM_PROGRAMS.test(file)) {
       const source = uncomment(read(file));
       if (!/\bcomponent\s+main\b/.test(source)) continue;
-      const [, template, size] = source.match(/\bcomponent\s+main\b[^=]*=\s*(\w+)\s*\(\s*(\d+)\s*\)/) ?? [];
+      const [, size] = source.match(/\bcomponent\s+main\b[^=]*=\s*\w+\s*\(\s*(\d+)\s*\)/) ?? [];
       const family = path.basename(path.dirname(file));
-      const reference = Object.hasOwn(CIRCOM, family) ? (CIRCOM[family][template] ?? CIRCOM[family]) : undefined;
+      const reference = Object.hasOwn(CIRCOM, family) ? CIRCOM[family] : undefined;
       circuits.push({
         kind: "circom",
         name: rel(file),

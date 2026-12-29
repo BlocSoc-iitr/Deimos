@@ -21,7 +21,7 @@ const taking = (kind, references) =>
       .filter(([, reference]) => reference.input === kind)
       .map(([family, reference]) => [family, reference.hash]),
   );
-const circom = (kind) => taking(kind, { ...CIRCOM, pedersen: CIRCOM.pedersen.PedersenBytes });
+const circom = (kind) => taking(kind, CIRCOM);
 const { mimc, poseidon, poseidon2, rescue_prime, anemoi, ...noirBytes } = NOIR;
 
 const recorded = [
